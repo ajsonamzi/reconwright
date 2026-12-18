@@ -2,7 +2,7 @@
 // paths, commits or pull request text, unless it is on the reviewed allowlist.
 // Spec: docs/specs/SPEC-0001-privacy-scan.md.
 import { readFileSync } from "node:fs";
-import { addedByCommit, changeTexts, fail, finish, readText, repoFiles } from "./lib.mjs";
+import { changedFilesByCommit, changeTexts, fail, finish, readText, repoFiles } from "./lib.mjs";
 import { allowlistProblems, findPersonalNumbers } from "./privacy-rules.mjs";
 
 const ALLOWLIST = "gates/privacy/allowlist.json";
@@ -28,27 +28,21 @@ function readAllowlist() {
 }
 
 const allowed = readAllowlist();
-const unlisted = (text) => findPersonalNumbers(text).filter(({ digits }) => !allowed.has(digits));
-
-/** Reports a value by its last four digits only: CI logs are public. */
-function report({ digits, kind }, place, where) {
-  failures++;
-  fail(`unlisted ${LABELS[kind]} ending ${digits.slice(-4)} found${place}`, where);
+/** Reports unlisted values by their last four digits only: CI logs are public. */
+function scan(text, place, file) {
+  for (const { digits, kind, line } of findPersonalNumbers(text)) {
+    if (allowed.has(digits)) continue;
+    failures++;
+    const where = file ? { file, line } : {};
+    fail(`unlisted ${LABELS[kind]} ending ${digits.slice(-4)} found${place}`, where);
+  }
 }
 
 for (const file of repoFiles()) {
-  const inPath = unlisted(file);
-  for (const value of inPath) report(value, " in a file's path");
+  scan(file, " in a file's path");
   const text = readText(file);
-  if (text === null) continue;
-  for (const value of unlisted(text)) {
-    // Naming the file would print the number in its path in full.
-    if (inPath.length > 0) report(value, " in a file whose path also holds one");
-    else report(value, "", { file, line: value.line });
-  }
+  if (text !== null) scan(text, "", file);
 }
-for (const { place, text } of [...changeTexts(), ...addedByCommit()]) {
-  for (const value of unlisted(text)) report(value, ` in ${place}`);
-}
+for (const { place, text } of [...changeTexts(), ...changedFilesByCommit()]) scan(text, ` in ${place}`);
 
 finish("privacy scan", failures);

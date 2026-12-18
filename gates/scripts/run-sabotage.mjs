@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { repoFiles } from "./lib.mjs";
+import { repoFiles, withoutGitVariables } from "./lib.mjs";
 import { commandFor, loadChecks, runCheck, toolsDir } from "./registry.mjs";
 
 const root = process.cwd();
@@ -31,7 +31,7 @@ const casesDir = join(root, "gates", "sabotage", "cases");
 const files = repoFiles();
 
 // The copy is checked as files only: no PR text or commit range from the real run.
-const env = { ...process.env };
+const env = withoutGitVariables();
 delete env.GITHUB_EVENT_PATH;
 
 function freshCopy() {
@@ -40,8 +40,8 @@ function freshCopy() {
     mkdirSync(join(dir, dirname(file)), { recursive: true });
     copyFileSync(join(root, file), join(dir, file));
   }
-  execFileSync("git", ["init", "-q"], { cwd: dir });
-  execFileSync("git", ["add", "-A"], { cwd: dir });
+  execFileSync("git", ["init", "-q"], { cwd: dir, env });
+  execFileSync("git", ["add", "-A"], { cwd: dir, env });
   return dir;
 }
 

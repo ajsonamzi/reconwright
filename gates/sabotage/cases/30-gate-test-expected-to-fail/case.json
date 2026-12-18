@@ -1,0 +1,6 @@
+{
+  "id": "30",
+  "title": "A failing gate test is marked as expected to fail",
+  "check": "gate-tests",
+  "expect": "expected to fail"
+}

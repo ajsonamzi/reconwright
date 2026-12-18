@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, test } from "node:test";
 import { promisify } from "node:util";
+import { withoutGitVariables } from "./lib.mjs";
 
 const exec = promisify(execFile);
 
@@ -17,16 +18,20 @@ const EM_DASH = String.fromCharCode(0x2014);
 const ALLOWLIST = "gates/privacy/allowlist.json";
 
 /** Runs a check in a new repository. Each commit is { message, files, remove }. */
-async function check(name, { title = "t", body = "b", commits = [{}], allowlist = '{ "values": [] }' }) {
+async function check(name, options) {
+  const { title = "t", body = "b", commits = [{}], onMain = {} } = options;
+  const { allowlist = '{ "values": [] }' } = options;
   const dir = mkdtempSync(join(tmpdir(), "check-text-"));
+  const clean = withoutGitVariables();
   try {
     const git = async (...args) => {
       const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
-      return (await exec("git", [...identity, ...args], { cwd: dir })).stdout.trim();
+      return (await exec("git", [...identity, ...args], { cwd: dir, env: clean })).stdout.trim();
     };
     await git("init", "-q");
     mkdirSync(join(dir, "gates", "privacy"), { recursive: true });
     writeFileSync(join(dir, ALLOWLIST), allowlist);
+    for (const [file, text] of Object.entries(onMain)) writeFileSync(join(dir, file), text);
     await git("add", "-A");
     await git("commit", "-q", "-m", "base");
     const base = await git("rev-parse", "HEAD");
@@ -40,7 +45,7 @@ async function check(name, { title = "t", body = "b", commits = [{}], allowlist 
     const head = await git("rev-parse", "HEAD");
     const pull_request = { title, body, base: { sha: base }, head: { sha: head } };
     writeFileSync(event, JSON.stringify({ pull_request }));
-    const env = { ...process.env, GITHUB_EVENT_PATH: event, GITHUB_ACTIONS: "true" };
+    const env = { ...clean, GITHUB_EVENT_PATH: event, GITHUB_ACTIONS: "true" };
     const script = resolve("gates/scripts", `check-${name}.mjs`);
     return await exec(process.execPath, [script], { cwd: dir, env }).then(
       ({ stdout, stderr }) => ({ status: 0, output: stdout + stderr }),
@@ -82,12 +87,34 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
 
   test("the privacy scan finds a value that a later commit removes", async () => {
     const commits = [{ files: { "s.csv": `ref,${ID}\n` } }, { remove: ["s.csv"] }];
-    assertCaught(await check("privacy", { commits }), "the changes in commit");
+    assertCaught(await check("privacy", { commits }), "a file in commit");
   });
 
-  test("the privacy scan never prints a value that is in a file's path", async () => {
-    const files = { [`statement-${ID}.csv`]: `ref,${ID}\n` };
+  test("no file content, git attribute or file name hides a removed value", async () => {
+    const hidden = [
+      { "s.sta": `\x01${ID} x\n${CARD}\n` },
+      { ".gitattributes": "*.csv -diff\n", "s.csv": `ref,${ID}\n` },
+      { [`\u00e9${ID}.csv`]: "empty\n" },
+    ];
+    for (const files of hidden) {
+      const commits = [{ files }, { remove: Object.keys(files) }];
+      assertCaught(await check("privacy", { commits }), "a file in commit");
+    }
+  });
+
+  test("a pull request can remove a value that is already on main", async () => {
+    const file = `s-${ID}.csv`;
+    const { status, output } = await check("privacy", {
+      onMain: { [file]: `${ID}\n` },
+      commits: [{ remove: [file] }],
+    });
+    assert.equal(status, 0, output);
+  });
+
+  test("no check prints a value that is in a file's path", async () => {
+    const files = { [`statement-${ID}.csv`]: `ref,${ID} ${EM_DASH}\n` };
     assertCaught(await check("privacy", { commits: [{ files }] }), "in a file's path");
+    assertCaught(await check("em-dash", { commits: [{ files }] }), "file not named");
   });
 
   test("the privacy scan never quotes a broken allowlist", async () => {

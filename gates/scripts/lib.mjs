@@ -2,6 +2,7 @@
 // the packages they guard.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { findPersonalNumbers } from "./privacy-rules.mjs";
 
 /**
  * Files a commit would contain: tracked files plus new files that aren't ignored.
@@ -25,8 +26,7 @@ export function repoFiles() {
  * @returns {string | null}
  */
 export function readText(file) {
-  const buf = readFileSync(file);
-  return buf.includes(0) ? null : buf.toString("utf8");
+  return asText(readFileSync(file));
 }
 
 /**
@@ -41,12 +41,32 @@ function pullRequest() {
   return { title: pr.title ?? "", body: pr.body ?? "", range: `${pr.base.sha}..${pr.head.sha}` };
 }
 
-/** Runs git log over the change and returns one [short SHA, output] pair per commit. */
-function perCommit(range, ...args) {
-  return execFileSync("git", ["log", ...args, range], { encoding: "utf8", maxBuffer: 2 ** 28 })
-    .split("\x01")
-    .slice(1)
-    .map((entry) => [entry.slice(0, 12), entry.slice(entry.indexOf("\0") + 1)]);
+/**
+ * Reads many git objects in one go. Sizes come from git, so no content can be mistaken for
+ * a separator.
+ * @param {string[]} ids
+ * @returns {Map<string, Buffer>} blobs and commits by object ID
+ */
+function gitObjects(ids) {
+  const objects = new Map();
+  if (ids.length === 0) return objects;
+  const options = { input: `${ids.join("\n")}\n`, maxBuffer: 2 ** 30 };
+  const out = execFileSync("git", ["cat-file", "--batch"], options);
+  for (let at = 0; at < out.length; ) {
+    const headerEnd = out.indexOf(10, at);
+    const [id, , size] = out.toString("utf8", at, headerEnd).split(" ");
+    if (size === undefined) throw new Error(`git can't read object ${id}`);
+    objects.set(id, out.subarray(headerEnd + 1, headerEnd + 1 + Number(size)));
+    at = headerEnd + 1 + Number(size) + 1;
+  }
+  return objects;
+}
+
+/** The text of a buffer, or null if it looks binary (contains a NUL byte). */
+const asText = (buf) => (buf.includes(0) ? null : buf.toString("utf8"));
+
+function commitsIn({ range }) {
+  return execFileSync("git", ["rev-list", range], { encoding: "utf8" }).split("\n").filter(Boolean);
 }
 
 /**
@@ -56,41 +76,63 @@ function perCommit(range, ...args) {
 export function changeTexts() {
   const pr = pullRequest();
   if (!pr) return [];
+  const messages = [...gitObjects(commitsIn(pr))].map(([sha, commit]) => ({
+    place: `the message of commit ${sha.slice(0, 12)}`,
+    // Headers (author, dates, signature) end at the first blank line.
+    text: commit.toString("utf8").replace(/^[\s\S]*?\n\n/, ""),
+  }));
   return [
     { place: "the pull request title", text: pr.title },
     { place: "the pull request body", text: pr.body },
-    ...perCommit(pr.range, "--format=%x01%H%x00%B").map(([sha, text]) => ({
-      place: `the message of commit ${sha}`,
-      text,
-    })),
+    ...messages,
   ];
 }
 
 /**
- * Every line and path each commit in the pull request adds, even if a later commit removes
- * it again: rebase merges keep every commit in the public history.
+ * The path and full text of every file each commit in the pull request adds or changes, even
+ * if a later commit removes it: rebase merges keep every commit in the public history.
  * @returns {{ place: string, text: string }[]}
  */
-export function addedByCommit() {
+export function changedFilesByCommit() {
   const pr = pullRequest();
   if (!pr) return [];
-  const args = ["--format=%x01%H%x00", "-p", "-U0", "--no-color", "--no-ext-diff", "--no-renames"];
-  return perCommit(pr.range, ...args, "--diff-merges=first-parent").map(([sha, patch]) => ({
-    place: `the changes in commit ${sha}`,
-    text: patch
-      .split("\n")
-      .filter((line) => line.startsWith("+") || line.startsWith("diff --git "))
-      .map((line) => line.replace(/^\+/, ""))
-      .join("\n"),
+  const changed = commitsIn(pr).flatMap((sha) => {
+    const args = ["diff-tree", "-r", "-z", "--no-renames", "--diff-filter=d", `${sha}^1`, sha];
+    const fields = execFileSync("git", args, { encoding: "utf8" }).split("\0");
+    const files = [];
+    for (let i = 0; i + 1 < fields.length; i += 2) {
+      const [, mode, , blob] = fields[i].split(" ");
+      // 160000 is a submodule: a pointer to another repository, with no text here.
+      if (mode !== "160000") files.push({ sha, blob, path: fields[i + 1] });
+    }
+    return files;
+  });
+  const blobs = gitObjects([...new Set(changed.map(({ blob }) => blob))]);
+  return changed.map(({ sha, blob, path }) => ({
+    place: `a file in commit ${sha.slice(0, 12)}`,
+    text: `${path}\n${asText(blobs.get(blob)) ?? ""}`,
   }));
 }
 
 /**
- * Reports a failure as a GitHub annotation in CI and as plain text elsewhere.
+ * The environment without git's own variables. Git sets them while it runs a hook, and they
+ * would point a temporary repository's commands at the real one.
+ */
+export function withoutGitVariables(env = process.env) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !/^GIT_/i.test(key)));
+}
+
+/**
+ * Reports a failure as a GitHub annotation in CI and as plain text elsewhere. A path that
+ * holds a possible ID or card number is left out, because CI logs are public.
  * @param {string} message
  * @param {{ file?: string, line?: number }} [where]
  */
 export function fail(message, where = {}) {
+  if (where.file && findPersonalNumbers(where.file).length > 0) {
+    message += " (file not named: its path holds a possible ID or card number)";
+    where = {};
+  }
   if (process.env.GITHUB_ACTIONS === "true") {
     const loc = [where.file && `file=${where.file}`, where.line && `line=${where.line}`]
       .filter(Boolean)
