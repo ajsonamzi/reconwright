@@ -40,12 +40,14 @@ export function recordProblems(reviews, { head, files, lines }) {
       user?.login === REVIEWER &&
       state === "COMMENTED" &&
       commit_id === head &&
-      /^Review record\r?$/m.test(body ?? ""),
+      // Loose on purpose: a newer record with a mistyped title must not be passed over.
+      /^\W*review record\b/i.test(body ?? ""),
   );
   const body = records.at(-1)?.body;
   if (!body) return [`no review record by ${REVIEWER} for commit ${head.slice(0, 12)}`];
 
   const problems = [];
+  if (!/^Review record\r?\n/.test(body)) problems.push('the first line must be "Review record"');
   if (field(body, "Commit") !== head) problems.push("the record names another commit, or none");
   for (const name of NUMBERS) {
     if (!/^\d+$/.test(field(body, name) ?? "")) problems.push(`"${name}" must be one whole number`);
@@ -55,8 +57,8 @@ export function recordProblems(reviews, { head, files, lines }) {
   }
 
   const read = field(body, "Files read")?.match(/^(\d+) of (\d+)$/);
-  if (!read || Number(read[2]) !== files || Number(read[1]) > files) {
-    problems.push(`"Files read" must be a count of the ${files} changed files`);
+  if (!read || Number(read[2]) !== files || Number(read[1]) > files || Number(read[1]) === 0) {
+    problems.push(`"Files read" must be a count of the ${files} changed files, and not 0`);
   } else if (Number(read[1]) < files && !field(body, "Not read")) {
     problems.push('some files weren\'t read, and no "Not read" line says which and why');
   }

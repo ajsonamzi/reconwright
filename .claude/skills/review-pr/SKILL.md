@@ -46,15 +46,15 @@ For each problem, give the file and line, what goes wrong with a concrete exampl
 ## 3. Sort and fix
 
 - **Important:** wrong results, a leak, lost data, a gate that can be passed wrongly, a broken written rule, or a false public statement. Fix all of these.
-- **Minor:** everything else. Fix it if the fix is small; otherwise list it as open.
+- **Minor:** everything else. Fix it along with the important ones. When nothing important is left, list it as open instead, so that the reviewed commit stays the last one.
 
 Each fix gets a test or sabotage case that fails without it. Fix the cause, not only the example that showed it. Push, wait for green checks, then run another round on the new commit.
 
 ## 4. Know when to stop
 
-Stop after a round that finds nothing important. If round five still finds something important, stop and ask the owner: the design probably needs to change, not another patch.
+Stop after a round that finds nothing important, and push nothing after it. The record is only ever for a commit that a round has read in full: the first round reads the whole change, and a later one reads the fixes and everything they touch. If round five still finds something important, stop and ask the owner: the design probably needs to change, not another patch.
 
-Never lower a problem to minor to finish sooner. If no round has checked the last fixes, say so in the record and to the owner.
+Never lower a problem to minor to finish sooner.
 
 ## 5. Post the record
 

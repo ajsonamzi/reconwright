@@ -40,15 +40,17 @@ Below them, the record lists every open problem in plain words, and anything tha
 - The App posted the record, as a comment, on the pull request's latest commit.
 - `Commit` is that same commit. Any push needs a new record.
 - `Rounds` is at least 1, and `Open important` is 0.
-- `Files read` matches the number of changed files on GitHub.
+- `Files read` matches the number of changed files on GitHub, and isn't 0.
 - Every area has a line that isn't empty, so a skipped step shows.
 - The two extra lines are there when they are needed.
 - The newest record for the commit decides.
 
 The check runs when a review is posted. Until then GitHub shows it as missing, and once the ruleset requires it, a missing check blocks the merge.
 
+It runs the script and rules from main, so a pull request can't pass by changing them. A change to them takes effect after it is merged.
+
 ## What this doesn't prove
 
-Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. Three things limit that: every record is public, each problem found is fixed with a test where one is possible, and the owner approves last.
+Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. A pull request could also change the workflow file itself, which GitHub takes from the pull request; that file needs the code owner's review. Three things limit that: every record is public, each problem found is fixed with a test where one is possible, and the owner approves last.
 
 It doesn't run in GitHub Actions, because that would need a paid model API or the owner's personal login stored in a public repository.
