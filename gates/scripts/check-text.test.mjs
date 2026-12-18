@@ -35,11 +35,14 @@ async function check(name, options) {
     await git("add", "-A");
     await git("commit", "-q", "-m", "base");
     const base = await git("rev-parse", "HEAD");
-    for (const { message = "change", files = {}, remove = [] } of commits) {
+    for (const { message = "change", files = {}, remove = [], author, encoding } of commits) {
       for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
       for (const file of remove) rmSync(join(dir, file));
       await git("add", "-A");
-      await git("commit", "-q", "--allow-empty", "-m", message);
+      writeFileSync(join(dir, ".git", "message"), message);
+      const extra = author ? [`--author=${author}`] : [];
+      const config = encoding ? ["-c", `i18n.commitEncoding=${encoding}`] : [];
+      await git(...config, "commit", "-q", "--allow-empty", "-F", ".git/message", ...extra);
     }
     const event = join(dir, ".git", "event.json");
     const head = await git("rev-parse", "HEAD");
@@ -81,7 +84,7 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
     });
     test(`the ${name} check reads every commit message`, async () => {
       const commits = [{ message: `x\n\n${bad}` }, {}];
-      assertCaught(await check(name, { commits }), "the message of commit");
+      assertCaught(await check(name, { commits }), "the message or author of commit");
     });
   }
 
@@ -100,6 +103,13 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
       const commits = [{ files }, { remove: Object.keys(files) }];
       assertCaught(await check("privacy", { commits }), "a file in commit");
     }
+  });
+
+  test("the author's name and other text encodings are read", async () => {
+    const author = [{ author: `x <${ID}@example.com>` }];
+    assertCaught(await check("privacy", { commits: author }), "the message or author of commit");
+    const encoded = [{ message: Buffer.from([0x61, 0x97, 0x62]), encoding: "windows-1252" }];
+    assertCaught(await check("em-dash", { commits: encoded }), "the message or author of commit");
   });
 
   test("a pull request can remove a value that is already on main", async () => {

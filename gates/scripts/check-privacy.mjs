@@ -30,8 +30,7 @@ function readAllowlist() {
 const allowed = readAllowlist();
 /** Reports unlisted values by their last four digits only: CI logs are public. */
 function scan(text, place, file) {
-  for (const { digits, kind, line } of findPersonalNumbers(text)) {
-    if (allowed.has(digits)) continue;
+  for (const { digits, kind, line } of findPersonalNumbers(text, allowed)) {
     failures++;
     const where = file ? { file, line } : {};
     fail(`unlisted ${LABELS[kind]} ending ${digits.slice(-4)} found${place}`, where);

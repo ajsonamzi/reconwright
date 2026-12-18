@@ -10,7 +10,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 ## What it reads
 
 - Every text file a commit would contain, and every file's path.
-- On a pull request, its title and body, and for each commit its message and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A value found there has to be taken out of the commit itself.
+- On a pull request, its title and body, and for each commit its message, author and committer, and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A value found there has to be taken out of the commit itself.
 
 ## What it flags
 
@@ -21,9 +21,9 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address escapes (such as `%20`) are decoded.
+Zeros in front of a value are ignored, and web address escapes (such as `%20` or `+`) are decoded.
 
-The digits can be unbroken or in any groups, as long as one separator (space, hyphen, dot or underscore) is used throughout and at most one group is a single digit.
+The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit.
 
 Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter.
 
@@ -42,18 +42,18 @@ The place, the kind and the last four digits. Never the whole value, because CI 
 - `source`: `generator` (made by this repo's seeded generator) or `published` (a test number its card scheme or payment provider publishes);
 - `reference`: the seed and command for `generator`, or an https address for `published`.
 
-An entry with a missing or invalid field fails the check, and the whole list then permits nothing. The list starts empty.
+An entry with a missing or invalid field fails the check, and the whole list then permits nothing. A permitted value stays permitted when a date or amount stands next to it. The list starts empty.
 
 ## What it can't see
 
 - Names, addresses, bank account numbers, phone numbers and email addresses. They have no checksum, so nothing separates a real one from a synthetic one. The rule that all data comes from the generator covers them.
 - Binary files, including text saved as UTF-16.
 - A value with other digits directly against it, apart from zeros in front.
-- A value split across lines, written with mixed separators, or disguised on purpose.
+- A value split across lines or columns (by tabs or several spaces), written with mixed separators, or disguised on purpose.
 - Text typed into the pull request's conversation, such as comments and reviews.
 
 ## How it is proved
 
 - `gate-tests` (L3) runs the rules against values that must be flagged and values that must not.
-- Sabotage cases 07a, 07b and 07c break the repository and expect this check to fail. Cases 24 to 30 break the rules, or delete, empty, skip or excuse their tests, and expect `gate-tests` to fail.
+- Sabotage cases 07a, 07b and 07c break the repository and expect this check to fail. Cases 24 to 31 break the rules, or delete, empty, skip, excuse or cut short their tests, and expect `gate-tests` to fail.
 - `gates/scripts/check-text.test.mjs` runs the real check on small repositories with a value in the title, the body, a commit message, a removed file and a file's path, and confirms that the value is never printed.
