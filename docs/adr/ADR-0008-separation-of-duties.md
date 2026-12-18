@@ -1,6 +1,6 @@
 # ADR-0008: A GitHub App opens the pull requests, the owner approves them
 
-- Status: accepted, in force from Phase 1
+- Status: accepted, in force since 18 December 2026
 - Date: 18 December 2026
 - Decider: Ayanda-Junior Sonamzi (repository owner)
 
@@ -16,9 +16,9 @@ A free GitHub App, owned by the owner and installed on this repository only, pus
 - **Key:** the App's private key stays on the owner's PC, outside this repository and outside any synced folder. Tokens made from it last one hour.
 - **Ruleset:** one approval, from a code owner, given after the latest push, with no bypass for anyone.
 
-## Until the App exists
+## Before the App existed
 
-The two Phase 0 pull requests are opened under the owner's account, because the App is set up after the repository. They still need every required check, and the ruleset requires no approval yet. The approval rule is switched on before the first Phase 1 pull request.
+The two Phase 0 pull requests were opened under the owner's account, because the App was set up after the repository. They passed every required check, but the ruleset required no approval yet. The approval rule was switched on before the first Phase 1 pull request.
 
 ## Alternative considered
 
