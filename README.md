@@ -2,7 +2,7 @@
 
 AI-assisted payment reconciliation on synthetic data, with checks at every layer.
 
-**Status: Phase 0, foundations.** The pipeline, the gates and the sabotage suite exist. The reconciliation engine arrives in Phase 1. No numbers are claimed until the repo's own benchmark measures them.
+**Status: Phase 1, in progress.** The pipeline, the gates and the sabotage suite exist. The reconciliation engine is being built now. No numbers are claimed until the repo's own benchmark measures them.
 
 ## What it will do
 
@@ -18,7 +18,7 @@ It runs at R0: tests and benchmarks on GitHub Actions, a demo on Cloudflare's fr
 
 ## How it is built
 
-Built with Claude Code, on my personal PC. I write the specs and make the decisions, Claude Code implements, and every change must pass the gates (sabotage suite included). From Phase 1, I also review and approve each pull request. Decisions are recorded in [docs/adr](docs/adr).
+Built with Claude Code, on my personal PC. Claude Code drafts the specs and implements them; I make the decisions and approve every change. Every change must also pass the gates, sabotage suite included. From Phase 1, GitHub blocks a merge until I approve it. Decisions are recorded in [docs/adr](docs/adr).
 
 ## Contributions
 
