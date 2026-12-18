@@ -23,9 +23,9 @@ The card rule is broader than the [published ranges](https://en.wikipedia.org/wi
 
 Zeros in front of a value are ignored, and web address and JSON escapes (such as `%34` or `\u0034`) are decoded. Full-width digits count as digits.
 
-The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. Two other things count as a separator:
+The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. A `+` is read as a space, as in web addresses. Two other things count as a separator:
 
-- up to 20 escapes in a row, whichever character they stand for. The forms are `%20` and `%u00A0` (also escaped again, as `%2520`), `+`, `&nbsp;`, `&#160;`, `&#xA0;`, `\xa0`, `\240`, `\u00a0`, `\u{a0}`, `\U000000a0`, and a backslash before a space or punctuation;
+- up to 20 escapes in a row, whichever character they stand for. The forms are `%20` and `%u00A0` (also escaped again, as `%2520`), `&nbsp;`, `&#160;`, `&#xA0;`, `\xa0`, `\240`, `\u00a0`, `\u{a0}`, `\U000000a0`, and a backslash before a space or punctuation;
 - a byte that isn't valid UTF-8, because older Windows files store a non-breaking space or a long dash that way.
 
 Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator.
@@ -54,7 +54,7 @@ An entry with a missing or invalid field fails the check, and the whole list the
 - A value with other digits directly against it, apart from zeros in front.
 - A longer number that contains or overlaps a permitted value.
 - Digits that are themselves written as escapes, apart from `%34` and `\u0034`, escape forms not listed above, such as CSS's, and some separators that are escaped in two ways at once.
-- A value split across lines or columns (by tabs or several spaces), written with mixed separators, or disguised on purpose.
+- A value split across lines, or by tabs, percent signs (`%25`) or several separators in a row (such as two spaces or `++`, but not a row of escapes), written with mixed separators, or disguised on purpose.
 - Text typed into the pull request's conversation, such as comments and reviews.
 
 ## How it is proved
