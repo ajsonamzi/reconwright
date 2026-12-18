@@ -30,27 +30,59 @@ export function readText(file) {
 }
 
 /**
- * The text of the change itself. CI passes the pull request's title and body in PR_TITLE
- * and PR_BODY, and the commit range in BASE_SHA and HEAD_SHA. Empty outside CI.
+ * The pull request being checked, or null outside a pull request run. It is read from the
+ * event file, never from env: values, because GitHub prints those in the public log.
+ * @returns {{ title: string, body: string, range: string } | null}
+ */
+function pullRequest() {
+  const file = process.env.GITHUB_EVENT_PATH;
+  const pr = file ? JSON.parse(readFileSync(file, "utf8")).pull_request : null;
+  if (!pr) return null;
+  return { title: pr.title ?? "", body: pr.body ?? "", range: `${pr.base.sha}..${pr.head.sha}` };
+}
+
+/** Runs git log over the change and returns one [short SHA, output] pair per commit. */
+function perCommit(range, ...args) {
+  return execFileSync("git", ["log", ...args, range], { encoding: "utf8", maxBuffer: 2 ** 28 })
+    .split("\x01")
+    .slice(1)
+    .map((entry) => [entry.slice(0, 12), entry.slice(entry.indexOf("\0") + 1)]);
+}
+
+/**
+ * The pull request's title and body, and its commit messages.
  * @returns {{ place: string, text: string }[]}
  */
 export function changeTexts() {
-  const { PR_TITLE, PR_BODY, BASE_SHA, HEAD_SHA } = process.env;
-  const texts = [];
-  if (PR_TITLE) texts.push({ place: "the pull request title", text: PR_TITLE });
-  if (PR_BODY) texts.push({ place: "the pull request body", text: PR_BODY });
-  if (BASE_SHA && HEAD_SHA) {
-    const log = execFileSync("git", ["log", "--format=%H%x00%B%x01", `${BASE_SHA}..${HEAD_SHA}`], {
-      encoding: "utf8",
-    });
-    for (const entry of log.split("\x01")) {
-      const [sha, message] = entry.trim().split("\0");
-      if (sha && message) {
-        texts.push({ place: `the message of commit ${sha.slice(0, 12)}`, text: message });
-      }
-    }
-  }
-  return texts;
+  const pr = pullRequest();
+  if (!pr) return [];
+  return [
+    { place: "the pull request title", text: pr.title },
+    { place: "the pull request body", text: pr.body },
+    ...perCommit(pr.range, "--format=%x01%H%x00%B").map(([sha, text]) => ({
+      place: `the message of commit ${sha}`,
+      text,
+    })),
+  ];
+}
+
+/**
+ * Every line and path each commit in the pull request adds, even if a later commit removes
+ * it again: rebase merges keep every commit in the public history.
+ * @returns {{ place: string, text: string }[]}
+ */
+export function addedByCommit() {
+  const pr = pullRequest();
+  if (!pr) return [];
+  const args = ["--format=%x01%H%x00", "-p", "-U0", "--no-color", "--no-ext-diff", "--no-renames"];
+  return perCommit(pr.range, ...args, "--diff-merges=first-parent").map(([sha, patch]) => ({
+    place: `the changes in commit ${sha}`,
+    text: patch
+      .split("\n")
+      .filter((line) => line.startsWith("+") || line.startsWith("diff --git "))
+      .map((line) => line.replace(/^\+/, ""))
+      .join("\n"),
+  }));
 }
 
 /**

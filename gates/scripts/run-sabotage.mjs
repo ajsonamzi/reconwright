@@ -32,7 +32,7 @@ const files = repoFiles();
 
 // The copy is checked as files only: no PR text or commit range from the real run.
 const env = { ...process.env };
-for (const key of ["PR_TITLE", "PR_BODY", "BASE_SHA", "HEAD_SHA"]) delete env[key];
+delete env.GITHUB_EVENT_PATH;
 
 function freshCopy() {
   const dir = mkdtempSync(join(tmpdir(), "sabotage-"));
