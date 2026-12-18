@@ -13,7 +13,7 @@ const tests = files.filter((file) => file.endsWith(".test.mjs"));
 // test file, a deleted test, and a file that stops early and never reports the rest.
 const EXPECTED = {
   "gates/scripts/check-review-record.test.mjs": 8,
-  "gates/scripts/check-text.test.mjs": 15,
+  "gates/scripts/check-text.test.mjs": 16,
   "gates/scripts/privacy-rules.test.mjs": 29,
   "gates/scripts/review-rules.test.mjs": 14,
 };

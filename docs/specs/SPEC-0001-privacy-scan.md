@@ -9,7 +9,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 ## What it reads
 
-- Every text file a commit would contain, and every file's path.
+- Every text file a commit would contain, and every file's path. A name that isn't valid UTF-8 fails the check.
 - On a pull request, its title and body, and for each commit its message, author and committer, and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A commit message must be stored as UTF-8, git's default. A value found there has to be taken out of the commit itself.
 
 ## What it flags
@@ -21,7 +21,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address, JSON and Markdown escapes (such as `%20`, `+`, `\u0022` or `\/`) are decoded. Full-width digits count as digits.
+Zeros in front of a value are ignored, and web address, HTML, JSON, JavaScript and Markdown escapes (such as `%20`, `+`, `&nbsp;`, `\u0022`, `\xa0` or `\/`) are decoded. Full-width digits count as digits.
 
 The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. A byte that isn't valid UTF-8 also counts as a separator, because older Windows files store a non-breaking space or a long dash that way.
 
@@ -42,13 +42,14 @@ The place, the kind and the last four digits. Never the whole value, because CI 
 - `source`: `generator` (made by this repo's seeded generator) or `published` (a test number its card scheme or payment provider publishes);
 - `reference`: the seed and command for `generator`, or an https address for `published`.
 
-An entry with a missing or invalid field fails the check, and the whole list then permits nothing. A permitted value stays permitted when a date or amount stands next to it. A permitted 12-digit card with a zero in front is still flagged if that makes a possible ID number. The list starts empty.
+An entry with a missing or invalid field fails the check, and the whole list then permits nothing. A permitted value stays permitted when a date or amount stands next to it. A 12-digit card can't be permitted, because it fits inside an ID number or an ordinary card and would hide it. The list starts empty.
 
 ## What it can't see
 
 - Names, addresses, bank account numbers, phone numbers and email addresses. They have no checksum, so nothing separates a real one from a synthetic one. The rule that all data comes from the generator covers them.
 - Binary files, including text saved as UTF-16.
 - A value with other digits directly against it, apart from zeros in front.
+- A longer number that contains or overlaps a permitted value.
 - A value split across lines or columns (by tabs or several spaces), written with mixed separators, or disguised on purpose.
 - Text typed into the pull request's conversation, such as comments and reviews.
 

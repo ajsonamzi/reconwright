@@ -21,11 +21,13 @@ function git(args, input) {
 
 /**
  * Files a commit would contain: tracked files plus new files that aren't ignored.
- * Deleted files are left out.
+ * Deleted files are left out. A name that isn't valid UTF-8 is refused, because Node couldn't
+ * find that file and would leave it out too.
  * @returns {string[]} paths relative to the current directory, with forward slashes
  */
 export function repoFiles() {
   const out = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).toString();
+  if (out.includes("\ufffd")) throw new Error("a file's name isn't valid UTF-8; rename it");
   return [...new Set(out.split("\0").filter(Boolean))]
     .filter((file) => existsSync(file))
     .sort();
