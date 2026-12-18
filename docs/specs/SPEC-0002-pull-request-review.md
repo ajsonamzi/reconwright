@@ -43,9 +43,10 @@ Below them, the record lists every open problem in plain words, and anything tha
 - `Files read` matches the number of changed files on GitHub, and isn't 0.
 - Every area has a line that isn't empty, so a skipped step shows.
 - The two extra lines are there when they are needed.
-- The newest record for the commit decides.
+- The App's newest review of the commit decides, whatever its title.
+- The pull request targets main.
 
-The check runs when a review is posted. Until then GitHub shows it as missing, and once the ruleset requires it, a missing check blocks the merge.
+The check fails from the first push until the record is posted. It runs again when a review arrives, and when the pull request is edited, because a new target branch changes what there was to review. Once the ruleset requires it, a missing or failing check blocks the merge.
 
 It runs the script and rules from main, so a pull request can't pass by changing them. A change to them takes effect after it is merged.
 

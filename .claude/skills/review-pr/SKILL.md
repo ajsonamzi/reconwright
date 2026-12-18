@@ -29,7 +29,7 @@ Match the effort to the change, never the strictness. A one-line change still ge
 1. Note the latest commit, the base branch, and the number of changed files. The file list must add up to that number. If it doesn't, find out why before going on.
 2. All the other checks must be green on that commit. Read the log of any that failed. A check that fails and then passes when run again is reported as exactly that, with its cause or "cause not found".
 3. Read the code at that commit. The working folder may hold another branch.
-4. Read the spec, the ADRs and docs/GATES.md as they are on main. If the change edits one of them, judge the rest of the change against the version on main, then judge the edit itself.
+4. Read the spec, the ADRs, docs/GATES.md, and this procedure with its checklist, as they are on main. If the change edits one of them, judge the rest of the change against the version on main, then judge the edit itself.
 5. **Size:** more than 600 changed lines needs a split, or a reason in the record. Aim for a change that takes 15 minutes to read.
 6. If there was an earlier round, list its findings and mark each one fixed, partly fixed, still open or no longer relevant. "Can't confirm" counts as open.
 
@@ -59,7 +59,7 @@ Never lower a problem to minor to finish sooner.
 ## 5. Post the record
 
 1. Check that the latest commit hasn't moved, and that it has no record from this review yet.
-2. Post it as the project's GitHub App, as a comment review pinned to the commit (`commit_id`), in the form SPEC-0002 gives.
+2. Post it as the project's GitHub App, as a comment review pinned to the commit (`commit_id`), in the form SPEC-0002 gives. The App's newest review of the commit is the one that counts, so post nothing else after it.
 3. Read it back, and wait for the `review record` check to pass.
 
 ## 6. Ask the owner

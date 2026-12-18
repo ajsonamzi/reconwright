@@ -26,6 +26,7 @@ for (let page = 1, size = 100; size === 100; page++) {
 }
 
 const problems = recordProblems(reviews, {
+  base: pull.base.ref,
   head: pull.head.sha,
   files: pull.changed_files,
   lines: pull.additions + pull.deletions,

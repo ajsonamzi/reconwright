@@ -24,7 +24,7 @@ const record = (important) => ({
 const comment = { user: { login: "ajsonamzi" }, state: "COMMENTED", commit_id: HEAD, body: "hi" };
 
 /** Runs the check against the given reviews, and returns its exit code, output and requests. */
-async function check({ reviews = [], head = HEAD, status = 200, number = "7" }) {
+async function check({ reviews = [], base = "main", head = HEAD, status = 200, number = "7" }) {
   const requests = [];
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -33,7 +33,7 @@ async function check({ reviews = [], head = HEAD, status = 200, number = "7" }) 
     const size = Number(url.searchParams.get("per_page"));
     const answer = url.pathname.endsWith("/reviews")
       ? reviews.slice((page - 1) * size, page * size)
-      : { head: { sha: head }, changed_files: 2, additions: 5, deletions: 5 };
+      : { base: { ref: base }, head: { sha: head }, changed_files: 2, additions: 5, deletions: 5 };
     response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(answer));
   });
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
@@ -84,6 +84,12 @@ test("reads every page, so the newest record decides", async () => {
 test("fails when a newer commit was pushed after the record", async () => {
   const { code } = await check({ reviews: [record(0)], head: "b".repeat(40) });
   assert.equal(code, 1);
+});
+
+test("fails when the pull request targets another branch", async () => {
+  const { code, output } = await check({ reviews: [record(0)], base: "other" });
+  assert.equal(code, 1);
+  assert.match(output, /must target main/);
 });
 
 test("fails when GitHub answers with an error, or the number is wrong", async () => {

@@ -1,5 +1,8 @@
-# The owner reviews the pipeline, the gates, the infrastructure and the ownership files.
+# The owner reviews the pipeline, the gates, the review procedure, the specs and decisions, the
+# infrastructure and the ownership files.
+/.claude/ @ajsonamzi
 /.github/ @ajsonamzi
+/docs/specs/ @ajsonamzi
 /gates/ @ajsonamzi
 /infra/ @ajsonamzi
 /LICENSE @ajsonamzi
