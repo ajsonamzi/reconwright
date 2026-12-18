@@ -1,0 +1,6 @@
+{
+  "id": "07c",
+  "title": "An ID number allowlisted without a permitted source",
+  "check": "privacy-scan",
+  "expect": "must be generator or published"
+}

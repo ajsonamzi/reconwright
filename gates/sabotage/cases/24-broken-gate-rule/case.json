@@ -1,0 +1,6 @@
+{
+  "id": "24",
+  "title": "A gate's own rule stops working",
+  "check": "gate-tests",
+  "expect": "flags an ID number"
+}

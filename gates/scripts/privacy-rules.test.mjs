@@ -1,0 +1,109 @@
+// Tests of the privacy scan's rules. Values are joined at run time, so this file never
+// contains an ID or card number. The card numbers are the schemes' published test numbers,
+// and the ID number is the example South African developer documentation commonly uses.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { allowlistProblems, classify, findPersonalNumbers, luhnValid } from "./privacy-rules.mjs";
+
+const ID = ["800101", "5009", "087"];
+const VISA = ["4111", "1111", "1111", "1111"];
+const CARDS = {
+  visa: VISA,
+  mastercard: ["5555", "5555", "5555", "4444"],
+  "mastercard 2-series": ["2223", "0031", "2200", "3222"],
+  "american express": ["3782", "822463", "10005"],
+  diners: ["3056", "930902", "5904"],
+  discover: ["6011", "1111", "1111", "1117"],
+  jcb: ["3566", "0020", "2036", "0505"],
+};
+const kinds = (text) => findPersonalNumbers(text).map((f) => f.kind);
+
+/** The first 12 digits plus the digit that makes the Luhn check pass. */
+const withCheckDigit = (digits) =>
+  [..."0123456789"].map((d) => digits + d).find((candidate) => luhnValid(candidate));
+
+test("flags an ID number, unbroken or grouped", () => {
+  assert.deepEqual(kinds(`id,${ID.join("")},x`), ["sa-id"]);
+  assert.deepEqual(kinds(ID.join(" ")), ["sa-id"]);
+  assert.deepEqual(kinds(["800101", "5009", "08", "7"].join("-")), ["sa-id"]);
+  assert.deepEqual(kinds(["80", "01", "01", "5009", "087"].join(" ")), ["sa-id"]);
+});
+
+for (const [name, groups] of Object.entries(CARDS)) {
+  test(`flags a ${name} test number, unbroken or grouped`, () => {
+    for (const separator of ["", " ", "-", ".", "_", "\u00a0"]) {
+      assert.deepEqual(kinds(`paid by ${groups.join(separator)}.`), ["card"], `separator "${separator}"`);
+    }
+  });
+}
+
+test("finds a value next to other numbers and letters", () => {
+  assert.deepEqual(kinds(`2026 ${VISA.join(" ")} 42`), ["card"]);
+  assert.deepEqual(kinds(`ref${VISA.join("")}abc`), ["card"]);
+});
+
+test("reports every value, with its line", () => {
+  const found = findPersonalNumbers(`a\n${VISA.join("")} ${ID.join("")}\n${ID.join(" ")}`);
+  assert.deepEqual(found.map((f) => f.line), [2, 2, 3]);
+  assert.equal(found[0].digits, VISA.join(""));
+});
+
+test("ignores a number with one digit changed", () => {
+  for (const groups of [ID, ...Object.values(CARDS)]) {
+    const digits = groups.join("");
+    const last = (Number(digits.at(-1)) + 1) % 10;
+    assert.equal(classify(digits.slice(0, -1) + last), null);
+  }
+});
+
+test("ignores 13 digits that can't start with a date of birth", () => {
+  for (const yymmdd of ["801301", "800001", "800100", "800132", "800431", "810229"]) {
+    assert.equal(classify(withCheckDigit(`${yymmdd}500908`)), null, yymmdd);
+  }
+});
+
+test("accepts 29 February in a leap year", () => {
+  for (const yymmdd of ["000229", "800229"]) {
+    assert.equal(classify(withCheckDigit(`${yymmdd}500908`)), "sa-id", yymmdd);
+  }
+});
+
+test("ignores part of a longer number, and mixed separators", () => {
+  assert.deepEqual(kinds(`${VISA.join("")}00000`), []);
+  assert.deepEqual(kinds("4111 1111-1111 1111"), []);
+});
+
+test("ignores commit hashes, but not any other hexadecimal-looking word", () => {
+  const hash = `ab${VISA.join("")}`.padEnd(40, "c");
+  assert.deepEqual(kinds(hash), []);
+  assert.deepEqual(kinds(`${hash}c`), ["card"]);
+});
+
+test("accepts well-formed allowlist entries", () => {
+  const values = [
+    { value: VISA.join(""), kind: "card", source: "published", reference: "https://example.com/cards" },
+    { value: ID.join(""), kind: "sa-id", source: "generator", reference: "seed 1, pnpm synth" },
+  ];
+  assert.deepEqual(allowlistProblems({ values }), []);
+  assert.deepEqual(allowlistProblems({ values: [] }), []);
+});
+
+test("rejects bad allowlist entries without printing the value", () => {
+  const good = { value: VISA.join(""), kind: "card", source: "published", reference: "https://example.com" };
+  const bad = [
+    { ...good, value: "1234" },
+    { ...good, value: Number(good.value) },
+    { ...good, kind: "sa-id" },
+    { ...good, source: "customer" },
+    { ...good, reference: "a website" },
+    { ...good, source: "generator", reference: " " },
+    null,
+  ];
+  for (const entry of bad) {
+    const problems = allowlistProblems({ values: [entry] });
+    assert.ok(problems.length > 0, JSON.stringify(entry));
+    assert.ok(!problems.join().includes(good.value));
+  }
+  assert.ok(allowlistProblems({}).length > 0);
+  assert.ok(allowlistProblems(null).length > 0);
+});

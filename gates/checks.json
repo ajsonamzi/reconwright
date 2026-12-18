@@ -28,8 +28,8 @@
     },
     "privacy-scan": {
       "layer": "L1",
-      "kind": "stub",
-      "watch": ["packages/", "apps/"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-privacy.mjs"]
     },
     "inline-disables": {
       "layer": "L2",
@@ -40,6 +40,11 @@
       "layer": "L2",
       "kind": "stub",
       "watch": ["packages/", "apps/"]
+    },
+    "gate-tests": {
+      "layer": "L3",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-gate-tests.mjs"]
     },
     "mutation": {
       "layer": "L3",
