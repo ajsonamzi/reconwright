@@ -76,18 +76,20 @@ const asText = (buf) => (buf.includes(0) ? null : buf.toString("utf8"));
 
 const commitsIn = ({ range }) => git(["rev-list", range]).toString().split("\n").filter(Boolean);
 
-/** A commit's author, committer and message, without the dates and the signature. */
-function commitText(commit) {
-  const headers = commit.toString("latin1", 0, commit.indexOf("\n\n"));
-  const encoding = headers.match(/^encoding (.+)$/m)?.[1] ?? "utf-8";
-  const [, ...message] = new TextDecoder(encoding).decode(commit).split("\n\n");
-  const people = new TextDecoder(encoding)
-    .decode(commit)
-    .split("\n\n", 1)[0]
-    .split("\n")
+/**
+ * A commit's author, committer and message, without the dates and the signature. A commit
+ * that declares another text encoding is refused, because the declaration could hide text.
+ */
+function commitText(sha, commit) {
+  const [headers, ...message] = commit.toString("utf8").split("\n\n");
+  const lines = headers.split("\n");
+  if (lines.some((line) => line.startsWith("encoding "))) {
+    throw new Error(`commit ${sha.slice(0, 12)} isn't stored as UTF-8; write it again in UTF-8`);
+  }
+  const people = lines
     .filter((line) => /^(author|committer) /.test(line))
     .map((line) => line.replace(/ \d+ [+-]\d{4}$/, ""));
-  return [...people, ...message].join("\n");
+  return [...people, message.join("\n\n")].join("\n");
 }
 
 /**
@@ -99,7 +101,7 @@ export function changeTexts() {
   if (!pr) return [];
   const messages = [...gitObjects(commitsIn(pr))].map(([sha, commit]) => ({
     place: `the message or author of commit ${sha.slice(0, 12)}`,
-    text: commitText(commit),
+    text: commitText(sha, commit),
   }));
   return [
     { place: "the pull request title", text: pr.title },

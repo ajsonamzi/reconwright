@@ -13,7 +13,7 @@ const tests = files.filter((file) => file.endsWith(".test.mjs"));
 // test file, a deleted test, and a file that stops early and never reports the rest.
 const EXPECTED = {
   "gates/scripts/check-text.test.mjs": 14,
-  "gates/scripts/privacy-rules.test.mjs": 24,
+  "gates/scripts/privacy-rules.test.mjs": 25,
 };
 let failures = 0;
 const problem = (message, where) => {
@@ -54,8 +54,7 @@ if (tests.length > 0) {
 }
 for (const [file, count] of passed) {
   console.log(`${file}: ${count} passed`);
-  if (count === 0) problem("this test file has no passing tests", { file });
-  else if (count !== EXPECTED[file]) {
+  if (count !== EXPECTED[file]) {
     problem(`${count} tests passed, but EXPECTED in check-gate-tests.mjs says ${EXPECTED[file]}`, { file });
   }
 }
