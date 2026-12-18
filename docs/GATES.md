@@ -19,8 +19,8 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19 | Yes |
 | | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
-| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 33 | Yes |
-| | review record | review-record: the App's record of a finished review of the latest commit: every file and area covered, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real, required once it has been seen to work | 32, 33 (its rules) | Yes |
+| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34 | Yes |
+| | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real, required once it has been seen to work | 32, 33, 34 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
 | | sabotage | the sabotage suite | Real | itself: a no-op case and an uncovered check both fail it | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |

@@ -1,0 +1,6 @@
+{
+  "id": "34",
+  "title": "The review check ignores the problems it finds",
+  "check": "gate-tests",
+  "expect": "fails with no record, or with an important problem open"
+}

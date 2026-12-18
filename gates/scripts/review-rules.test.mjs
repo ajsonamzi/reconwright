@@ -92,6 +92,15 @@ test("the newest record decides", () => {
   assert.match(problems([review(), review({ "Open important": 1 })]), /still open/);
 });
 
+test("a newer record with a mistyped title isn't passed over", () => {
+  for (const title of ["## Review record", "Review record ", "REVIEW RECORD", "\nReview record"]) {
+    const newer = body({ "Open important": 3 }).replace("Review record", title);
+    const found = problems([review(), review({}, { body: newer })]);
+    assert.match(found, /first line must be/);
+    assert.match(found, /3 important/);
+  }
+});
+
 test("refuses a record that leaves out an area", () => {
   for (const area of AREAS) {
     for (const value of [null, "", "  "]) {
@@ -107,8 +116,9 @@ test("the areas are the checklist's sections, in order", () => {
 });
 
 test("refuses a file count that doesn't match, or unread files without a reason", () => {
-  for (const count of [null, "all", "3 of 3", "5 of 4", "4 of 5"]) {
-    assert.match(problems(review({ "Files read": count })), /count of the 4 changed files/);
+  for (const count of [null, "all", "0 of 4", "3 of 3", "5 of 4", "4 of 5"]) {
+    const fields = { "Files read": count, "Not read": "a reason" };
+    assert.match(problems(review(fields)), /count of the 4 changed files/);
   }
   assert.match(problems(review({ "Files read": "3 of 4" })), /"Not read" line/);
   assert.equal(problems(review({ "Files read": "3 of 4", "Not read": "a.lock, generated" })), "");
