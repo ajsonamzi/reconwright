@@ -92,30 +92,44 @@ function* candidates(line) {
       if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
       // Bank files pad fields with zeros, so try the value without each leading zero too.
       for (let value = digits; value.length >= 12; value = value.slice(1)) {
-        const fours = j === i + 3 && groups.slice(i, j + 1).every((g) => g.digits.length === 4);
-        const where = { start: groups[i].start, end: groups[j].end, fours };
-        if (value.length <= 19) yield { digits: value, ...where };
+        if (value.length <= 19) yield { digits: value, start: groups[i].start, end: groups[j].end };
         if (value[0] !== "0") break;
       }
     }
   }
 }
 
+/** The HTML names of the separators, and of the ampersand that starts an escape. */
+const NAMED = new Map([
+  ...["nbsp", "ensp", "emsp", "thinsp"].map((name) => [name, " "]),
+  ...["ndash", "mdash", "minus", "hyphen"].map((name) => [name, "-"]),
+  ...[["sol", "/"], ["period", "."], ["lowbar", "_"], ["amp", "&"]],
+]);
+
+/** The character with this code. The codes 80 to 9F are Windows-1252 bytes, so they read as U+FFFD. */
+const character = (code) =>
+  code > 0x10ffff || (code >= 0x80 && code <= 0x9f) ? "\ufffd" : String.fromCodePoint(code);
+
 /**
  * The ways a line can read: as it is, with full-width digits made plain, and after each round
- * of decoding web address, JSON and Markdown escapes (an escape can itself be escaped).
+ * of decoding web address, HTML, JSON, JavaScript and Markdown escapes (an escape can itself
+ * be escaped).
  * @param {string} line
  */
 function readings(line) {
   let text = line.normalize("NFKC").replaceAll("+", " ");
   const all = new Set([line, line.normalize("NFKC"), text]);
-  for (let round = 0; round < 5 && /[%\\]/.test(text); round++) {
+  for (let round = 0; round < 5 && /[%\\&]/.test(text); round++) {
     text = text
       .replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
         Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
       )
-      .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-      .replace(/\\([^\p{L}\p{N}\s])/gu, "$1") // a backslash before a slash, dash and so on
+      .replace(/\\u([0-9a-f]{4})|\\u\{([0-9a-f]{1,6})\}|\\x([0-9a-f]{2})|&#x([0-9a-f]{1,6});/gi, (_, ...hex) =>
+        character(parseInt(hex.slice(0, 4).find(Boolean), 16)),
+      )
+      .replace(/&#(\d{1,7});/g, (_, code) => character(Number(code)))
+      .replace(/&([a-z]+);/g, (entity, name) => NAMED.get(name) ?? entity)
+      .replace(/\\([^\p{L}\p{N}])/gu, "$1") // a backslash before a slash, dash, space and so on
       .normalize("NFKC");
     all.add(text);
   }
@@ -126,9 +140,7 @@ function readings(line) {
  * Finds every possible ID or card number in a text.
  * @param {string} text
  * @param {Set<string>} [allowed] permitted values: skipped, with anything that overlaps them,
- *   so that a date or amount beside a permitted value doesn't raise an alarm. There are two
- *   exceptions: a permitted 12-digit card that is only part of four groups of four digits, or
- *   that becomes a possible ID number with the zero in front of it.
+ *   so that a date or amount beside a permitted value doesn't raise an alarm
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
 export function findPersonalNumbers(text, allowed = new Set()) {
@@ -137,13 +149,10 @@ export function findPersonalNumbers(text, allowed = new Set()) {
     for (const line of readings(raw)) {
       const all = [...candidates(line)];
       const permitted = all.filter(({ digits }) => allowed.has(digits));
-      for (const { digits, start, end, fours } of all) {
+      for (const { digits, start, end } of all) {
         const kind = classify(digits);
         if (!kind || insideHash(line, start, end)) continue;
-        const beside = permitted.filter((p) => start < p.end && p.start < end);
-        const longerCard = fours && beside.every((p) => p.digits.length === 12);
-        const longerId = beside.every((p) => p.start === start && `0${p.digits}` === digits);
-        if (beside.length > 0 && !longerCard && !longerId) continue;
+        if (permitted.some((p) => start < p.end && p.start < end)) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }
     }
@@ -164,6 +173,9 @@ export function allowlistProblems(list) {
     const problems = [];
     if (typeof entry?.value !== "string" || classify(entry.value) === null) {
       problems.push(`${at}: "value" must be the digits of a valid ID or card number`);
+    } else if (entry.value.length < 13) {
+      // It would fit inside an ID number or an ordinary card, and hide it.
+      problems.push(`${at}: a 12-digit card can't be permitted; use a longer one`);
     } else if (classify(entry.value) !== entry.kind) {
       problems.push(`${at}: "kind" must be ${classify(entry.value)}`);
     }

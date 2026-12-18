@@ -86,23 +86,11 @@ test("a permitted card stays permitted beside any year", () => {
   }
 });
 
-test("a permitted value inside a longer card number doesn't hide the card", () => {
-  const permitted = withCheckDigit("5018".padEnd(11, "0"));
-  const card = [..."0123456789"].map((d) => `${permitted}000${d}`).find((c) => luhnValid(c));
-  const found = findPersonalNumbers(card.match(/.{4}/g).join(" "), new Set([permitted]));
-  assert.deepEqual(found.map((f) => f.digits), [card]);
-});
-
-test("a permitted card doesn't hide an ID number that adds a zero in front", () => {
-  const card = withCheckDigit("50101500908");
-  const allowed = new Set([card]);
-  const found = (text) => findPersonalNumbers(text, allowed).map((f) => f.digits);
-  for (const groups of [[6, 13], [6, 10, 13], [13]]) {
-    const id = groups.map((end, i) => `0${card}`.slice(groups[i - 1] ?? 0, end)).join(" ");
-    assert.deepEqual(found(id), [`0${card}`]);
-  }
-  assert.deepEqual(found(card), []);
-  assert.deepEqual(found(`0 ${card}`), []);
+test("a 12-digit card can't be permitted, because it fits inside an ID number or a card", () => {
+  const value = withCheckDigit("50101500908");
+  assert.equal(classify(value), "card");
+  const entry = { value, kind: "card", source: "published", reference: "https://example.com" };
+  assert.match(allowlistProblems({ values: [entry] }).join(), /12-digit card can't be permitted/);
 });
 
 test("a long row of zeros is scanned quickly", () => {
@@ -122,9 +110,18 @@ test("finds groups joined by a byte from an older Windows or Latin-1 file", () =
 });
 
 test("finds groups joined by an escaped separator", () => {
-  for (const separator of ["\\/", "\\_", "\\-", "\\.", "\\\\\\/"]) {
+  const backslash = ["\\/", "\\_", "\\-", "\\.", "\\ ", "\\\\\\/", "\\\\u00a0", "\\\\u0020"];
+  const code = ["\\xa0", "\\x2d", "\\x96", "\\u{a0}", "\\u{2013}"];
+  const html = ["&nbsp;", "&ndash;", "&#45;", "&#160;", "&#150;", "&#xA0;", "&amp;nbsp;"];
+  for (const separator of [...backslash, ...code, ...html]) {
     // The year would make the number too long if the separators were lost.
     assert.ok(kinds([...VISA, "2026"].join(separator)).includes("card"), separator);
+  }
+});
+
+test("reads escapes that stand for no character without stopping", () => {
+  for (const escape of ["&#9999999;", "&#xffffff;", "\\u{ffffff}", "&constructor;", "&other;"]) {
+    assert.deepEqual(kinds(`${escape} ${VISA.join("")}`), ["card"], escape);
   }
 });
 
