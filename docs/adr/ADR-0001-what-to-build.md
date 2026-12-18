@@ -16,7 +16,7 @@ On 10 December 2026 I chose candidate A, the Reconciler, subject to this check: 
 - **B.** An existing private project of mine, extended with AI features in place.
 - **C.** My personal cloud account guardrails (cost caps and a kill switch), generalised into an "AI-agent-safe AWS sandbox" kit.
 - **D.** An AI change-risk gate for regulated delivery teams.
-- **E.** A contact centre AI quality pipeline.
+- **E.** An AI quality pipeline for customer conversations.
 - **F1 (added by Claude Code).** A sanctions and PEP screening assistant: fuzzy name matching against a synthetic watch list, a model drafts the reasoning, a person decides.
 - **F2 (added by Claude Code).** An insurance claims triage assistant: a model extracts fields from synthetic claim documents and flags risk, a person decides.
 
