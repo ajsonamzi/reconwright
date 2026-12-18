@@ -4,37 +4,16 @@
 /** @typedef {"sa-id" | "card"} Kind */
 
 const HASH_LENGTHS = new Set([32, 40, 64, 96, 128]);
+const SEPARATOR = /^[ \u00a0._-]$/;
 
-// Ways people group the digits. Unbroken runs are matched separately.
-const GROUPINGS = [
-  [4, 4, 4, 4],
-  [4, 4, 4, 4, 3],
-  [4, 6, 5],
-  [4, 6, 4],
-  [6, 4, 3],
-  [6, 4, 2, 1],
-  [6, 4, 1, 2],
-  [2, 2, 2, 4, 3],
-];
-
-// Every pattern sits in a lookahead, so overlapping candidates are all tried: in
-// "2026 1234 1234 1234 1234" the value starts at the second group, not the first.
-const PATTERNS = [
-  /(?<!\d)(?=(\d{12,19})(?!\d))/g,
-  ...GROUPINGS.map(([first, ...rest]) => {
-    const tail = rest.map((n, i) => (i === 0 ? `([ \\u00a0._-])\\d{${n}}` : `\\2\\d{${n}}`));
-    return new RegExp(`(?<!\\d)(?=(\\d{${first}}${tail.join("")})(?!\\d))`, "g");
-  }),
-];
-
-const CARD_SCHEMES = [
-  /^4(?:\d{12}|\d{15}|\d{18})$/, // Visa
-  /^5[1-5]\d{14}$/, // Mastercard
-  /^2(?:22[1-9]|2[3-9]\d|[3-6]\d\d|7[01]\d|720)\d{12}$/, // Mastercard, 2-series
-  /^3[47]\d{13}$/, // American Express
-  /^3(?:0[0-5]|[689]\d)\d{11}$/, // Diners Club
-  /^35(?:2[89]|[3-8]\d)\d{12}$/, // JCB
-  /^(?:5[06-9]|6\d)\d{10,17}$/, // Maestro, Discover, UnionPay
+// Prefixes used by current card networks, kept broad on purpose: a false alarm costs a
+// minute, a published card number can't be taken back. Numbers that start with 1 are left
+// out, apart from 15-digit travel cards, because timestamps look like that.
+const CARD_PREFIXES = [
+  /^[34689]\d{12,18}$/,
+  /^[56]\d{11,18}$/, // Maestro can have 12 digits
+  /^2(?:[2-6]\d\d|7[01]\d|720)\d{9,15}$/, // Mir, Mastercard 2-series
+  /^1\d{14}$/, // UATP travel cards
 ];
 
 /** @param {string} digits */
@@ -70,16 +49,46 @@ function possibleBirthDate(yymmdd) {
 export function classify(digits) {
   if (!/^\d{12,19}$/.test(digits) || !luhnValid(digits)) return null;
   if (digits.length === 13 && possibleBirthDate(digits.slice(0, 6))) return "sa-id";
-  return CARD_SCHEMES.some((scheme) => scheme.test(digits)) ? "card" : null;
+  return CARD_PREFIXES.some((prefix) => prefix.test(digits)) ? "card" : null;
 }
 
 /** True if the digits at this position sit inside a commit or content hash. */
-function insideHash(line, start, length) {
+function insideHash(line, start, end) {
   let from = start;
-  let to = start + length;
+  let to = end;
   while (from > 0 && /[0-9a-f]/i.test(line[from - 1])) from--;
   while (to < line.length && /[0-9a-f]/i.test(line[to])) to++;
   return HASH_LENGTHS.has(to - from) && /[a-f]/i.test(line.slice(from, to));
+}
+
+/**
+ * Every run of digits in a line that could be one number: a single group, or neighbouring
+ * groups joined by one and the same separator. At most one group may be a single digit, so
+ * that counting ("5 6 7 8 9") isn't read as a number.
+ * @param {string} line
+ */
+function* candidates(line) {
+  const groups = [...line.matchAll(/\d+/g)].map((m) => ({
+    digits: m[0],
+    start: m.index,
+    end: m.index + m[0].length,
+  }));
+  for (let i = 0; i < groups.length; i++) {
+    let digits = "";
+    let singles = 0;
+    let separator = null;
+    for (let j = i; j < groups.length; j++) {
+      if (j > i) {
+        const gap = line.slice(groups[j - 1].end, groups[j].start);
+        if (!SEPARATOR.test(gap) || (separator !== null && gap !== separator)) break;
+        separator = gap;
+      }
+      digits += groups[j].digits;
+      if (groups[j].digits.length === 1) singles++;
+      if (digits.length > 19 || singles > 1) break;
+      if (digits.length >= 12) yield { digits, start: groups[i].start, end: groups[j].end };
+    }
+  }
 }
 
 /**
@@ -90,14 +99,9 @@ function insideHash(line, start, length) {
 export function findPersonalNumbers(text) {
   const found = [];
   text.split("\n").forEach((line, i) => {
-    for (const pattern of PATTERNS) {
-      for (const match of line.matchAll(pattern)) {
-        const digits = match[1].replace(/\D/g, "");
-        const kind = classify(digits);
-        if (kind && !insideHash(line, match.index, match[1].length)) {
-          found.push({ digits, kind, line: i + 1 });
-        }
-      }
+    for (const { digits, start, end } of candidates(line)) {
+      const kind = classify(digits);
+      if (kind && !insideHash(line, start, end)) found.push({ digits, kind, line: i + 1 });
     }
   });
   return found;

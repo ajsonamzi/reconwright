@@ -15,11 +15,11 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
 | | | em-dash: files, commit messages, PR title and body | Real | 08 | Yes |
-| | | privacy-scan: unlisted checksum-valid ID or card numbers in files, paths, commit messages, PR title and body ([SPEC-0001](specs/SPEC-0001-privacy-scan.md)) | Real | 07a, 07b, 07c | Yes |
+| | | privacy-scan: unlisted checksum-valid ID or card numbers in files, paths, every commit, PR title and body ([SPEC-0001](specs/SPEC-0001-privacy-scan.md)) | Real | 07a, 07b, 07c | Yes |
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19 | Yes |
 | | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
-| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none skipped | Real | 24, 25, 26 | Yes |
+| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty or skipped | Real | 24 to 28 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
 | | sabotage | the sabotage suite | Real | itself: a no-op case and an uncovered check both fail it | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
@@ -35,7 +35,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L9 Performance | L9 performance | benchmark throughput floor, fail on a regression over 10% | Stub (Phase 1) | 14 (Phase 1) | No |
 | L10 Resilience | L10 resilience | model faults, resume after a kill, dead-letter list | Stub (Phase 2) | 15 (Phase 2) | No |
 
-The suite checks files only, so it can't cover how the em-dash and privacy-scan checks read commit messages and pull request text.
+The suite breaks files only. How the em-dash and privacy-scan checks read pull request text and commits is covered by `gates/scripts/check-text.test.mjs`, which gate-tests runs.
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 

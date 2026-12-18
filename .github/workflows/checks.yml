@@ -6,6 +6,9 @@ name: checks
 on:
   pull_request:
     branches: [main]
+    # "edited" isn't a default type; without it, text added to a checked pull request's title
+    # or body would never be scanned.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -56,12 +59,9 @@ jobs:
         run: bash gates/tools/install-tools.sh
       - name: gitleaks over the full history
         run: .tools/bin/gitleaks git . --redact --no-banner
+      # The scripts read the pull request from the event file. Passing its text through env:
+      # would print it in the public log.
       - name: L1 checks (gitleaks on the tree, em dash, privacy scan)
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node gates/scripts/run-checks.mjs --layer L1
 
   layers:

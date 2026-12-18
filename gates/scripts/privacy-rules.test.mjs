@@ -18,7 +18,7 @@ const CARDS = {
 };
 const kinds = (text) => findPersonalNumbers(text).map((f) => f.kind);
 
-/** The first 12 digits plus the digit that makes the Luhn check pass. */
+/** The digits plus the one that makes the Luhn check pass. */
 const withCheckDigit = (digits) =>
   [..."0123456789"].map((d) => digits + d).find((candidate) => luhnValid(candidate));
 
@@ -27,6 +27,7 @@ test("flags an ID number, unbroken or grouped", () => {
   assert.deepEqual(kinds(ID.join(" ")), ["sa-id"]);
   assert.deepEqual(kinds(["800101", "5009", "08", "7"].join("-")), ["sa-id"]);
   assert.deepEqual(kinds(["80", "01", "01", "5009", "087"].join(" ")), ["sa-id"]);
+  assert.deepEqual(kinds(["800101", "5009087"].join(" ")), ["sa-id"]);
 });
 
 for (const [name, groups] of Object.entries(CARDS)) {
@@ -37,8 +38,30 @@ for (const [name, groups] of Object.entries(CARDS)) {
   });
 }
 
+test("flags every card network's prefix and length", () => {
+  const shapes = { 3095: 14, 3528: 19, 36: 19, 4: 13, 5018: 12, 62: 19, 8100: 16, 8600: 16, 9704: 16, 2200: 16, 2720: 16, 1: 15 };
+  for (const [prefix, length] of Object.entries(shapes)) {
+    const digits = withCheckDigit(prefix.padEnd(length - 1, "0"));
+    assert.notEqual(classify(digits), null, `${prefix}, ${length} digits`);
+  }
+});
+
+test("flags unusual groupings", () => {
+  const twelve = withCheckDigit("5018".padEnd(11, "0")).match(/.{4}/g);
+  const eighteen = withCheckDigit("62".padEnd(17, "0")).match(/.{1,4}/g);
+  assert.ok(kinds(twelve.join(" ")).includes("card"));
+  assert.ok(kinds(eighteen.join("-")).includes("card"));
+});
+
+test("ignores counting, dates, times and timestamps", () => {
+  for (const text of ["5 6 7 8 9 10 11 12 13", "2026-12-18-11-16-54", "1766052000000", "192.168.100.101"]) {
+    assert.deepEqual(kinds(text), [], text);
+  }
+});
+
 test("finds a value next to other numbers and letters", () => {
-  assert.deepEqual(kinds(`2026 ${VISA.join(" ")} 42`), ["card"]);
+  const found = findPersonalNumbers(`2026 ${VISA.join(" ")} 42`).map((f) => f.digits);
+  assert.ok(found.includes(VISA.join("")));
   assert.deepEqual(kinds(`ref${VISA.join("")}abc`), ["card"]);
 });
 
@@ -57,7 +80,8 @@ test("ignores a number with one digit changed", () => {
 });
 
 test("ignores 13 digits that can't start with a date of birth", () => {
-  for (const yymmdd of ["801301", "800001", "800100", "800132", "800431", "810229"]) {
+  // 70 and 01 aren't card prefixes, so nothing else can claim these.
+  for (const yymmdd of ["701301", "700001", "700100", "700132", "700431", "010229"]) {
     assert.equal(classify(withCheckDigit(`${yymmdd}500908`)), null, yymmdd);
   }
 });

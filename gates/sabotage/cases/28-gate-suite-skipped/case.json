@@ -1,0 +1,6 @@
+{
+  "id": "28",
+  "title": "A whole suite of gate tests is skipped",
+  "check": "gate-tests",
+  "expect": "is skipped"
+}
