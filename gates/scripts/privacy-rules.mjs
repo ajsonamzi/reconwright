@@ -5,7 +5,7 @@
 
 const HASH_LENGTHS = new Set([32, 40, 64, 96, 128]);
 // One space, dash (of any kind), dot, slash or underscore. U+FFFD stands for a byte that isn't
-// valid UTF-8, such as the non-breaking space or dash of an older Windows file.
+// valid UTF-8, such as the non-breaking space or dash of an older Windows file, and for escapes.
 const SEPARATOR = /^[\p{Zs}\p{Pd}\u2212./_\ufffd]$/u;
 
 // Prefixes used by current card networks, kept broad on purpose: a false alarm costs a
@@ -99,40 +99,32 @@ function* candidates(line) {
   }
 }
 
-/** The HTML names of the separators, and of the ampersand that starts an escape. */
-const NAMED = new Map([
-  ...["nbsp", "ensp", "emsp", "thinsp"].map((name) => [name, " "]),
-  ...["ndash", "mdash", "minus", "hyphen"].map((name) => [name, "-"]),
-  ...[["sol", "/"], ["period", "."], ["lowbar", "_"], ["amp", "&"]],
-]);
-
-/** The character with this code. The codes 80 to 9F are Windows-1252 bytes, so they read as U+FFFD. */
-const character = (code) =>
-  code > 0x10ffff || (code >= 0x80 && code <= 0x9f) ? "\ufffd" : String.fromCodePoint(code);
+// One or more escapes in a row, as web addresses, HTML, JSON, program code and Markdown write
+// them. Which character they stand for doesn't matter, so there is no list to keep complete.
+const WEB = /%[0-9a-f]{2}|\+/; // %20
+const HTML = /&(?:amp;)*(?:#x[0-9a-f]+|#\d+|emsp1[34]|[a-z]+);?/; // &nbsp; &#160; &#xA0;
+const CODE = /\\+(?:u\{[0-9a-f]+\}|u[0-9a-f]{4}|x[0-9a-f]{2}|[^\p{L}\p{N}])/u; // \u00a0 \xa0 \/
+const ESCAPES = new RegExp(`(?:${WEB.source}|${HTML.source}|${CODE.source})+`, "giu");
 
 /**
  * The ways a line can read: as it is, with full-width digits made plain, and after each round
- * of decoding web address, HTML, JSON, JavaScript and Markdown escapes (an escape can itself
- * be escaped).
+ * of decoding web address and JSON escapes (an escape can itself be escaped). Each way is also
+ * read with its escapes as separators.
  * @param {string} line
  */
 function readings(line) {
-  let text = line.normalize("NFKC").replaceAll("+", " ");
-  const all = new Set([line, line.normalize("NFKC"), text]);
-  for (let round = 0; round < 5 && /[%\\&]/.test(text); round++) {
+  let text = line.normalize("NFKC");
+  const all = new Set([line, text]);
+  for (let round = 0; round < 5 && /[%\\]/.test(text); round++) {
     text = text
       .replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
         Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
       )
-      .replace(/\\u([0-9a-f]{4})|\\u\{([0-9a-f]{1,6})\}|\\x([0-9a-f]{2})|&#x([0-9a-f]{1,6});/gi, (_, ...hex) =>
-        character(parseInt(hex.slice(0, 4).find(Boolean), 16)),
-      )
-      .replace(/&#(\d{1,7});/g, (_, code) => character(Number(code)))
-      .replace(/&([a-z]+);/g, (entity, name) => NAMED.get(name) ?? entity)
-      .replace(/\\([^\p{L}\p{N}])/gu, "$1") // a backslash before a slash, dash, space and so on
+      .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
       .normalize("NFKC");
     all.add(text);
   }
+  for (const reading of [...all]) all.add(reading.replace(ESCAPES, "\ufffd"));
   return all;
 }
 
