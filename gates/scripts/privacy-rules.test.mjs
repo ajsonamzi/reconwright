@@ -55,12 +55,14 @@ test("flags unusual groupings", () => {
 
 test("finds a value padded with zeros or inside a web address", () => {
   for (const value of [ID.join(""), VISA.join("")]) {
-    for (const text of [`00${value}`, `${"0".repeat(12)}${value}`, `q=a%20${value}`, `%22${value}%22`]) {
+    for (const text of [`00${value}`, `${"0".repeat(12)}${value}`, `${"0".repeat(30)}${value}`, `q=a%20${value}`, `%22${value}%22`]) {
       assert.ok(findPersonalNumbers(text).some((f) => f.digits === value), text.replace(value, "#"));
     }
   }
   const wide = [...VISA.join("")].map((d) => String.fromCharCode(0xff10 + Number(d))).join("");
   assert.deepEqual(kinds(wide), ["card"]);
+  assert.ok(kinds(encodeURIComponent(wide)).includes("card"));
+  assert.ok(kinds(`{\\u0022card\\u0022:\\u0022${VISA.join("")}\\u0022}`).includes("card"));
   assert.ok(kinds(`q=100%25${VISA.join("")}`).includes("card"));
   for (const escape of ["%20", "+", "%C2%A0", "%2520"]) {
     assert.ok(kinds(`?card=${VISA.join(escape)}`).includes("card"), escape);
@@ -75,6 +77,13 @@ test("a permitted value stays permitted beside a date or an amount", () => {
     assert.deepEqual(findPersonalNumbers(text, allowed), [], `cents ${cents}`);
   }
   assert.equal(findPersonalNumbers(`${value}, ${VISA.join("")}`, allowed).length, 1);
+});
+
+test("a permitted card stays permitted beside any year", () => {
+  const card = CARDS.mastercard;
+  for (let year = 1990; year < 2050; year++) {
+    assert.deepEqual(findPersonalNumbers(`${card.join(" ")} ${year}`, new Set([card.join("")])), []);
+  }
 });
 
 test("a permitted value inside a longer card number doesn't hide the card", () => {

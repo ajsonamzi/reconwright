@@ -12,8 +12,8 @@ const tests = files.filter((file) => file.endsWith(".test.mjs"));
 // How many tests each file must pass. Raise a number when you add tests. It catches a deleted
 // test file, a deleted test, and a file that stops early and never reports the rest.
 const EXPECTED = {
-  "gates/scripts/check-text.test.mjs": 14,
-  "gates/scripts/privacy-rules.test.mjs": 25,
+  "gates/scripts/check-text.test.mjs": 15,
+  "gates/scripts/privacy-rules.test.mjs": 26,
 };
 let failures = 0;
 const problem = (message, where) => {

@@ -21,7 +21,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address escapes (such as `%20` or `+`) are decoded. Full-width digits count as digits.
+Zeros in front of a value are ignored, and web address and JSON escapes (such as `%20`, `+` or `\u0022`) are decoded. Full-width digits count as digits.
 
 The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit.
 

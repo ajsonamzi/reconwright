@@ -35,7 +35,21 @@ async function check(name, options) {
     await git("add", "-A");
     await git("commit", "-q", "-m", "base");
     const base = await git("rev-parse", "HEAD");
-    for (const { message = "change", files = {}, remove = [], author, encoding } of commits) {
+    for (const commit of commits) {
+      const { message = "change", files = {}, remove = [], author, encoding, unrelated } = commit;
+      if (unrelated) {
+        // A branch with no shared history that adds and removes a file, then a merge of it.
+        const branch = await git("branch", "--show-current");
+        await git("switch", "-q", "--orphan", "other");
+        for (const [file, text] of Object.entries(unrelated)) writeFileSync(join(dir, file), text);
+        await git("add", "-A");
+        await git("commit", "-q", "-m", "unrelated");
+        await git("rm", "-q", ...Object.keys(unrelated));
+        await git("commit", "-q", "--allow-empty", "-m", "removed again");
+        await git("switch", "-q", branch);
+        await git("merge", "-q", "--allow-unrelated-histories", "-m", "merge", "other");
+        continue;
+      }
       for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
       for (const file of remove) rmSync(join(dir, file));
       await git("add", "-A");
@@ -103,6 +117,11 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
       const commits = [{ files }, { remove: Object.keys(files) }];
       assertCaught(await check("privacy", { commits }), "a file in commit");
     }
+  });
+
+  test("merged and unrelated histories are read too", async () => {
+    const commits = [{ files: { "a.txt": "a\n" } }, { unrelated: { "s.csv": `ref,${ID}\n` } }];
+    assertCaught(await check("privacy", { commits }), "a file in commit");
   });
 
   test("the author's name is read, and other text encodings are refused", async () => {
