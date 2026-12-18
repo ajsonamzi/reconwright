@@ -28,7 +28,7 @@ The digits can be unbroken or in any groups, as long as one separator (a space, 
 - up to 20 escapes in a row, whichever character they stand for. The forms are `%20` and `%u00A0` (also escaped again, as `%2520`), `&nbsp;`, `&#160;`, `&#xA0;`, `\xa0`, `\240`, `\u00a0`, `\u{a0}`, `\U000000a0`, and a backslash before a space or punctuation;
 - a byte that isn't valid UTF-8, because older Windows files store a non-breaking space or a long dash that way.
 
-Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator. An escape in front of the word isn't part of it.
+Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator. Digits with only an escape in front, such as `\xa0` or `\f`, aren't a hash, even when together they have that length.
 
 **When in doubt, the scan fails.** About one random number in ten passes the Luhn check, so a harmless number can be flagged. Change the number, or list it if it comes from a permitted source.
 

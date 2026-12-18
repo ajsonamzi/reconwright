@@ -54,18 +54,20 @@ export function classify(digits) {
   return CARD_PREFIXES.some((prefix) => prefix.test(digits)) ? "card" : null;
 }
 
-/**
- * True if the digits at this position sit inside a commit or content hash. An escape in front
- * isn't part of the word, even if it ends in hexadecimal digits, as \xa0 does.
- */
-function insideHash(line, start, end, escapeEnds) {
+/** True if the digits at this position sit inside a commit or content hash. */
+function insideHash(line, start, end) {
   let from = start;
   let to = end;
   // One character more than the longest hash is enough to know that this isn't one.
-  while (!escapeEnds.has(from) && from > 0 && end - from <= 128 && /[0-9a-f]/i.test(line[from - 1])) from--;
+  while (from > 0 && end - from <= 128 && /[0-9a-f]/i.test(line[from - 1])) from--;
   while (to < line.length && to - start <= 128 && /[0-9a-f]/i.test(line[to])) to++;
+  // The word may start with the end of an escape, such as \xa0 or \f. It may also be a hash in
+  // a Windows path, or a database's \x and a hash. So these characters count for the length, but
+  // the letter that makes it a hash must come after them.
+  const before = line.slice(Math.max(0, from - 2), from);
+  const escaped = before === "\\x" ? 2 : before.endsWith("\\") ? 1 : 0;
   // Digits in groups have separators between them, and a hash has none.
-  return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from, to));
+  return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from + escaped, to));
 }
 
 // Escapes, as web addresses, HTML, JSON, program code and Markdown write them. Which character
@@ -87,10 +89,14 @@ function matchEnd(pattern, line, at) {
   return pattern.test(line) ? pattern.lastIndex : -1;
 }
 
-/** Where each escape in a line ends. */
-function escapeEndsIn(line) {
-  const starts = [...line.matchAll(/[%&]|(?<!\\)\\/g)];
-  return new Set(starts.map((m) => matchEnd(ONE_ESCAPE, line, m.index)).filter((end) => end !== -1));
+/** Where a group of digits can start: at the first digit of a run, or right after an escape. */
+function groupStarts(line) {
+  const starts = new Set([...line.matchAll(/\d+/g)].map((m) => m.index));
+  for (const { index } of line.matchAll(/[%&]|(?<!\\)\\/g)) {
+    const end = matchEnd(ONE_ESCAPE, line, index);
+    if (end !== -1) starts.add(end);
+  }
+  return starts;
 }
 
 /** The separator at this position, with every escape read as the same one, and where it ends. */
@@ -105,12 +111,9 @@ function separatorAt(line, at) {
  * that counting ("5 6 7 8 9") isn't read as a number. The line itself is never changed, so a
  * reading of an escape can't take digits away from a number beside it.
  * @param {string} line
- * @param {Set<number>} escapeEnds
  */
-function* candidates(line, escapeEnds) {
-  // A group can start at the first digit of a run, or right after an escape.
-  const runs = [...line.matchAll(/\d+/g)].map((m) => m.index);
-  for (const start of new Set([...runs, ...escapeEnds])) {
+function* candidates(line) {
+  for (const start of groupStarts(line)) {
     let digits = "";
     let singles = 0;
     let joinedBy = null;
@@ -167,14 +170,13 @@ export function findPersonalNumbers(text, allowed = new Set()) {
     for (const line of readings(raw)) {
       // Only possible numbers are kept, so a long row of zeros can't fill the memory.
       const possible = [];
-      const escapeEnds = escapeEndsIn(line);
-      for (const candidate of candidates(line, escapeEnds)) {
+      for (const candidate of candidates(line)) {
         const kind = classify(candidate.digits);
         if (kind) possible.push({ ...candidate, kind });
       }
       const permitted = possible.filter(({ digits }) => allowed.has(digits));
       for (const { digits, kind, start, end } of possible) {
-        if (insideHash(line, start, end, escapeEnds)) continue;
+        if (insideHash(line, start, end)) continue;
         if (permitted.some((p) => start < p.end && p.start < end)) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }
