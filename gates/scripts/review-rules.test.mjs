@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { AREAS, MAX_LINES, recordProblems, REVIEWER } from "./review-rules.mjs";
+import { AREAS, recordProblems, REVIEWER } from "./review-rules.mjs";
 
 const HEAD = "a".repeat(40);
 const OLD = "b".repeat(40);
@@ -127,8 +127,8 @@ test("refuses a file count that doesn't match, or unread files without a reason"
 });
 
 test("refuses a large change without a reason for its size", () => {
-  const large = { ...PULL, lines: MAX_LINES + 1 };
+  const large = { ...PULL, lines: 601 };
   assert.match(problems(review(), large), /split it/);
   assert.equal(problems(review({ Size: "one check and its tests" }), large), "");
-  assert.equal(problems(review(), { ...PULL, lines: MAX_LINES }), "");
+  assert.equal(problems(review(), { ...PULL, lines: 600 }), "");
 });
