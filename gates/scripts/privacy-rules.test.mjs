@@ -110,12 +110,27 @@ test("finds groups joined by a byte from an older Windows or Latin-1 file", () =
 });
 
 test("finds groups joined by an escaped separator", () => {
-  const web = ["%20", "+", "%2B", "%2520", "%A0", "%E2%80%93", "%252B", "%25252B"];
+  const web = ["%20", "+", "%2B", "%2520", "%A0", "%E2%80%93", "%252B", "%25252B", "%u00A0", "%26nbsp%3B"];
   const html = ["&nbsp;", "&nbsp", "&dash;", "&NonBreakingSpace;", "&emsp13;", "&#45;", "&#xA0;", "&amp;nbsp;", "&amp;#43;"];
-  const backslash = ["\\/", "\\_", "\\-", "\\ ", "\\\\\\/", "\\xa0", "\\xc2\\xa0", "\\\\xa0", "\\u{2013}", "\\u002b", "\\\\u00a0"];
+  const backslash = ["\\/", "\\_", "\\-", "\\ ", "\\\\\\/", "\\xa0", "\\xc2\\xa0", "\\\\xa0", "\\u{2013}", "\\u002b", "\\\\u00a0", "\\240", "\\302\\240", "\\U000000a0"];
   for (const separator of [...web, ...html, ...backslash]) {
     // The year would make the number too long if the separators were lost.
     assert.ok(kinds([...VISA, "2026"].join(separator)).includes("card"), separator);
+  }
+});
+
+test("a space, a plus and their escapes can be mixed", () => {
+  const [a, b, c, d] = VISA;
+  for (const text of [`${a} ${b}+${c} ${d}`, `${a}+${b} ${c}\\u0020${d}`, `${a} ${b}+${c}%2520${d}`, `${a} ${b}%2B${c} ${d}`]) {
+    assert.ok(kinds(text).includes("card"), text.replaceAll(/\d{4}/g, "#"));
+  }
+});
+
+test("a permitted value stays permitted between escapes", () => {
+  for (const value of [ID.join(""), CARDS["american express"].join("")]) {
+    for (const [before, after] of [["%26", "%2C"], ["%2526", "%252C"], ["%252526", "%25252C"], ["&amp;", "&#44;"], ["\\x26", "\\054"]]) {
+      assert.deepEqual(findPersonalNumbers(`${before}${value}${after}2026`, new Set([value])), [], before);
+    }
   }
 });
 
