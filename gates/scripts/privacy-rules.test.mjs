@@ -110,13 +110,29 @@ test("finds groups joined by a byte from an older Windows or Latin-1 file", () =
 });
 
 test("finds groups joined by an escaped separator", () => {
-  const web = ["%20", "+", "%2B", "%2520", "%A0", "%E2%80%93", "%252B", "%25252B", "%u00A0", "%26nbsp%3B"];
+  const web = ["%20", "+", "%2B", "%2520", "%A0", "%E2%80%93", "%252B", "%25252B", "%u00A0"];
   const html = ["&nbsp;", "&nbsp", "&dash;", "&NonBreakingSpace;", "&emsp13;", "&#45;", "&#xA0;", "&amp;nbsp;", "&amp;#43;"];
-  const backslash = ["\\/", "\\_", "\\-", "\\ ", "\\\\\\/", "\\xa0", "\\xc2\\xa0", "\\\\xa0", "\\u{2013}", "\\u002b", "\\\\u00a0", "\\240", "\\302\\240", "\\U000000a0"];
+  const backslash = ["\\/", "\\_", "\\-", "\\ ", "\\\\\\/", "\\xa0", "\\xc2\\xa0", "\\\\xa0", "\\u{2013}", "\\u002b", "\\\\u00a0", "\\240", "\\302\\240", "\\U000000a0", "\\u0000"];
   for (const separator of [...web, ...html, ...backslash]) {
     // The year would make the number too long if the separators were lost.
     assert.ok(kinds([...VISA, "2026"].join(separator)).includes("card"), separator);
+    // Read as an escape, the percent sign or backslash would take the first digits with it.
+    for (const before of ["100%", "\\"]) {
+      for (const groups of [VISA, CARDS.jcb]) {
+        assert.ok(kinds(before + groups.join(separator)).includes("card"), before + separator);
+      }
+    }
   }
+});
+
+test("finds a value right after an escape that ends in a digit", () => {
+  for (const escape of ["%20", "%u0020", "\\x20", "\\240", "\\u0020", "\\U00000020"]) {
+    assert.ok(kinds(escape + VISA.join("")).includes("card"), escape);
+  }
+});
+
+test("finds groups joined by an HTML escape inside a web address", () => {
+  assert.ok(kinds(VISA.join("%26nbsp%3B")).includes("card"));
 });
 
 test("a space, a plus and their escapes can be mixed", () => {
@@ -132,6 +148,8 @@ test("a permitted value stays permitted between escapes", () => {
       assert.deepEqual(findPersonalNumbers(`${before}${value}${after}2026`, new Set([value])), [], before);
     }
   }
+  const jcb = CARDS.jcb.join("");
+  assert.deepEqual(findPersonalNumbers(`C:\\${jcb}-2026`, new Set([jcb])), []);
 });
 
 test("values with escaped quotes and commas between them aren't joined", () => {
@@ -140,9 +158,13 @@ test("values with escaped quotes and commas between them aren't joined", () => {
   }
 });
 
-test("a long row of escapes is read quickly", () => {
+test("long rows of escapes or hexadecimal digits are read quickly", () => {
   const start = process.cpuUsage();
-  for (const escape of ["\\", "%25", "&amp;", "&", "%", "\\u{", "&#1"]) kinds(`${escape.repeat(50000)}!`);
+  kinds(`${"\\".repeat(300_000)}!`);
+  for (const text of ["%25", "&amp;", "&", "%", "\\u{", "&#1", "1%20", "1234\\xa0"]) {
+    kinds(`${text.repeat(50000)}!`);
+  }
+  kinds(`${VISA.join("")}a`.repeat(8000));
   const { user, system } = process.cpuUsage(start);
   assert.ok(user + system < 5_000_000, "more than 5 seconds of processor time");
 });
@@ -199,6 +221,8 @@ test("ignores part of a longer number, and mixed separators", () => {
 test("ignores commit hashes, but not any other hexadecimal-looking word", () => {
   const hash = `ab${VISA.join("")}`.padEnd(40, "c");
   assert.deepEqual(kinds(hash), []);
+  assert.deepEqual(kinds(`${"ab".repeat(56)}${VISA.join("")}`), []);
+  assert.deepEqual(kinds(`${VISA.join("")}${"ab".repeat(56)}`), []);
   assert.deepEqual(kinds(`${hash}c`), ["card"]);
   assert.deepEqual(kinds(VISA.join("").padStart(32, "0")), ["card"]);
   // Grouped digits with letters against them can add up to the length of a hash.
