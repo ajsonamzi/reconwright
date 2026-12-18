@@ -13,7 +13,7 @@ The method:
 1. Claude Code drafts each spec, and I approve it. I make the decisions: every choice a spec doesn't fix is raised as a decision for me, not picked silently.
 2. Claude Code implements the specs, one small pull request per step.
 3. Every change must pass every gate in [GATES.md](../GATES.md), the sabotage suite included. A gate is never weakened to get a green build: no inline suppressions, no skipped tests, no lowered thresholds. A genuine exception needs an ADR I approve first.
-4. From Phase 1, I review and approve each pull request before it merges, and the ruleset enforces it ([ADR-0008](ADR-0008-separation-of-duties.md)). The two Phase 0 pull requests that set up the pipeline were merged on my instruction once every check was green, without that enforced approval.
+4. From Phase 1, I approve each pull request before it merges. I give the approval in my chat with Claude Code, which records it on GitHub from my account ([ADR-0008](ADR-0008-separation-of-duties.md)). The two Phase 0 pull requests that set up the pipeline were merged on my instruction once every check was green, without that enforced approval.
 
 Commit messages carry no AI attribution lines (no Co-Authored-By trailers). The statement lives in the docs, once, and the history stays clean.
 

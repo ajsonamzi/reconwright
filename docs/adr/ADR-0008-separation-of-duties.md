@@ -1,7 +1,7 @@
-# ADR-0008: A GitHub App opens the pull requests, the owner approves them
+# ADR-0008: A GitHub App opens the pull requests, the owner approves them in chat
 
 - Status: accepted, in force since 18 December 2026
-- Date: 18 December 2026
+- Date: 18 December 2026, approval in chat added the same day
 - Decider: Ayanda-Junior Sonamzi (repository owner)
 
 ## Context
@@ -10,11 +10,24 @@ GitHub doesn't let the author of a pull request approve it. If Claude Code opens
 
 ## Decision
 
-A free GitHub App, owned by the owner and installed on this repository only, pushes branches and opens pull requests. The owner reviews and approves as code owner. Commits keep the owner as their author.
+A free GitHub App, owned by the owner and installed on this repository only, pushes branches and opens pull requests. The owner approves as code owner. Commits keep the owner as their author.
 
 - **Permissions:** contents, pull requests and workflows (read and write); checks and actions (read). Nothing else: the App can't change settings or the ruleset.
 - **Key:** the App's private key stays on the owner's PC, outside this repository and outside any synced folder. Tokens made from it last one hour.
 - **Ruleset:** one approval, from a code owner, given after the latest push, with no bypass for anyone.
+
+## Approval in chat
+
+The owner gives each approval in the chat with Claude Code, and Claude Code records it on GitHub from the owner's account. The rules:
+
+- The approval names the pull request, for example "approve #4". A general yes to other work isn't an approval.
+- It covers the exact commit Claude Code last reported to the owner. Any later push needs a new approval.
+- The review on GitHub says that the owner approved in chat and that Claude Code recorded it.
+- Claude Code never approves without that message.
+
+**What this gives up.** Claude Code can act both as the App and as the owner, so GitHub can't prove that a person approved. The ruleset still makes sure that every required check passed and that an approval was recorded for the latest push. That the owner gave it rests on the rules above, not on GitHub. The owner chose this over clicking approve on GitHub, which Claude Code recommended.
+
+Pull request 3 was approved by the owner directly on GitHub, before this change.
 
 ## Before the App existed
 
