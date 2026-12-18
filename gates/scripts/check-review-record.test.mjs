@@ -24,7 +24,7 @@ const record = (important) => ({
 const comment = { user: { login: "ajsonamzi" }, state: "COMMENTED", commit_id: HEAD, body: "hi" };
 
 /** Runs the check against the given reviews, and returns its exit code, output and requests. */
-async function check({ reviews = [], base = "main", head = HEAD, size, status = 200, number = "7" }) {
+async function check({ reviews = [], base = "main", head = HEAD, started = head, size, status = 200, number = "7" }) {
   const requests = [];
   const server = createServer((request, response) => {
     const url = new URL(request.url, "http://localhost");
@@ -40,6 +40,7 @@ async function check({ reviews = [], base = "main", head = HEAD, size, status = 
   const env = {
     ...process.env,
     PR_NUMBER: number,
+    HEAD_SHA: started,
     GITHUB_REPOSITORY: "owner/repo",
     GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
     GITHUB_TOKEN: "test-token",
@@ -97,6 +98,12 @@ test("fails when the pull request targets another branch", async () => {
   const { code, output } = await check({ reviews: [record(0)], base: "other" });
   assert.equal(code, 1);
   assert.match(output, /must target main/);
+});
+
+test("fails when an older commit's run is started again after a newer good record", async () => {
+  const { code, output } = await check({ reviews: [record(0)], started: "b".repeat(40) });
+  assert.notEqual(code, 0);
+  assert.match(output, /for an older commit/);
 });
 
 test("fails when GitHub answers with an error, or the number is wrong", async () => {

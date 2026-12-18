@@ -60,7 +60,7 @@ Never lower a problem to minor to finish sooner.
 
 1. Check that the latest commit hasn't moved, and that it has no record from this review yet.
 2. Post it as the project's GitHub App, as a comment review pinned to the commit (`commit_id`), in the form SPEC-0002 gives. The App's newest review of the commit is the one that counts, so post nothing else after it.
-3. Read it back, and wait for the `review record` check to pass.
+3. Read it back, and wait for the `review record` check to pass. If someone else's review leaves a newer run waiting for approval, edit the record without changing what it says, which starts a new run.
 
 ## 6. Ask the owner
 

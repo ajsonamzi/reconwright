@@ -45,8 +45,9 @@ Below them, the record lists every open problem in plain words, and anything tha
 - The two extra lines are there when they are needed.
 - The App's newest review of the commit decides, whatever its title.
 - The pull request targets main.
+- The run was started for the pull request's latest commit.
 
-The check runs when a review is posted, edited or dismissed. Until then GitHub shows no result for it, and once the ruleset requires it, a missing or failing check blocks the merge. A pull request that moves to main from another branch needs its record posted again, because the check failed there.
+The check runs when anyone posts, edits or dismisses a review. The newest run counts (GitHub's page "Troubleshooting required status checks", read 18 December 2026), and each run reads the App's record again. Until the first one GitHub shows no result, and once the ruleset requires it, a missing or failing check blocks the merge. A pull request that moves to main from another branch needs its record posted again, because the check failed there.
 
 It runs the script and rules from main, so a pull request can't pass by changing them. A change to them takes effect after it is merged.
 
