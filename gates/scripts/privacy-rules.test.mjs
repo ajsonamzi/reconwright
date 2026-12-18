@@ -248,7 +248,7 @@ test("ignores commit hashes, but not any other hexadecimal-looking word", () => 
 
 test("an escape in front isn't read as part of a hash", () => {
   const value = VISA.join("");
-  for (const escape of ["\\xa0", "\\xad", "\\\\xa0", "\\xc2\\xa0", "\\U000000a0", "\\f", "\\b"]) {
+  for (const escape of ["\\xa0", "\\xad", "\\\\xa0", "\\xc2\\xa0", "\\U000000a0", "\\f", "\\b", "%u00a0", "%25u00a0", "%a0", "\\u00a0"]) {
     const letters = escape.match(/[0-9a-f]+$/)[0].length;
     for (const length of [32, 40, 64]) {
       // Padded with zeros until the end of the escape would complete a hash.

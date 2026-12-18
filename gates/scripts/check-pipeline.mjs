@@ -2,7 +2,7 @@
 // - every action is pinned to a full commit SHA (local actions and docker digests excepted);
 // - no pull_request_target trigger;
 // - the default token is read-only: top-level permissions are {} or read-only;
-// - only review.yml says "review record", and only once, so no other job can report under that name;
+// - only review.yml says "review record", and only once, so that no other job reports under that name by accident;
 // - jobs run on standard GitHub-hosted runners only (larger runners are billed);
 // - CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/.
 //

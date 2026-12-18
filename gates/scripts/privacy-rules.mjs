@@ -61,11 +61,11 @@ function insideHash(line, start, end) {
   // One character more than the longest hash is enough to know that this isn't one.
   while (from > 0 && end - from <= 128 && /[0-9a-f]/i.test(line[from - 1])) from--;
   while (to < line.length && to - start <= 128 && /[0-9a-f]/i.test(line[to])) to++;
-  // The word may start with the end of an escape, such as \xa0 or \f. It may also be a hash in
+  // The word may start with the end of an escape, such as \xa0, %u00A0 or \f. It may also be a hash in
   // a Windows path, or a database's \x and a hash. So these characters count for the length, but
   // the letter that makes it a hash must come after them.
   const before = line.slice(Math.max(0, from - 2), from);
-  const escaped = before === "\\x" ? 2 : before.endsWith("\\") ? 1 : 0;
+  const escaped = { "\\x": 2, "%u": 4 }[before] ?? (before.endsWith("\\") ? 1 : 0);
   // Digits in groups have separators between them, and a hash has none.
   return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from + escaped, to));
 }
