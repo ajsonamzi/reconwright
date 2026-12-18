@@ -90,7 +90,9 @@ function* candidates(line) {
       if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
       // Bank files pad fields with zeros, so try the value without each leading zero too.
       for (let value = digits; value.length >= 12; value = value.slice(1)) {
-        if (value.length <= 19) yield { digits: value, start: groups[i].start, end: groups[j].end };
+        const fours = j === i + 3 && groups.slice(i, j + 1).every((g) => g.digits.length === 4);
+        const where = { start: groups[i].start, end: groups[j].end, fours };
+        if (value.length <= 19) yield { digits: value, ...where };
         if (value[0] !== "0") break;
       }
     }
@@ -98,36 +100,41 @@ function* candidates(line) {
 }
 
 /**
- * The line as it reads once web address escapes are decoded, including escapes of escapes.
+ * The ways a line can read: as it is, with full-width digits made plain, and after each round
+ * of decoding web address escapes (an escape can itself be escaped).
  * @param {string} line
  */
-function decodeAddress(line) {
-  let text = line.replaceAll("+", " ");
+function readings(line) {
+  let text = line.normalize("NFKC").replaceAll("+", " ");
+  const all = new Set([line, line.normalize("NFKC"), text]);
   for (let round = 0; round < 5 && text.includes("%"); round++) {
     text = text.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
       Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
     );
+    all.add(text);
   }
-  return text;
+  return all;
 }
 
 /**
  * Finds every possible ID or card number in a text.
  * @param {string} text
  * @param {Set<string>} [allowed] permitted values: skipped, with anything that overlaps them,
- *   so that a date or amount beside a permitted value doesn't raise an alarm
+ *   so that a date or amount beside a permitted value doesn't raise an alarm. Four groups of
+ *   four digits are always a card of their own, never a permitted value and its neighbour.
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
 export function findPersonalNumbers(text, allowed = new Set()) {
   return text.split("\n").flatMap((raw, i) => {
     const found = new Map();
-    for (const line of new Set([raw, decodeAddress(raw)])) {
+    for (const line of readings(raw)) {
       const all = [...candidates(line)];
       const permitted = all.filter(({ digits }) => allowed.has(digits));
-      for (const { digits, start, end } of all) {
+      for (const { digits, start, end, fours } of all) {
         const kind = classify(digits);
         if (!kind || insideHash(line, start, end)) continue;
-        if (permitted.some((p) => start < p.end && p.start < end)) continue;
+        const beside = permitted.some((p) => start < p.end && p.start < end);
+        if (allowed.has(digits) || (beside && !fours)) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }
     }

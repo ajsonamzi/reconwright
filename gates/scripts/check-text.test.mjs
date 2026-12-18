@@ -105,11 +105,13 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
     }
   });
 
-  test("the author's name and other text encodings are read", async () => {
+  test("the author's name is read, and other text encodings are refused", async () => {
     const author = [{ author: `x <${ID}@example.com>` }];
     assertCaught(await check("privacy", { commits: author }), "the message or author of commit");
-    const encoded = [{ message: Buffer.from([0x61, 0x97, 0x62]), encoding: "windows-1252" }];
-    assertCaught(await check("em-dash", { commits: encoded }), "the message or author of commit");
+    const encoded = [{ message: `pay ${CARD} now`, encoding: "utf-16le" }];
+    for (const name of ["privacy", "em-dash"]) {
+      assertCaught(await check(name, { commits: encoded }), "isn't stored as UTF-8");
+    }
   });
 
   test("a pull request can remove a value that is already on main", async () => {

@@ -10,7 +10,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 ## What it reads
 
 - Every text file a commit would contain, and every file's path.
-- On a pull request, its title and body, and for each commit its message, author and committer, and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A value found there has to be taken out of the commit itself.
+- On a pull request, its title and body, and for each commit its message, author and committer, and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A commit message must be stored as UTF-8, git's default. A value found there has to be taken out of the commit itself.
 
 ## What it flags
 
@@ -21,7 +21,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address escapes (such as `%20` or `+`) are decoded.
+Zeros in front of a value are ignored, and web address escapes (such as `%20` or `+`) are decoded. Full-width digits count as digits.
 
 The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit.
 

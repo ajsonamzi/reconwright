@@ -59,6 +59,9 @@ test("finds a value padded with zeros or inside a web address", () => {
       assert.ok(findPersonalNumbers(text).some((f) => f.digits === value), text.replace(value, "#"));
     }
   }
+  const wide = [...VISA.join("")].map((d) => String.fromCharCode(0xff10 + Number(d))).join("");
+  assert.deepEqual(kinds(wide), ["card"]);
+  assert.ok(kinds(`q=100%25${VISA.join("")}`).includes("card"));
   for (const escape of ["%20", "+", "%C2%A0", "%2520"]) {
     assert.ok(kinds(`?card=${VISA.join(escape)}`).includes("card"), escape);
   }
@@ -72,6 +75,13 @@ test("a permitted value stays permitted beside a date or an amount", () => {
     assert.deepEqual(findPersonalNumbers(text, allowed), [], `cents ${cents}`);
   }
   assert.equal(findPersonalNumbers(`${value}, ${VISA.join("")}`, allowed).length, 1);
+});
+
+test("a permitted value inside a longer card number doesn't hide the card", () => {
+  const permitted = withCheckDigit("5018".padEnd(11, "0"));
+  const card = [..."0123456789"].map((d) => `${permitted}000${d}`).find((c) => luhnValid(c));
+  const found = findPersonalNumbers(card.match(/.{4}/g).join(" "), new Set([permitted]));
+  assert.deepEqual(found.map((f) => f.digits), [card]);
 });
 
 test("a long row of zeros is scanned quickly", () => {
