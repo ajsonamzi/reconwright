@@ -5,7 +5,7 @@
 
 const HASH_LENGTHS = new Set([32, 40, 64, 96, 128]);
 // One space, dash (of any kind), dot, slash or underscore. U+FFFD stands for a byte that isn't
-// valid UTF-8, such as the non-breaking space or dash of an older Windows file, and for escapes.
+// valid UTF-8, such as the non-breaking space or dash of an older Windows file.
 const SEPARATOR = /^[\p{Zs}\p{Pd}\u2212./_\ufffd]$/u;
 
 // Prefixes used by current card networks, kept broad on purpose: a false alarm costs a
@@ -58,59 +58,82 @@ export function classify(digits) {
 function insideHash(line, start, end) {
   let from = start;
   let to = end;
-  while (from > 0 && /[0-9a-f]/i.test(line[from - 1])) from--;
-  while (to < line.length && /[0-9a-f]/i.test(line[to])) to++;
+  // One character more than the longest hash is enough to know that this isn't one.
+  while (from > 0 && end - from <= 128 && /[0-9a-f]/i.test(line[from - 1])) from--;
+  while (to < line.length && to - start <= 128 && /[0-9a-f]/i.test(line[to])) to++;
   // Digits in groups have separators between them, and a hash has none.
   return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from, to));
+}
+
+// Escapes, as web addresses, HTML, JSON, program code and Markdown write them. Which character
+// they stand for doesn't matter.
+const HEX = "[0-9a-fA-F]";
+const ESCAPE = [
+  `%(?:25)*(?:u${HEX}{4}|${HEX}{2})`, // %20 %2520 %u00A0
+  `&(?:amp;)*(?:#[xX]${HEX}+|#\\d+|emsp1[34]|[a-zA-Z]+);?`, // &nbsp; &#160; &#xA0;
+  `\\\\+(?:u\\{${HEX}+\\}|U${HEX}{8}|u${HEX}{4}|x${HEX}{2}|[0-3][0-7]{2}|[^\\p{L}\\p{N}])`, // \u{a0} \U000000a0 \u00a0 \xa0 \240 \/
+].join("|");
+const ONE_ESCAPE = new RegExp(ESCAPE, "uy");
+// The limit of 20 stops a long row of escapes from taking forever.
+const ESCAPES = new RegExp(`(?:${ESCAPE}){1,20}`, "uy");
+const DIGITS = /\d+/y;
+
+/** Where a match of this pattern that starts at this position ends, or -1. */
+function matchEnd(pattern, line, at) {
+  pattern.lastIndex = at;
+  return pattern.test(line) ? pattern.lastIndex : -1;
+}
+
+/** Where a group of digits can start: at the first digit of a run, or right after an escape. */
+function groupStarts(line) {
+  const starts = new Set([...line.matchAll(/\d+/g)].map((m) => m.index));
+  for (const { index } of line.matchAll(/[%&]|(?<!\\)\\/g)) {
+    const end = matchEnd(ONE_ESCAPE, line, index);
+    if (end !== -1) starts.add(end);
+  }
+  return starts;
+}
+
+/** The separator at this position, with every escape read as the same one, and where it ends. */
+function separatorAt(line, at) {
+  if (SEPARATOR.test(line[at] ?? "")) return { separator: line[at], end: at + 1 };
+  return { separator: "\ufffd", end: matchEnd(ESCAPES, line, at) };
 }
 
 /**
  * Every run of digits in a line that could be one number: a single group, or neighbouring
  * groups joined by one and the same separator. At most one group may be a single digit, so
- * that counting ("5 6 7 8 9") isn't read as a number.
+ * that counting ("5 6 7 8 9") isn't read as a number. The line itself is never changed, so a
+ * reading of an escape can't take digits away from a number beside it.
  * @param {string} line
  */
 function* candidates(line) {
-  const groups = [...line.matchAll(/\d+/g)].map((m) => ({
-    digits: m[0].replace(/^0+(?=\d{19})/, ""), // padding, however wide
-    start: m.index,
-    end: m.index + m[0].length,
-  }));
-  for (let i = 0; i < groups.length; i++) {
+  for (const start of groupStarts(line)) {
     let digits = "";
     let singles = 0;
-    let separator = null;
-    for (let j = i; j < groups.length; j++) {
-      if (j > i) {
-        const gap = line.slice(groups[j - 1].end, groups[j].start);
-        if (!SEPARATOR.test(gap) || (separator !== null && gap !== separator)) break;
-        separator = gap;
-      }
-      digits += groups[j].digits;
-      if (groups[j].digits.length === 1) singles++;
+    let joinedBy = null;
+    for (let from = start, end = matchEnd(DIGITS, line, from); end !== -1; ) {
+      digits += line.slice(from, end).replace(/^0+(?=\d{19})/, ""); // padding, however wide
+      if (end - from === 1) singles++;
       // The limit of 40 stops a long row of zeros from taking forever.
       if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
       // Bank files pad fields with zeros, so try the value without each leading zero too.
       for (let value = digits; value.length >= 12; value = value.slice(1)) {
-        if (value.length <= 19) yield { digits: value, start: groups[i].start, end: groups[j].end };
+        if (value.length <= 19) yield { digits: value, start, end };
         if (value[0] !== "0") break;
       }
+      const next = separatorAt(line, end);
+      if (next.end === -1 || (joinedBy !== null && next.separator !== joinedBy)) break;
+      joinedBy = next.separator;
+      from = next.end;
+      end = matchEnd(DIGITS, line, from);
     }
   }
 }
 
-// One or more escapes in a row, as web addresses, HTML, JSON, program code and Markdown write
-// them. Which character they stand for doesn't matter.
-const WEB = /%(?:25)*(?:u[0-9a-f]{4}|[0-9a-f]{2})|\+/; // %20 %2520 %u00A0
-const HTML = /&(?:amp;)*(?:#x[0-9a-f]+|#\d+|emsp1[34]|[a-z]+);?/; // &nbsp; &#160; &#xA0;
-const CODE = // \u{a0} \U000000a0 \u00a0 \xa0 \240 \/
-  /\\+(?:u\{[0-9a-f]+\}|u0{4}[0-9a-f]{4}|u[0-9a-f]{4}|x[0-9a-f]{2}|[0-3][0-7]{2}|[^\p{L}\p{N}])/u;
-const ESCAPES = new RegExp(`(?:${WEB.source}|${HTML.source}|${CODE.source})+`, "giu");
-
 /**
  * The ways a line can read: as it is, with full-width digits made plain, and after each round
- * of decoding web address and JSON escapes (an escape can itself be escaped). Each way is also
- * read with its escapes as separators.
+ * of decoding web address and JSON escapes (an escape can itself be escaped).
  * @param {string} line
  */
 function readings(line) {
@@ -126,7 +149,6 @@ function readings(line) {
       .replaceAll("+", " ");
     all.add(text);
   }
-  for (const reading of [...all]) all.add(reading.replace(ESCAPES, "\ufffd"));
   return all;
 }
 
