@@ -1,0 +1,4 @@
+# Every text file is stored and checked out with LF line endings, on every OS.
+# The ownership check compares LICENSE with gates/ownership/LICENSE.txt byte for byte,
+# so line endings must never differ between machines.
+* text=auto eol=lf
