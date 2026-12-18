@@ -70,7 +70,7 @@ function insideHash(line, start, end) {
  */
 function* candidates(line) {
   const groups = [...line.matchAll(/\d+/g)].map((m) => ({
-    digits: m[0],
+    digits: m[0].replace(/^0+(?=\d{19})/, ""), // padding, however wide
     start: m.index,
     end: m.index + m[0].length,
   }));
@@ -86,7 +86,7 @@ function* candidates(line) {
       }
       digits += groups[j].digits;
       if (groups[j].digits.length === 1) singles++;
-      // 40 leaves room for padding, and stops a long row of zeros from taking forever.
+      // The limit of 40 stops a long row of zeros from taking forever.
       if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
       // Bank files pad fields with zeros, so try the value without each leading zero too.
       for (let value = digits; value.length >= 12; value = value.slice(1)) {
@@ -101,16 +101,19 @@ function* candidates(line) {
 
 /**
  * The ways a line can read: as it is, with full-width digits made plain, and after each round
- * of decoding web address escapes (an escape can itself be escaped).
+ * of decoding web address and JSON escapes (an escape can itself be escaped).
  * @param {string} line
  */
 function readings(line) {
   let text = line.normalize("NFKC").replaceAll("+", " ");
   const all = new Set([line, line.normalize("NFKC"), text]);
-  for (let round = 0; round < 5 && text.includes("%"); round++) {
-    text = text.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
-      Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
-    );
+  for (let round = 0; round < 5 && /[%\\]/.test(text); round++) {
+    text = text
+      .replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
+        Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
+      )
+      .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+      .normalize("NFKC");
     all.add(text);
   }
   return all;
@@ -120,8 +123,8 @@ function readings(line) {
  * Finds every possible ID or card number in a text.
  * @param {string} text
  * @param {Set<string>} [allowed] permitted values: skipped, with anything that overlaps them,
- *   so that a date or amount beside a permitted value doesn't raise an alarm. Four groups of
- *   four digits are always a card of their own, never a permitted value and its neighbour.
+ *   so that a date or amount beside a permitted value doesn't raise an alarm. The one
+ *   exception is a permitted 12-digit card that is only part of four groups of four digits.
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
 export function findPersonalNumbers(text, allowed = new Set()) {
@@ -133,8 +136,9 @@ export function findPersonalNumbers(text, allowed = new Set()) {
       for (const { digits, start, end, fours } of all) {
         const kind = classify(digits);
         if (!kind || insideHash(line, start, end)) continue;
-        const beside = permitted.some((p) => start < p.end && p.start < end);
-        if (allowed.has(digits) || (beside && !fours)) continue;
+        const beside = permitted.filter((p) => start < p.end && p.start < end);
+        const longerCard = fours && beside.every((p) => p.digits.length === 12);
+        if (beside.length > 0 && !longerCard) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }
     }

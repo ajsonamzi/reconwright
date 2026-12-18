@@ -12,7 +12,8 @@ import { findPersonalNumbers } from "./privacy-rules.mjs";
  */
 function git(args, input) {
   try {
-    return execFileSync("git", args, { input, maxBuffer: 2 ** 30 });
+    const stdio = ["pipe", "pipe", "ignore"];
+    return execFileSync("git", args, { input, maxBuffer: 2 ** 30, stdio });
   } catch {
     throw new Error(`git ${args[0]} failed`);
   }
@@ -119,8 +120,9 @@ export function changedFilesByCommit() {
   const pr = pullRequest();
   if (!pr) return [];
   const changed = commitsIn(pr).flatMap((sha) => {
-    const args = ["diff-tree", "-r", "-z", "--no-renames", "--diff-filter=d", `${sha}^1`, sha];
-    const fields = git(args).toString().split("\0");
+    // --root covers a commit with no parent, and -m a merge (compared with each parent).
+    const how = ["--root", "-m", "-r", "-z", "--no-commit-id", "--no-renames", "--diff-filter=d"];
+    const fields = git(["diff-tree", ...how, sha]).toString().split("\0");
     const files = [];
     for (let i = 0; i + 1 < fields.length; i += 2) {
       const [, mode, , blob] = fields[i].split(" ");
