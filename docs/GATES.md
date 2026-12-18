@@ -59,9 +59,11 @@ The ruleset on main requires these checks by name:
 
 ## Repository settings
 
-Approved by the owner in Phase 0. This section is the record a scheduled, read-only settings audit compares against (Phase 1).
+Approved by the owner. This section is the record a scheduled, read-only settings audit compares against (Phase 1).
 
-- Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. From Phase 1, when the project's GitHub App exists, the ruleset also requires one approval, from the code owner, given after the latest push (docs/adr/ADR-0008).
+- Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. Nobody can bypass it.
+- Approval, on since 18 December 2026: one approval, from the code owner, given after the latest push. The project's GitHub App, reconwright-builder, opens the pull requests (docs/adr/ADR-0008). The App is installed on this repository only.
+- CodeQL results, on since 18 December 2026: the ruleset blocks a merge while CodeQL reports a security alert rated high or critical, or any other alert rated error. The two CodeQL status checks only prove that the scan ran; this rule acts on what it found.
 - Actions: standard runners only; default workflow token read-only; Actions may not create or approve pull requests; workflow runs from all outside contributors need approval; actions must be pinned to a full commit SHA.
 - Security: secret scanning and push protection on; Dependabot alerts and security updates on; private vulnerability reporting on.
 - Secrets live only in environments; forks get none.
