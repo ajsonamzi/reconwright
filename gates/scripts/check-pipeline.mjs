@@ -3,7 +3,7 @@
 // - no pull_request_target trigger;
 // - the default token is read-only: top-level permissions are {} or read-only;
 // - jobs run on standard GitHub-hosted runners only (larger runners are billed);
-// - CODEOWNERS gives the owner .github/, gates/ and infra/.
+// - CODEOWNERS gives the owner .claude/, .github/, docs/specs/, gates/ and infra/.
 //
 // Workflows must use block-style YAML; a value this script can't read is a failure, not a pass.
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { fail, finish, readText, repoFiles } from "./lib.mjs";
 
 const OWNER = "@ajsonamzi";
 const STANDARD_RUNNERS = new Set(["ubuntu-24.04", "ubuntu-latest"]);
-const OWNED_PATHS = ["/.github/", "/gates/", "/infra/"];
+const OWNED_PATHS = ["/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/"];
 
 const WORKFLOW = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const LOCAL_ACTION = /^\.github\/actions\/.+\/action\.ya?ml$/;

@@ -30,27 +30,28 @@ function field(body, name) {
  * Why a pull request's reviews don't hold a good record for its latest commit.
  * @param {{ user: { login: string } | null, state: string, commit_id: string,
  *   body: string | null }[]} reviews oldest first, as GitHub lists them
- * @param {{ head: string, files: number, lines: number }} pull its latest commit (full SHA),
- *   and how many files and lines it changes
+ * @param {{ base: string, head: string, files: number, lines: number }} pull the branch it
+ *   targets, its latest commit (full SHA), and how many files and lines it changes
  * @returns {string[]} empty if the record is good
  */
-export function recordProblems(reviews, { head, files, lines }) {
-  const records = reviews.filter(
-    ({ user, state, commit_id, body }) =>
-      user?.login === REVIEWER &&
-      state === "COMMENTED" &&
-      commit_id === head &&
-      // Loose on purpose: a newer record with a mistyped title must not be passed over.
-      /^\W*review record\b/i.test(body ?? ""),
-  );
-  const body = records.at(-1)?.body;
-  if (!body) return [`no review record by ${REVIEWER} for commit ${head.slice(0, 12)}`];
+export function recordProblems(reviews, { base, head, files, lines }) {
+  // A check that passed against another branch would stay green after a move to main.
+  if (base !== "main") return ["the pull request must target main"];
 
+  // Whatever the App said last about this commit counts, however it is titled, so that a newer
+  // bad record is never passed over in favour of an older good one.
+  const newest = reviews.findLast(
+    ({ user, commit_id, body }) => user?.login === REVIEWER && commit_id === head && body?.trim(),
+  );
+  if (!newest) return [`no review record by ${REVIEWER} for commit ${head.slice(0, 12)}`];
+
+  const { body, state } = newest;
   const problems = [];
+  if (state !== "COMMENTED") problems.push(`the newest record is ${state}, not a comment`);
   if (!/^Review record\r?\n/.test(body)) problems.push('the first line must be "Review record"');
   if (field(body, "Commit") !== head) problems.push("the record names another commit, or none");
   for (const name of NUMBERS) {
-    if (!/^\d+$/.test(field(body, name) ?? "")) problems.push(`"${name}" must be one whole number`);
+    if (!/^(?:0|[1-9]\d*)$/.test(field(body, name) ?? "")) problems.push(`"${name}" must be one whole number`);
   }
   for (const area of AREAS) {
     if (!field(body, area)) problems.push(`the record must report on "${area}", once`);

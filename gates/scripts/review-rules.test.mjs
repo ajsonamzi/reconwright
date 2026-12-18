@@ -6,7 +6,7 @@ import { AREAS, MAX_LINES, recordProblems, REVIEWER } from "./review-rules.mjs";
 
 const HEAD = "a".repeat(40);
 const OLD = "b".repeat(40);
-const PULL = { head: HEAD, files: 4, lines: 100 };
+const PULL = { base: "main", head: HEAD, files: 4, lines: 100 };
 
 const GOOD = {
   Commit: HEAD,
@@ -50,7 +50,7 @@ test("accepts a good record, with either kind of line ending", () => {
 });
 
 test("refuses when there is no record", () => {
-  for (const reviews of [[], review({}, { body: null }), review({}, { body: "Looks good" })]) {
+  for (const reviews of [[], review({}, { body: null }), review({}, { body: " " })]) {
     assert.match(problems(reviews), /no review record/);
   }
 });
@@ -66,8 +66,10 @@ test("refuses a record for an older commit", () => {
   assert.match(problems(review({ Commit: OLD })), /another commit/);
 });
 
-test("refuses a dismissed record", () => {
-  assert.match(problems(review({}, { state: "DISMISSED" })), /no review record/);
+test("refuses a newer record that is dismissed or asks for changes", () => {
+  for (const state of ["DISMISSED", "CHANGES_REQUESTED", "APPROVED"]) {
+    assert.match(problems([review(), review({}, { state })]), new RegExp(`is ${state}`));
+  }
 });
 
 test("refuses open important problems, and accepts open minor ones", () => {
@@ -77,7 +79,7 @@ test("refuses open important problems, and accepts open minor ones", () => {
 
 test("refuses no rounds, and values that aren't whole numbers", () => {
   assert.match(problems(review({ Rounds: 0 })), /no review took place/);
-  for (const fields of [{ Rounds: "many" }, { Found: "" }, { "Open important": -1 }, { "Open minor": 1.5 }]) {
+  for (const fields of [{ Rounds: "many" }, { Rounds: "00" }, { Found: "" }, { "Open important": -1 }, { "Open minor": 1.5 }]) {
     assert.match(problems(review(fields)), /one whole number/);
   }
 });
@@ -93,7 +95,7 @@ test("the newest record decides", () => {
 });
 
 test("a newer record with a mistyped title isn't passed over", () => {
-  for (const title of ["## Review record", "Review record ", "REVIEW RECORD", "\nReview record"]) {
+  for (const title of ["## Review record", "Review  record", "Updated record", "\nReview record"]) {
     const newer = body({ "Open important": 3 }).replace("Review record", title);
     const found = problems([review(), review({}, { body: newer })]);
     assert.match(found, /first line must be/);
