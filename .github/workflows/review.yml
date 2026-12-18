@@ -1,19 +1,18 @@
 # Passes only if the project's GitHub App has posted a good review record for the pull
-# request's latest commit (docs/specs/SPEC-0002-pull-request-review.md). It fails from the
-# first push until the record is posted. It runs again when a review arrives, and when the pull
-# request is edited, because a new target branch changes what there was to review.
+# request's latest commit (docs/specs/SPEC-0002-pull-request-review.md). It runs when a
+# review is posted, so a commit without one has no "review record" check at all. It doesn't run
+# on pushes too: the failure from a push could stay beside the later pass and block the merge.
 name: review
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
 
 permissions: {}
 
+# One group per review: a review by someone else must not cancel the run for the App's record.
 concurrency:
-  group: review-${{ github.event.pull_request.number }}
+  group: review-${{ github.event.review.id }}
   cancel-in-progress: true
 
 jobs:
