@@ -9,6 +9,8 @@ import { fail, finish, repoFiles } from "./lib.mjs";
 const files = repoFiles().filter((file) => file.startsWith("gates/scripts/"));
 const rules = files.filter((file) => file.endsWith("-rules.mjs"));
 const tests = files.filter((file) => file.endsWith(".test.mjs"));
+// Tests that belong to no single rule file, required by name so they can't quietly go.
+const REQUIRED = ["gates/scripts/check-text.test.mjs"];
 let failures = 0;
 const problem = (message, where) => {
   failures++;
@@ -20,6 +22,10 @@ for (const file of rules) {
   if (!tests.includes(file.replace(/\.mjs$/, ".test.mjs"))) {
     problem("this gate rule has no test file beside it", { file });
   }
+}
+
+for (const file of REQUIRED) {
+  if (!tests.includes(file)) problem(`the required test file ${file} is missing`);
 }
 
 const byPath = new Map(tests.map((file) => [resolve(file), file]));
@@ -35,6 +41,8 @@ if (tests.length > 0) {
       if (cause) console.log(cause);
     } else if (data.skip !== undefined || data.todo !== undefined) {
       problem(`gate test or suite "${data.name}" is skipped or still to do`, { file });
+    } else if (data.expectFailure) {
+      problem(`gate test "${data.name}" is marked as expected to fail`, { file });
     } else if (!isFileItself && data.details?.type !== "suite") {
       passed.set(file, (passed.get(file) ?? 0) + 1);
     }

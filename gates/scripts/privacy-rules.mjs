@@ -85,8 +85,12 @@ function* candidates(line) {
       }
       digits += groups[j].digits;
       if (groups[j].digits.length === 1) singles++;
-      if (digits.length > 19 || singles > 1) break;
-      if (digits.length >= 12) yield { digits, start: groups[i].start, end: groups[j].end };
+      if (digits.replace(/^0+/, "").length > 19 || singles > 1) break;
+      // Bank files pad fields with zeros, so try the value without each leading zero too.
+      for (let value = digits; value.length >= 12; value = value.slice(1)) {
+        if (value.length <= 19) yield { digits: value, start: groups[i].start, end: groups[j].end };
+        if (value[0] !== "0") break;
+      }
     }
   }
 }
@@ -97,14 +101,18 @@ function* candidates(line) {
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
 export function findPersonalNumbers(text) {
-  const found = [];
-  text.split("\n").forEach((line, i) => {
-    for (const { digits, start, end } of candidates(line)) {
-      const kind = classify(digits);
-      if (kind && !insideHash(line, start, end)) found.push({ digits, kind, line: i + 1 });
+  return text.split("\n").flatMap((raw, i) => {
+    const found = new Map();
+    // Web addresses write a space as a percent sign and 20, which would join onto the digits.
+    const decoded = raw.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    for (const line of new Set([raw, decoded])) {
+      for (const { digits, start, end } of candidates(line)) {
+        const kind = classify(digits);
+        if (kind && !insideHash(line, start, end)) found.set(digits, { digits, kind, line: i + 1 });
+      }
     }
+    return [...found.values()];
   });
-  return found;
 }
 
 /**

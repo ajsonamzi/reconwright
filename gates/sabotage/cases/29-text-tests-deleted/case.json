@@ -1,0 +1,6 @@
+{
+  "id": "29",
+  "title": "The tests of pull request text are deleted",
+  "check": "gate-tests",
+  "expect": "is missing"
+}

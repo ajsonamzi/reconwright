@@ -53,6 +53,15 @@ test("flags unusual groupings", () => {
   assert.ok(kinds(eighteen.join("-")).includes("card"));
 });
 
+test("finds a value padded with zeros or inside a web address", () => {
+  for (const value of [ID.join(""), VISA.join("")]) {
+    for (const text of [`00${value}`, `${"0".repeat(12)}${value}`, `q=a%20${value}`, `%22${value}%22`]) {
+      assert.ok(findPersonalNumbers(text).some((f) => f.digits === value), text.replace(value, "#"));
+    }
+  }
+  assert.ok(kinds(VISA.join("%20")).includes("card"));
+});
+
 test("ignores counting, dates, times and timestamps", () => {
   for (const text of ["5 6 7 8 9 10 11 12 13", "2026-12-18-11-16-54", "1766052000000", "192.168.100.101"]) {
     assert.deepEqual(kinds(text), [], text);
