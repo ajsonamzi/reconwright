@@ -65,7 +65,7 @@ function insideHash(line, start, end) {
   // a Windows path, or a database's \x and a hash. So these characters count for the length, but
   // the letter that makes it a hash must come after them.
   const before = line.slice(Math.max(0, from - 2), from);
-  const escaped = { "\\x": 2, "%u": 4 }[before] ?? (before.endsWith("\\") ? 1 : 0);
+  const escaped = { "\\x": 2, "\\u": 4, "%u": 4, "\\U": 8 }[before] ?? (before.endsWith("\\") ? 1 : 0);
   // Digits in groups have separators between them, and a hash has none.
   return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from + escaped, to));
 }
