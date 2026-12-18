@@ -46,7 +46,7 @@ Below them, the record lists every open problem in plain words, and anything tha
 - The App's newest review of the commit decides, whatever its title.
 - The pull request targets main.
 
-The check fails from the first push until the record is posted. It runs again when a review arrives, and when the pull request is edited, because a new target branch changes what there was to review. Once the ruleset requires it, a missing or failing check blocks the merge.
+The check runs when a review is posted, edited or dismissed. Until then GitHub shows no result for it, and once the ruleset requires it, a missing or failing check blocks the merge. A pull request that moves to main from another branch needs its record posted again, because the check failed there.
 
 It runs the script and rules from main, so a pull request can't pass by changing them. A change to them takes effect after it is merged.
 
