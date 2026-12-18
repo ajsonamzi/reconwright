@@ -1,0 +1,6 @@
+{
+  "id": "07b",
+  "title": "An unlisted card number in a log",
+  "check": "privacy-scan",
+  "expect": "unlisted card number"
+}

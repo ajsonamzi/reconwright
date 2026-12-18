@@ -1,0 +1,6 @@
+{
+  "id": "25",
+  "title": "The test of a gate's rule is deleted",
+  "check": "gate-tests",
+  "expect": "has no test file"
+}
