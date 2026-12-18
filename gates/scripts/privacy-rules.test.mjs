@@ -110,19 +110,26 @@ test("finds groups joined by a byte from an older Windows or Latin-1 file", () =
 });
 
 test("finds groups joined by an escaped separator", () => {
-  const backslash = ["\\/", "\\_", "\\-", "\\.", "\\ ", "\\\\\\/", "\\\\u00a0", "\\\\u0020"];
-  const code = ["\\xa0", "\\x2d", "\\x96", "\\u{a0}", "\\u{2013}"];
-  const html = ["&nbsp;", "&ndash;", "&#45;", "&#160;", "&#150;", "&#xA0;", "&amp;nbsp;"];
-  for (const separator of [...backslash, ...code, ...html]) {
+  const web = ["%20", "+", "%2B", "%2520", "%A0", "%E2%80%93", "%252B", "%25252B"];
+  const html = ["&nbsp;", "&nbsp", "&dash;", "&NonBreakingSpace;", "&emsp13;", "&#45;", "&#xA0;", "&amp;nbsp;", "&amp;#43;"];
+  const backslash = ["\\/", "\\_", "\\-", "\\ ", "\\\\\\/", "\\xa0", "\\xc2\\xa0", "\\\\xa0", "\\u{2013}", "\\u002b", "\\\\u00a0"];
+  for (const separator of [...web, ...html, ...backslash]) {
     // The year would make the number too long if the separators were lost.
     assert.ok(kinds([...VISA, "2026"].join(separator)).includes("card"), separator);
   }
 });
 
-test("reads escapes that stand for no character without stopping", () => {
-  for (const escape of ["&#9999999;", "&#xffffff;", "\\u{ffffff}", "&constructor;", "&other;"]) {
-    assert.deepEqual(kinds(`${escape} ${VISA.join("")}`), ["card"], escape);
+test("values with escaped quotes and commas between them aren't joined", () => {
+  for (const gap of ['\\",\\"', "&quot;,&quot;", "%22,%22", "\\n", "&b="]) {
+    assert.deepEqual(kinds(VISA.join(gap)), [], gap);
   }
+});
+
+test("a long row of escapes is read quickly", () => {
+  const start = process.cpuUsage();
+  for (const escape of ["\\", "%25", "&amp;", "&", "%", "\\u{", "&#1"]) kinds(`${escape.repeat(50000)}!`);
+  const { user, system } = process.cpuUsage(start);
+  assert.ok(user + system < 5_000_000, "more than 5 seconds of processor time");
 });
 
 test("columns split by tabs or several spaces aren't joined", () => {

@@ -21,9 +21,12 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address, HTML, JSON, JavaScript and Markdown escapes (such as `%20`, `+`, `&nbsp;`, `\u0022`, `\xa0` or `\/`) are decoded. Full-width digits count as digits.
+Zeros in front of a value are ignored, and web address and JSON escapes (such as `%34` or `\u0034`) are decoded. Full-width digits count as digits.
 
-The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. A byte that isn't valid UTF-8 also counts as a separator, because older Windows files store a non-breaking space or a long dash that way.
+The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. Two other things count as a separator:
+
+- one or more escapes in a row, whatever they stand for, as in web addresses (`%20`, `+`), HTML (`&nbsp;`, `&#45;`), program code (`\xa0`, `\u{2013}`), JSON and Markdown (`\/`, `\_`);
+- a byte that isn't valid UTF-8, because older Windows files store a non-breaking space or a long dash that way.
 
 Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator.
 
