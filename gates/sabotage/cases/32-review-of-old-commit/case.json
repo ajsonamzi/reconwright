@@ -1,0 +1,6 @@
+{
+  "id": "32",
+  "title": "A review of an older commit is accepted",
+  "check": "gate-tests",
+  "expect": "refuses a record for an older commit"
+}

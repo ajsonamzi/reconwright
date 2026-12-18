@@ -1,0 +1,6 @@
+{
+  "id": "33",
+  "title": "A review may leave an area out",
+  "check": "gate-tests",
+  "expect": "refuses a record that leaves out an area"
+}

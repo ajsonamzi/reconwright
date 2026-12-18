@@ -1,0 +1,35 @@
+# Passes only if the project's GitHub App has posted a good review record for the pull
+# request's latest commit (docs/specs/SPEC-0002-pull-request-review.md). It runs when a review
+# is posted, so a commit without one has no "review record" check at all.
+name: review
+
+on:
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions: {}
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review-record:
+    name: review record
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+      - name: The latest commit has a good review record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node gates/scripts/check-review-record.mjs

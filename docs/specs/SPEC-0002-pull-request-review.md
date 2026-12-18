@@ -1,0 +1,54 @@
+# SPEC-0002: Every pull request is reviewed before approval
+
+- Status: accepted when the pull request that adds it is approved
+- Procedure: `.claude/skills/review-pr/SKILL.md`, with its `checklist.md`
+- Check: `review record`, workflow `.github/workflows/review.yml`, script `gates/scripts/check-review-record.mjs`
+
+## Purpose
+
+The gates catch what they were built to catch. A review looks for what nobody built a gate for. Claude Code reviews every pull request, fixes what it finds, and posts a record on GitHub. Only then does it ask the owner for approval.
+
+## The record
+
+The project's GitHub App posts the record as a review comment on the pull request's latest commit. It holds these lines, each once:
+
+```text
+Review record
+Commit: <full SHA of the commit that was reviewed>
+Rounds: <how many times the change was reviewed>
+Files read: <number read> of <number changed>
+Found: <problems found, all rounds>
+Open important: <problems left that should stop a merge>
+Open minor: <problems left that the owner can accept>
+
+Spec: <what was checked, or why it doesn't apply>
+Correctness: <the same>
+Security and privacy: <the same>
+Design: <the same>
+Tests and gates: <the same, with how many deliberate breaks the tests caught>
+Claims: <the same>
+Operations: <the same, with what merging sets off>
+Cost and licences: <the same>
+```
+
+Two lines are needed only sometimes: `Not read`, which names any file that wasn't read and why, and `Size`, which says why a change of more than 600 lines wasn't split.
+
+Below them, the record lists every open problem in plain words, and anything that couldn't be checked.
+
+## What the check requires
+
+- The App posted the record, as a comment, on the pull request's latest commit.
+- `Commit` is that same commit. Any push needs a new record.
+- `Rounds` is at least 1, and `Open important` is 0.
+- `Files read` matches the number of changed files on GitHub.
+- Every area has a line that isn't empty, so a skipped step shows.
+- The two extra lines are there when they are needed.
+- The newest record for the commit decides.
+
+The check runs when a review is posted. Until then GitHub shows it as missing, and once the ruleset requires it, a missing check blocks the merge.
+
+## What this doesn't prove
+
+Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. Three things limit that: every record is public, each problem found is fixed with a test where one is possible, and the owner approves last.
+
+It doesn't run in GitHub Actions, because that would need a paid model API or the owner's personal login stored in a public repository.
