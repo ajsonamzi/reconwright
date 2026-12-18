@@ -10,7 +10,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 
 | Layer | Required check | Check | Status | Sabotage cases | Counts? |
 | --- | --- | --- | --- | --- | --- |
-| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, CODEOWNERS on .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18 | Yes |
+| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18, 35 | Yes |
 | | | actionlint | Real | 21 | Yes |
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |

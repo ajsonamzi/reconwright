@@ -4,7 +4,7 @@
 import { fail, finish } from "./lib.mjs";
 import { recordProblems } from "./review-rules.mjs";
 
-const { PR_NUMBER, GITHUB_REPOSITORY, GITHUB_API_URL, GITHUB_TOKEN } = process.env;
+const { PR_NUMBER, HEAD_SHA, GITHUB_REPOSITORY, GITHUB_API_URL, GITHUB_TOKEN } = process.env;
 if (!/^[1-9]\d*$/.test(PR_NUMBER ?? "")) throw new Error("PR_NUMBER must be a whole number");
 
 async function get(path) {
@@ -16,8 +16,10 @@ async function get(path) {
   return response.json();
 }
 
-// The latest commit comes from GitHub now, not from the event, which may be older than a push.
+// GitHub shows the result on the commit this run was started for. An old run that is started
+// again must not turn that commit green because a newer one has a good record.
 const pull = await get("");
+if (pull.head.sha !== HEAD_SHA) throw new Error("this run is for an older commit");
 const reviews = [];
 for (let page = 1, size = 100; size === 100; page++) {
   const batch = await get(`/reviews?per_page=100&page=${page}`);

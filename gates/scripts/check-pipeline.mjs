@@ -3,7 +3,7 @@
 // - no pull_request_target trigger;
 // - the default token is read-only: top-level permissions are {} or read-only;
 // - jobs run on standard GitHub-hosted runners only (larger runners are billed);
-// - CODEOWNERS gives the owner .claude/, .github/, docs/specs/, gates/ and infra/.
+// - CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/.
 //
 // Workflows must use block-style YAML; a value this script can't read is a failure, not a pass.
 import { readFileSync } from "node:fs";
@@ -95,7 +95,8 @@ if (files.length === 0) {
   fail("no workflows found under .github/workflows");
 }
 
-// CODEOWNERS: the owner reviews the pipeline, the gates and the infrastructure.
+// CODEOWNERS: GitHub uses the last rule that matches a file, so one later rule without the owner
+// would undo an earlier one. Every rule must name the owner alone.
 let owners = "";
 try {
   owners = readFileSync(".github/CODEOWNERS", "utf8");
@@ -109,10 +110,15 @@ const rules = owners
   .filter(Boolean)
   .map((l) => l.split(/\s+/));
 for (const path of OWNED_PATHS) {
-  const rule = rules.find(([p]) => p === path);
-  if (!rule || !rule.slice(1).includes(OWNER)) {
+  if (!rules.some(([p]) => p === path)) {
     failures++;
     fail(`CODEOWNERS must assign ${path} to ${OWNER}`, { file: ".github/CODEOWNERS" });
+  }
+}
+for (const [path, ...names] of rules) {
+  if (names.join(" ") !== OWNER) {
+    failures++;
+    fail(`CODEOWNERS must give ${path} to ${OWNER} alone`, { file: ".github/CODEOWNERS" });
   }
 }
 

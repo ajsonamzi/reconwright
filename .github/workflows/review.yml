@@ -1,7 +1,9 @@
 # Passes only if the project's GitHub App has posted a good review record for the pull
 # request's latest commit (docs/specs/SPEC-0002-pull-request-review.md). It runs when a
-# review is posted, so a commit without one has no "review record" check at all. It doesn't run
-# on pushes too: the failure from a push could stay beside the later pass and block the merge.
+# review is posted, so a commit without one has no "review record" check at all.
+#
+# Every review starts it, whoever wrote it. GitHub counts the newest run, and each run reads the
+# App's record again. Don't skip the job for other reviewers: GitHub counts a skipped job as a pass.
 name: review
 
 on:
@@ -37,4 +39,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node gates/scripts/check-review-record.mjs
