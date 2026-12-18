@@ -1,0 +1,7 @@
+# zizmor settings. Every action must be pinned to a full commit SHA, with no exceptions
+# for any publisher.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "*": hash-pin

@@ -1,0 +1,6 @@
+{
+  "id": "22",
+  "title": "A workflow that runs attacker-controlled PR text",
+  "check": "zizmor",
+  "expect": "template-injection"
+}

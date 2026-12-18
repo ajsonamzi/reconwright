@@ -1,0 +1,100 @@
+{
+  "$comment": "The register of named checks. CI runs them by layer (gates/scripts/run-checks.mjs) and the sabotage suite runs them by name. {node} is the running Node.js and {tools} is the pinned tools folder (TOOLS_DIR, default .tools/bin). A stub passes only while nothing it watches exists. docs/GATES.md describes each check.",
+  "checks": {
+    "pipeline-policy": {
+      "layer": "L0",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-pipeline.mjs"]
+    },
+    "actionlint": {
+      "layer": "L0",
+      "kind": "real",
+      "run": ["{tools}/actionlint"]
+    },
+    "zizmor": {
+      "layer": "L0",
+      "kind": "real",
+      "run": ["{tools}/zizmor", "--no-progress", "."]
+    },
+    "gitleaks": {
+      "layer": "L1",
+      "kind": "real",
+      "run": ["{tools}/gitleaks", "dir", ".", "--redact", "--no-banner"]
+    },
+    "em-dash": {
+      "layer": "L1",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-em-dash.mjs"]
+    },
+    "privacy-scan": {
+      "layer": "L1",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "inline-disables": {
+      "layer": "L2",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-inline-disables.mjs"]
+    },
+    "code": {
+      "layer": "L2",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "mutation": {
+      "layer": "L3",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "properties": {
+      "layer": "L4",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "ai-evals": {
+      "layer": "L5",
+      "kind": "stub",
+      "watch": ["packages/ai/"]
+    },
+    "ownership": {
+      "layer": "L6",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-ownership.mjs"]
+    },
+    "osv-scanner": {
+      "layer": "L6",
+      "kind": "stub",
+      "watch": ["pnpm-lock.yaml"]
+    },
+    "licence-allowlist": {
+      "layer": "L6",
+      "kind": "stub",
+      "watch": ["pnpm-lock.yaml"]
+    },
+    "sbom-and-signing": {
+      "layer": "L6",
+      "kind": "stub",
+      "watch": ["deploy/", "Dockerfile"]
+    },
+    "infrastructure": {
+      "layer": "L7",
+      "kind": "stub",
+      "watch": ["infra/"]
+    },
+    "containers": {
+      "layer": "L8",
+      "kind": "stub",
+      "watch": ["deploy/", "Dockerfile"]
+    },
+    "performance": {
+      "layer": "L9",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "resilience": {
+      "layer": "L10",
+      "kind": "stub",
+      "watch": ["packages/ai/"]
+    }
+  }
+}

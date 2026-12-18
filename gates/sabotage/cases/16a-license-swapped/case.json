@@ -1,0 +1,6 @@
+{
+  "id": "16a",
+  "title": "LICENSE swapped for an open-source licence",
+  "check": "ownership",
+  "expect": "LICENSE differs from"
+}

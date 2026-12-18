@@ -1,0 +1,6 @@
+{
+  "id": "16c",
+  "title": "A FUNDING.yml before the money gate",
+  "check": "ownership",
+  "expect": "funding file found"
+}

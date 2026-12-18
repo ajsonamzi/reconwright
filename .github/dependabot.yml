@@ -1,0 +1,21 @@
+# Dependabot version bumps are the only pull requests from anyone other than the owner that
+# may be merged. Each still passes every required check. npm joins when the first lockfile
+# arrives (Phase 1).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Africa/Johannesburg
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - "*"
+    commit-message:
+      prefix: ci
+      include: scope

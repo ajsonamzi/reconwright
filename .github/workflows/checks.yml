@@ -1,0 +1,123 @@
+# Every layer from docs/GATES.md, on every pull request to main and every push to main.
+# Each job is a required status check in the ruleset on main. Layers with nothing to check
+# yet run as stubs, which fail as soon as code they should cover appears.
+name: checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  l0-pipeline:
+    name: L0 pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install pinned tools (checksum verified)
+        run: bash gates/tools/install-tools.sh
+      - name: L0 checks (pipeline policy, actionlint, zizmor)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node gates/scripts/run-checks.mjs --layer L0
+
+  l1-secrets-privacy:
+    name: L1 secrets and privacy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install pinned tools (checksum verified)
+        run: bash gates/tools/install-tools.sh
+      - name: gitleaks over the full history
+        run: .tools/bin/gitleaks git . --redact --no-banner
+      - name: L1 checks (gitleaks on the tree, em dash, privacy scan)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node gates/scripts/run-checks.mjs --layer L1
+
+  layers:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - layer: L2
+            name: L2 code
+          - layer: L3
+            name: L3 tests of tests
+          - layer: L4
+            name: L4 properties
+          - layer: L5
+            name: L5 AI evals
+          - layer: L6
+            name: L6 supply chain and ownership
+          - layer: L7
+            name: L7 infrastructure
+          - layer: L8
+            name: L8 containers and Kubernetes
+          - layer: L9
+            name: L9 performance
+          - layer: L10
+            name: L10 resilience
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Layer checks
+        env:
+          LAYER: ${{ matrix.layer }}
+        run: node gates/scripts/run-checks.mjs --layer "$LAYER"
+
+  sabotage:
+    name: sabotage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install pinned tools (checksum verified)
+        run: bash gates/tools/install-tools.sh
+      - name: Every case must be caught by its check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node gates/scripts/run-sabotage.mjs
