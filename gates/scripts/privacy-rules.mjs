@@ -4,8 +4,9 @@
 /** @typedef {"sa-id" | "card"} Kind */
 
 const HASH_LENGTHS = new Set([32, 40, 64, 96, 128]);
-// One space, dash (of any kind), dot, slash or underscore.
-const SEPARATOR = /^[\p{Zs}\p{Pd}\u2212./_]$/u;
+// One space, dash (of any kind), dot, slash or underscore. U+FFFD stands for a byte that isn't
+// valid UTF-8, such as the non-breaking space or dash of an older Windows file.
+const SEPARATOR = /^[\p{Zs}\p{Pd}\u2212./_\ufffd]$/u;
 
 // Prefixes used by current card networks, kept broad on purpose: a false alarm costs a
 // minute, a published card number can't be taken back. Numbers that start with 1 are left
@@ -59,7 +60,8 @@ function insideHash(line, start, end) {
   let to = end;
   while (from > 0 && /[0-9a-f]/i.test(line[from - 1])) from--;
   while (to < line.length && /[0-9a-f]/i.test(line[to])) to++;
-  return HASH_LENGTHS.has(to - from) && /[a-f]/i.test(line.slice(from, to));
+  // Digits in groups have separators between them, and a hash has none.
+  return HASH_LENGTHS.has(to - from) && /^\d*[a-f][0-9a-f]*$/i.test(line.slice(from, to));
 }
 
 /**
@@ -101,7 +103,7 @@ function* candidates(line) {
 
 /**
  * The ways a line can read: as it is, with full-width digits made plain, and after each round
- * of decoding web address and JSON escapes (an escape can itself be escaped).
+ * of decoding web address, JSON and Markdown escapes (an escape can itself be escaped).
  * @param {string} line
  */
 function readings(line) {
@@ -113,6 +115,7 @@ function readings(line) {
         Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
       )
       .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+      .replace(/\\([^\p{L}\p{N}\s])/gu, "$1") // a backslash before a slash, dash and so on
       .normalize("NFKC");
     all.add(text);
   }
@@ -123,8 +126,9 @@ function readings(line) {
  * Finds every possible ID or card number in a text.
  * @param {string} text
  * @param {Set<string>} [allowed] permitted values: skipped, with anything that overlaps them,
- *   so that a date or amount beside a permitted value doesn't raise an alarm. The one
- *   exception is a permitted 12-digit card that is only part of four groups of four digits.
+ *   so that a date or amount beside a permitted value doesn't raise an alarm. There are two
+ *   exceptions: a permitted 12-digit card that is only part of four groups of four digits, or
+ *   that becomes a possible ID number with the zero in front of it.
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
 export function findPersonalNumbers(text, allowed = new Set()) {
@@ -138,7 +142,8 @@ export function findPersonalNumbers(text, allowed = new Set()) {
         if (!kind || insideHash(line, start, end)) continue;
         const beside = permitted.filter((p) => start < p.end && p.start < end);
         const longerCard = fours && beside.every((p) => p.digits.length === 12);
-        if (beside.length > 0 && !longerCard) continue;
+        const longerId = beside.every((p) => p.start === start && `0${p.digits}` === digits);
+        if (beside.length > 0 && !longerCard && !longerId) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }
     }

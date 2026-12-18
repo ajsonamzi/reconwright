@@ -21,11 +21,11 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 The card rule is broader than the [published ranges](https://en.wikipedia.org/wiki/Payment_card_number) (read on 18 December 2026), so that a new range doesn't slip past. It leaves out other numbers that start with 1, because timestamps look like that.
 
-Zeros in front of a value are ignored, and web address and JSON escapes (such as `%20`, `+` or `\u0022`) are decoded. Full-width digits count as digits.
+Zeros in front of a value are ignored, and web address, JSON and Markdown escapes (such as `%20`, `+`, `\u0022` or `\/`) are decoded. Full-width digits count as digits.
 
-The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit.
+The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. A byte that isn't valid UTF-8 also counts as a separator, because older Windows files store a non-breaking space or a long dash that way.
 
-Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter.
+Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator.
 
 **When in doubt, the scan fails.** About one random number in ten passes the Luhn check, so a harmless number can be flagged. Change the number, or list it if it comes from a permitted source.
 
@@ -42,7 +42,7 @@ The place, the kind and the last four digits. Never the whole value, because CI 
 - `source`: `generator` (made by this repo's seeded generator) or `published` (a test number its card scheme or payment provider publishes);
 - `reference`: the seed and command for `generator`, or an https address for `published`.
 
-An entry with a missing or invalid field fails the check, and the whole list then permits nothing. A permitted value stays permitted when a date or amount stands next to it. The list starts empty.
+An entry with a missing or invalid field fails the check, and the whole list then permits nothing. A permitted value stays permitted when a date or amount stands next to it. A permitted 12-digit card with a zero in front is still flagged if that makes a possible ID number. The list starts empty.
 
 ## What it can't see
 
