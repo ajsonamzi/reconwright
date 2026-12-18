@@ -25,7 +25,7 @@ Zeros in front of a value are ignored, and web address and JSON escapes (such as
 
 The digits can be unbroken or in any groups, as long as one separator (a space, dash, dot, slash or underscore) is used throughout and at most one group is a single digit. Two other things count as a separator:
 
-- one or more escapes in a row, whatever they stand for, as in web addresses (`%20`, `+`), HTML (`&nbsp;`, `&#45;`), program code (`\xa0`, `\u{2013}`), JSON and Markdown (`\/`, `\_`);
+- one or more escapes in a row, whichever character they stand for. The forms are `%20` and `%u00A0` (also escaped again, as `%2520`), `+`, `&nbsp;`, `&#160;`, `&#xA0;`, `\xa0`, `\240`, `\u00a0`, `\u{a0}`, `\U000000a0`, and a backslash before a space or punctuation;
 - a byte that isn't valid UTF-8, because older Windows files store a non-breaking space or a long dash that way.
 
 Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator.
@@ -53,6 +53,7 @@ An entry with a missing or invalid field fails the check, and the whole list the
 - Binary files, including text saved as UTF-16.
 - A value with other digits directly against it, apart from zeros in front.
 - A longer number that contains or overlaps a permitted value.
+- Digits that are themselves written as escapes, apart from `%34` and `\u0034`, and escape forms not listed above, such as CSS's.
 - A value split across lines or columns (by tabs or several spaces), written with mixed separators, or disguised on purpose.
 - Text typed into the pull request's conversation, such as comments and reviews.
 

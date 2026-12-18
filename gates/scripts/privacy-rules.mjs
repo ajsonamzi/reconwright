@@ -100,10 +100,11 @@ function* candidates(line) {
 }
 
 // One or more escapes in a row, as web addresses, HTML, JSON, program code and Markdown write
-// them. Which character they stand for doesn't matter, so there is no list to keep complete.
-const WEB = /%[0-9a-f]{2}|\+/; // %20
+// them. Which character they stand for doesn't matter.
+const WEB = /%(?:25)*(?:u[0-9a-f]{4}|[0-9a-f]{2})|\+/; // %20 %2520 %u00A0
 const HTML = /&(?:amp;)*(?:#x[0-9a-f]+|#\d+|emsp1[34]|[a-z]+);?/; // &nbsp; &#160; &#xA0;
-const CODE = /\\+(?:u\{[0-9a-f]+\}|u[0-9a-f]{4}|x[0-9a-f]{2}|[^\p{L}\p{N}])/u; // \u00a0 \xa0 \/
+const CODE = // \u{a0} \U000000a0 \u00a0 \xa0 \240 \/
+  /\\+(?:u\{[0-9a-f]+\}|u0{4}[0-9a-f]{4}|u[0-9a-f]{4}|x[0-9a-f]{2}|[0-3][0-7]{2}|[^\p{L}\p{N}])/u;
 const ESCAPES = new RegExp(`(?:${WEB.source}|${HTML.source}|${CODE.source})+`, "giu");
 
 /**
@@ -113,15 +114,16 @@ const ESCAPES = new RegExp(`(?:${WEB.source}|${HTML.source}|${CODE.source})+`, "
  * @param {string} line
  */
 function readings(line) {
-  let text = line.normalize("NFKC");
-  const all = new Set([line, text]);
+  let text = line.normalize("NFKC").replaceAll("+", " ");
+  const all = new Set([line, line.normalize("NFKC"), text]);
   for (let round = 0; round < 5 && /[%\\]/.test(text); round++) {
     text = text
       .replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
         Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
       )
       .replace(/\\u([0-9a-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-      .normalize("NFKC");
+      .normalize("NFKC")
+      .replaceAll("+", " ");
     all.add(text);
   }
   for (const reading of [...all]) all.add(reading.replace(ESCAPES, "\ufffd"));
