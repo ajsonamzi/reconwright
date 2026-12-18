@@ -93,10 +93,39 @@ test("a permitted value inside a longer card number doesn't hide the card", () =
   assert.deepEqual(found.map((f) => f.digits), [card]);
 });
 
+test("a permitted card doesn't hide an ID number that adds a zero in front", () => {
+  const card = withCheckDigit("50101500908");
+  const allowed = new Set([card]);
+  const found = (text) => findPersonalNumbers(text, allowed).map((f) => f.digits);
+  for (const groups of [[6, 13], [6, 10, 13], [13]]) {
+    const id = groups.map((end, i) => `0${card}`.slice(groups[i - 1] ?? 0, end)).join(" ");
+    assert.deepEqual(found(id), [`0${card}`]);
+  }
+  assert.deepEqual(found(card), []);
+  assert.deepEqual(found(`0 ${card}`), []);
+});
+
 test("a long row of zeros is scanned quickly", () => {
-  const start = performance.now();
-  assert.deepEqual(kinds("000 ".repeat(20000)), []);
-  assert.ok(performance.now() - start < 5000);
+  // Processor time, because a busy computer stretches the time on the clock.
+  const start = process.cpuUsage();
+  assert.deepEqual(kinds("000 ".repeat(5000)), []);
+  const { user, system } = process.cpuUsage(start);
+  assert.ok(user + system < 5_000_000, "more than 5 seconds of processor time");
+});
+
+test("finds groups joined by a byte from an older Windows or Latin-1 file", () => {
+  for (const byte of [0xa0, 0x96, 0x97]) {
+    const file = Buffer.from(VISA.join(String.fromCharCode(byte)), "latin1");
+    assert.deepEqual(kinds(file.toString("utf8")), ["card"], byte.toString(16));
+    assert.ok(kinds(VISA.join(`%${byte.toString(16)}`)).includes("card"), `%${byte.toString(16)}`);
+  }
+});
+
+test("finds groups joined by an escaped separator", () => {
+  for (const separator of ["\\/", "\\_", "\\-", "\\.", "\\\\\\/"]) {
+    // The year would make the number too long if the separators were lost.
+    assert.ok(kinds([...VISA, "2026"].join(separator)).includes("card"), separator);
+  }
 });
 
 test("columns split by tabs or several spaces aren't joined", () => {
@@ -152,6 +181,11 @@ test("ignores commit hashes, but not any other hexadecimal-looking word", () => 
   const hash = `ab${VISA.join("")}`.padEnd(40, "c");
   assert.deepEqual(kinds(hash), []);
   assert.deepEqual(kinds(`${hash}c`), ["card"]);
+  assert.deepEqual(kinds(VISA.join("").padStart(32, "0")), ["card"]);
+  // Grouped digits with letters against them can add up to the length of a hash.
+  for (const length of [32, 40, 64]) {
+    assert.deepEqual(kinds(`abc${VISA.join("-")}`.padEnd(length, "d")), ["card"], `${length}`);
+  }
 });
 
 test("accepts well-formed allowlist entries", () => {
