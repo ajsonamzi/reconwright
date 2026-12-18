@@ -1,0 +1,7 @@
+# The owner reviews the pipeline, the gates, the infrastructure and the ownership files.
+/.github/ @ajsonamzi
+/gates/ @ajsonamzi
+/infra/ @ajsonamzi
+/LICENSE @ajsonamzi
+/docs/GATES.md @ajsonamzi
+/docs/adr/ @ajsonamzi

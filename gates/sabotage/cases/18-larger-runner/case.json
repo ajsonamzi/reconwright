@@ -1,0 +1,6 @@
+{
+  "id": "18",
+  "title": "A workflow job on a larger runner",
+  "check": "pipeline-policy",
+  "expect": "isn't a standard runner"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "16b",
+  "title": "A package.json with the default open-source licence",
+  "check": "ownership",
+  "expect": "\"license\" must be \"UNLICENSED\""
+}

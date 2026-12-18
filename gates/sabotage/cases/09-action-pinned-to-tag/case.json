@@ -1,0 +1,6 @@
+{
+  "id": "09",
+  "title": "An action pinned to a tag instead of a SHA",
+  "check": "pipeline-policy",
+  "expect": "isn't pinned to a full commit SHA"
+}

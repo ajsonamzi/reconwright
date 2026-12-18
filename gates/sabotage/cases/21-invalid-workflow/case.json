@@ -1,0 +1,6 @@
+{
+  "id": "21",
+  "title": "A workflow with an invalid key",
+  "check": "actionlint",
+  "expect": "timeout-minute"
+}

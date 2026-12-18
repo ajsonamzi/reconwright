@@ -1,0 +1,6 @@
+{
+  "id": "19",
+  "title": "An inline lint suppression",
+  "check": "inline-disables",
+  "expect": "inline suppression"
+}

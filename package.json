@@ -1,0 +1,16 @@
+{
+  "name": "reconwright",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "AI-assisted payment reconciliation on synthetic data, with checks at every layer.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "gates": "node gates/scripts/run-checks.mjs",
+    "sabotage": "node gates/scripts/run-sabotage.mjs"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "id": "08",
+  "title": "An em dash in a doc",
+  "check": "em-dash",
+  "expect": "em dash (U+2014) found"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "23",
+  "title": "A committed cloud access key",
+  "check": "gitleaks",
+  "expect": "leaks found"
+}

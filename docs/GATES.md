@@ -1,0 +1,68 @@
+# Gates
+
+Every pull request to main must pass every check below, and main takes no direct pushes. **A check counts only once it has been seen to fail:** the sabotage suite (`gates/sabotage/`) breaks the repo on purpose, one case at a time, and each case must be caught by the check it names. A real check with no case fails the suite.
+
+A layer with nothing to check yet runs as a **stub**. A stub passes only while nothing it watches exists, so code can't arrive before its gate does (sabotage case 20).
+
+The checks are registered in `gates/checks.json`. Run them locally with `node gates/scripts/run-checks.mjs` (add `--layer L1` for one layer) and the sabotage suite with `node gates/scripts/run-sabotage.mjs`. The CI tools (actionlint, gitleaks, zizmor) are pinned and checksum verified in `gates/tools/install-tools.sh`.
+
+## Status (Phase 0)
+
+| Layer | Required check | Check | Status | Sabotage cases | Counts? |
+| --- | --- | --- | --- | --- | --- |
+| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, CODEOWNERS on .github/, gates/ and infra/ | Real | 09, 18 | Yes |
+| | | actionlint | Real | 21 | Yes |
+| | | zizmor | Real | 22 | Yes |
+| L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
+| | | em-dash: files, commit messages, PR title and body | Real | 08 | Yes |
+| | | privacy-scan: unlisted checksum-valid ID or card numbers | Stub (Phase 1) | 07 (Phase 1) | No |
+| | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
+| L2 Code | L2 code | inline-disables | Real | 19 | Yes |
+| | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
+| L3 Tests of tests | L3 tests of tests | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
+| | sabotage | the sabotage suite | Real | itself: a no-op case and an uncovered check both fail it | Yes |
+| L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
+| L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
+| L6 Supply chain and ownership | L6 supply chain and ownership | ownership | Real | 16a, 16b, 16c | Yes |
+| | | licence-allowlist | Stub (Phase 1) | 17 (Phase 1) | No |
+| | | osv-scanner | Stub (Phase 1) | Phase 1 | No |
+| | | sbom-and-signing: Syft SBOM, cosign keyless, build attestations | Stub (Phase 3) | Phase 3 | No |
+| | CodeQL (actions), CodeQL (javascript-typescript) | CodeQL, security-extended queries | Real | Phase 1 | No |
+| | (nightly) | OpenSSF Scorecard, target 8 or more | Real | n/a: a score, not a gate | n/a |
+| L7 Infrastructure | L7 infrastructure | terraform fmt and validate, TFLint, Trivy config, OPA on the plan | Stub (Phase 4) | 10 (Phase 4) | No |
+| L8 Containers and Kubernetes | L8 containers and Kubernetes | Hadolint, Trivy image, kubeconform, the kind and KEDA scale test | Stub (Phase 3) | 11 (Phase 3) | No |
+| L9 Performance | L9 performance | benchmark throughput floor, fail on a regression over 10% | Stub (Phase 1) | 14 (Phase 1) | No |
+| L10 Resilience | L10 resilience | model faults, resume after a kill, dead-letter list | Stub (Phase 2) | 15 (Phase 2) | No |
+
+**No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
+
+Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 16 is split into 16a, 16b and 16c. Cases 19 onwards are extra. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
+
+## Required status checks on main
+
+The ruleset on main requires these checks by name:
+
+- L0 pipeline
+- L1 secrets and privacy
+- L2 code
+- L3 tests of tests
+- L4 properties
+- L5 AI evals
+- L6 supply chain and ownership
+- L7 infrastructure
+- L8 containers and Kubernetes
+- L9 performance
+- L10 resilience
+- sabotage
+- CodeQL (actions)
+- CodeQL (javascript-typescript)
+
+## Repository settings
+
+Approved by the owner in Phase 0. This section is the record a scheduled, read-only settings audit compares against (Phase 1).
+
+- Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. From Phase 1, when the project's GitHub App exists, the ruleset also requires one approval, from the code owner, given after the latest push (docs/adr/ADR-0008).
+- Actions: standard runners only; default workflow token read-only; Actions may not create or approve pull requests; workflow runs from all outside contributors need approval; actions must be pinned to a full commit SHA.
+- Security: secret scanning and push protection on; Dependabot alerts and security updates on; private vulnerability reporting on.
+- Secrets live only in environments; forks get none.
+- Environments (from Phase 4): tier1-edge, deployable from main only, with the owner as required reviewer.
