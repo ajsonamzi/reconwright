@@ -2,7 +2,7 @@
 // - every action is pinned to a full commit SHA (local actions and docker digests excepted);
 // - no pull_request_target trigger;
 // - the default token is read-only: top-level permissions are {} or read-only;
-// - only review.yml mentions the review record, so no other job can report under that name;
+// - only review.yml says "review record", and only once, so no other job can report under that name;
 // - jobs run on standard GitHub-hosted runners only (larger runners are billed);
 // - CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/.
 //
@@ -89,9 +89,10 @@ for (const file of files) {
 
   // Anywhere in the file, because a job can take its name from a matrix or a block of text.
   const said = lines.map(stripComment).join("\n");
-  if (file !== REVIEW_WORKFLOW && /review\s+record/i.test(said)) {
+  const times = said.match(/review\s+record/gi)?.length ?? 0;
+  if (times !== (file === REVIEW_WORKFLOW ? 1 : 0)) {
     failures++;
-    fail(`only ${REVIEW_WORKFLOW} may say "review record", the name of a required check`, { file });
+    fail(`only ${REVIEW_WORKFLOW} may say "review record", a required check's name, and only once`, { file });
   }
 
   if (isWorkflow && !topLevelPermissions) {

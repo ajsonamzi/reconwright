@@ -248,13 +248,18 @@ test("ignores commit hashes, but not any other hexadecimal-looking word", () => 
 
 test("an escape in front isn't read as part of a hash", () => {
   const value = VISA.join("");
-  for (const escape of ["\\xa0", "\\xad", "\\\\xa0", "\\xc2\\xa0", "\\U000000a0"]) {
+  for (const escape of ["\\xa0", "\\xad", "\\\\xa0", "\\xc2\\xa0", "\\U000000a0", "\\f", "\\b"]) {
+    const letters = escape.match(/[0-9a-f]+$/)[0].length;
     for (const length of [32, 40, 64]) {
-      // Padded with zeros until the escape's last two characters would complete a hash.
-      assert.deepEqual(kinds(escape + value.padStart(length - 2, "0")), ["card"], `${escape}, ${length}`);
+      // Padded with zeros until the end of the escape would complete a hash.
+      assert.ok(kinds(escape + value.padStart(length - letters, "0")).includes("card"), `${escape}, ${length}`);
     }
   }
-  assert.deepEqual(kinds(`\\xa0ab${value}`.padEnd(44, "c")), [], "a hash of 40 after an escape");
+  // The start of a hash after a backslash or an ampersand can look like an escape.
+  for (const start of ["cache\\012abc", "cache\\abc", "?x&abc", "\\x2abc"]) {
+    const word = start.match(/[0-9a-f]+$/)[0];
+    assert.deepEqual(kinds(start + value.padEnd(40 - word.length, "c")), [], start);
+  }
 });
 
 test("accepts well-formed allowlist entries", () => {

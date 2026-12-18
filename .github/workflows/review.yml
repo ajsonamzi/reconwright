@@ -35,7 +35,7 @@ jobs:
         with:
           node-version-file: .node-version
           check-latest: true
-      - name: The latest commit has a good review record
+      - name: The App's record of the latest commit is good
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
