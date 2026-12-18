@@ -4,7 +4,8 @@
 /** @typedef {"sa-id" | "card"} Kind */
 
 const HASH_LENGTHS = new Set([32, 40, 64, 96, 128]);
-const SEPARATOR = /^[ \u00a0._-]$/;
+// One space, dash (of any kind), dot, slash or underscore.
+const SEPARATOR = /^[\p{Zs}\p{Pd}\u2212./_]$/u;
 
 // Prefixes used by current card networks, kept broad on purpose: a false alarm costs a
 // minute, a published card number can't be taken back. Numbers that start with 1 are left
@@ -85,7 +86,8 @@ function* candidates(line) {
       }
       digits += groups[j].digits;
       if (groups[j].digits.length === 1) singles++;
-      if (digits.replace(/^0+/, "").length > 19 || singles > 1) break;
+      // 40 leaves room for padding, and stops a long row of zeros from taking forever.
+      if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
       // Bank files pad fields with zeros, so try the value without each leading zero too.
       for (let value = digits; value.length >= 12; value = value.slice(1)) {
         if (value.length <= 19) yield { digits: value, start: groups[i].start, end: groups[j].end };
@@ -96,19 +98,37 @@ function* candidates(line) {
 }
 
 /**
+ * The line as it reads once web address escapes are decoded, including escapes of escapes.
+ * @param {string} line
+ */
+function decodeAddress(line) {
+  let text = line.replaceAll("+", " ");
+  for (let round = 0; round < 5 && text.includes("%"); round++) {
+    text = text.replace(/(?:%[0-9a-f]{2})+/gi, (escapes) =>
+      Buffer.from(escapes.replaceAll("%", ""), "hex").toString("utf8"),
+    );
+  }
+  return text;
+}
+
+/**
  * Finds every possible ID or card number in a text.
  * @param {string} text
+ * @param {Set<string>} [allowed] permitted values: skipped, with anything that overlaps them,
+ *   so that a date or amount beside a permitted value doesn't raise an alarm
  * @returns {{ digits: string, kind: Kind, line: number }[]}
  */
-export function findPersonalNumbers(text) {
+export function findPersonalNumbers(text, allowed = new Set()) {
   return text.split("\n").flatMap((raw, i) => {
     const found = new Map();
-    // Web addresses write a space as a percent sign and 20, which would join onto the digits.
-    const decoded = raw.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-    for (const line of new Set([raw, decoded])) {
-      for (const { digits, start, end } of candidates(line)) {
+    for (const line of new Set([raw, decodeAddress(raw)])) {
+      const all = [...candidates(line)];
+      const permitted = all.filter(({ digits }) => allowed.has(digits));
+      for (const { digits, start, end } of all) {
         const kind = classify(digits);
-        if (kind && !insideHash(line, start, end)) found.set(digits, { digits, kind, line: i + 1 });
+        if (!kind || insideHash(line, start, end)) continue;
+        if (permitted.some((p) => start < p.end && p.start < end)) continue;
+        found.set(digits, { digits, kind, line: i + 1 });
       }
     }
     return [...found.values()];

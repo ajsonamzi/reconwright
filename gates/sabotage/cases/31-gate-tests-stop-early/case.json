@@ -1,0 +1,6 @@
+{
+  "id": "31",
+  "title": "A gate test file stops early",
+  "check": "gate-tests",
+  "expect": "tests passed, but EXPECTED"
+}

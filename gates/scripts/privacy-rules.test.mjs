@@ -32,7 +32,7 @@ test("flags an ID number, unbroken or grouped", () => {
 
 for (const [name, groups] of Object.entries(CARDS)) {
   test(`flags a ${name} test number, unbroken or grouped`, () => {
-    for (const separator of ["", " ", "-", ".", "_", "\u00a0"]) {
+    for (const separator of ["", " ", "-", ".", "_", "/", "\u00a0", "\u202f", "\u2011", "\u2013"]) {
       assert.deepEqual(kinds(`paid by ${groups.join(separator)}.`), ["card"], `separator "${separator}"`);
     }
   });
@@ -59,7 +59,30 @@ test("finds a value padded with zeros or inside a web address", () => {
       assert.ok(findPersonalNumbers(text).some((f) => f.digits === value), text.replace(value, "#"));
     }
   }
-  assert.ok(kinds(VISA.join("%20")).includes("card"));
+  for (const escape of ["%20", "+", "%C2%A0", "%2520"]) {
+    assert.ok(kinds(`?card=${VISA.join(escape)}`).includes("card"), escape);
+  }
+});
+
+test("a permitted value stays permitted beside a date or an amount", () => {
+  const value = ID.join("");
+  const allowed = new Set([value]);
+  for (let cents = 0; cents < 100; cents++) {
+    const text = `${cents} ${value}.${String(cents).padStart(2, "0")} 2026`;
+    assert.deepEqual(findPersonalNumbers(text, allowed), [], `cents ${cents}`);
+  }
+  assert.equal(findPersonalNumbers(`${value}, ${VISA.join("")}`, allowed).length, 1);
+});
+
+test("a long row of zeros is scanned quickly", () => {
+  const start = performance.now();
+  assert.deepEqual(kinds("000 ".repeat(20000)), []);
+  assert.ok(performance.now() - start < 5000);
+});
+
+test("columns split by tabs or several spaces aren't joined", () => {
+  assert.deepEqual(kinds(VISA.join("\t")), []);
+  assert.deepEqual(kinds(VISA.join("  ")), []);
 });
 
 test("ignores counting, dates, times and timestamps", () => {

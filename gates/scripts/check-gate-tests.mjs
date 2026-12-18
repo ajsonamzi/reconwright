@@ -9,8 +9,12 @@ import { fail, finish, repoFiles } from "./lib.mjs";
 const files = repoFiles().filter((file) => file.startsWith("gates/scripts/"));
 const rules = files.filter((file) => file.endsWith("-rules.mjs"));
 const tests = files.filter((file) => file.endsWith(".test.mjs"));
-// Tests that belong to no single rule file, required by name so they can't quietly go.
-const REQUIRED = ["gates/scripts/check-text.test.mjs"];
+// How many tests each file must pass. Raise a number when you add tests. It catches a deleted
+// test file, a deleted test, and a file that stops early and never reports the rest.
+const EXPECTED = {
+  "gates/scripts/check-text.test.mjs": 14,
+  "gates/scripts/privacy-rules.test.mjs": 24,
+};
 let failures = 0;
 const problem = (message, where) => {
   failures++;
@@ -24,7 +28,7 @@ for (const file of rules) {
   }
 }
 
-for (const file of REQUIRED) {
+for (const file of Object.keys(EXPECTED)) {
   if (!tests.includes(file)) problem(`the required test file ${file} is missing`);
 }
 
@@ -49,8 +53,11 @@ if (tests.length > 0) {
   }
 }
 for (const [file, count] of passed) {
+  console.log(`${file}: ${count} passed`);
   if (count === 0) problem("this test file has no passing tests", { file });
-  else console.log(`${file}: ${count} passed`);
+  else if (count !== EXPECTED[file]) {
+    problem(`${count} tests passed, but EXPECTED in check-gate-tests.mjs says ${EXPECTED[file]}`, { file });
+  }
 }
 
 finish("gate tests", failures);

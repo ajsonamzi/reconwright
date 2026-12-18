@@ -5,16 +5,26 @@ import { existsSync, readFileSync } from "node:fs";
 import { findPersonalNumbers } from "./privacy-rules.mjs";
 
 /**
+ * Runs git and returns its raw output. If git fails, only the subcommand is named: Node's own
+ * error would print the output so far, with any file path in it, to the public log.
+ * @param {string[]} args
+ * @param {string} [input]
+ */
+function git(args, input) {
+  try {
+    return execFileSync("git", args, { input, maxBuffer: 2 ** 30 });
+  } catch {
+    throw new Error(`git ${args[0]} failed`);
+  }
+}
+
+/**
  * Files a commit would contain: tracked files plus new files that aren't ignored.
  * Deleted files are left out.
  * @returns {string[]} paths relative to the current directory, with forward slashes
  */
 export function repoFiles() {
-  const out = execFileSync(
-    "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-    { encoding: "utf8" },
-  );
+  const out = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).toString();
   return [...new Set(out.split("\0").filter(Boolean))]
     .filter((file) => existsSync(file))
     .sort();
@@ -50,8 +60,7 @@ function pullRequest() {
 function gitObjects(ids) {
   const objects = new Map();
   if (ids.length === 0) return objects;
-  const options = { input: `${ids.join("\n")}\n`, maxBuffer: 2 ** 30 };
-  const out = execFileSync("git", ["cat-file", "--batch"], options);
+  const out = git(["cat-file", "--batch"], `${ids.join("\n")}\n`);
   for (let at = 0; at < out.length; ) {
     const headerEnd = out.indexOf(10, at);
     const [id, , size] = out.toString("utf8", at, headerEnd).split(" ");
@@ -65,21 +74,32 @@ function gitObjects(ids) {
 /** The text of a buffer, or null if it looks binary (contains a NUL byte). */
 const asText = (buf) => (buf.includes(0) ? null : buf.toString("utf8"));
 
-function commitsIn({ range }) {
-  return execFileSync("git", ["rev-list", range], { encoding: "utf8" }).split("\n").filter(Boolean);
+const commitsIn = ({ range }) => git(["rev-list", range]).toString().split("\n").filter(Boolean);
+
+/** A commit's author, committer and message, without the dates and the signature. */
+function commitText(commit) {
+  const headers = commit.toString("latin1", 0, commit.indexOf("\n\n"));
+  const encoding = headers.match(/^encoding (.+)$/m)?.[1] ?? "utf-8";
+  const [, ...message] = new TextDecoder(encoding).decode(commit).split("\n\n");
+  const people = new TextDecoder(encoding)
+    .decode(commit)
+    .split("\n\n", 1)[0]
+    .split("\n")
+    .filter((line) => /^(author|committer) /.test(line))
+    .map((line) => line.replace(/ \d+ [+-]\d{4}$/, ""));
+  return [...people, ...message].join("\n");
 }
 
 /**
- * The pull request's title and body, and its commit messages.
+ * The pull request's title and body, and each commit's message, author and committer.
  * @returns {{ place: string, text: string }[]}
  */
 export function changeTexts() {
   const pr = pullRequest();
   if (!pr) return [];
   const messages = [...gitObjects(commitsIn(pr))].map(([sha, commit]) => ({
-    place: `the message of commit ${sha.slice(0, 12)}`,
-    // Headers (author, dates, signature) end at the first blank line.
-    text: commit.toString("utf8").replace(/^[\s\S]*?\n\n/, ""),
+    place: `the message or author of commit ${sha.slice(0, 12)}`,
+    text: commitText(commit),
   }));
   return [
     { place: "the pull request title", text: pr.title },
@@ -98,7 +118,7 @@ export function changedFilesByCommit() {
   if (!pr) return [];
   const changed = commitsIn(pr).flatMap((sha) => {
     const args = ["diff-tree", "-r", "-z", "--no-renames", "--diff-filter=d", `${sha}^1`, sha];
-    const fields = execFileSync("git", args, { encoding: "utf8" }).split("\0");
+    const fields = git(args).toString().split("\0");
     const files = [];
     for (let i = 0; i + 1 < fields.length; i += 2) {
       const [, mode, , blob] = fields[i].split(" ");
