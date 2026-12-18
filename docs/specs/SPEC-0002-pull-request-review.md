@@ -43,16 +43,16 @@ Below them, the record lists every open problem in plain words, and anything tha
 - `Files read` matches the number of changed files on GitHub, and isn't 0.
 - Every area has a line that isn't empty, so a skipped step shows.
 - The two extra lines are there when they are needed.
-- The App's newest review of the commit decides, whatever its title.
+- The App's newest review of the commit decides, whatever its title, and even if it has no text.
 - The pull request targets main.
 - The run was started for the pull request's latest commit.
 
-The check runs when anyone posts, edits or dismisses a review. The newest run counts (GitHub's page "Troubleshooting required status checks", read 18 December 2026), and each run reads the App's record again. Until the first one GitHub shows no result, and once the ruleset requires it, a missing or failing check blocks the merge. A pull request that moves to main from another branch needs its record posted again, because the check failed there.
+The check runs when anyone posts, edits or dismisses a review. The newest run counts (GitHub's page "Troubleshooting required status checks", read 18 December 2026), and each run reads the App's record again. Until the first one GitHub shows no result. The ruleset on main has required the check since 18 December 2026, so a missing or failing one blocks the merge. A pull request that moves to main from another branch needs its record posted again, because the check failed there.
 
 It runs the script and rules from main, so a pull request can't pass by changing them. A change to them takes effect after it is merged.
 
 ## What this doesn't prove
 
-Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. A pull request could also change the workflow file itself, which GitHub takes from the pull request; that file needs the code owner's review. Three things limit that: every record is public, each problem found is fixed with a test where one is possible, and the owner approves last.
+Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. A pull request could also change the workflow file itself, which GitHub takes from the pull request; that file needs the code owner's review. No other workflow may contain the words "review record", so another job can't report under that name by accident (sabotage case 36). A name put together while the workflow runs would get past that rule, and again the code owner's review covers it. Three things limit that: every record is public, each problem found is fixed with a test where one is possible, and the owner approves last.
 
 It doesn't run in GitHub Actions, because that would need a paid model API or the owner's personal login stored in a public repository.

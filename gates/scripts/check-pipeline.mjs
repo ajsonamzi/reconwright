@@ -2,6 +2,7 @@
 // - every action is pinned to a full commit SHA (local actions and docker digests excepted);
 // - no pull_request_target trigger;
 // - the default token is read-only: top-level permissions are {} or read-only;
+// - only review.yml mentions the review record, so no other job can report under that name;
 // - jobs run on standard GitHub-hosted runners only (larger runners are billed);
 // - CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/.
 //
@@ -12,6 +13,8 @@ import { fail, finish, readText, repoFiles } from "./lib.mjs";
 const OWNER = "@ajsonamzi";
 const STANDARD_RUNNERS = new Set(["ubuntu-24.04", "ubuntu-latest"]);
 const OWNED_PATHS = ["/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/"];
+
+const REVIEW_WORKFLOW = ".github/workflows/review.yml";
 
 const WORKFLOW = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 const LOCAL_ACTION = /^\.github\/actions\/.+\/action\.ya?ml$/;
@@ -83,6 +86,13 @@ for (const file of files) {
       }
     }
   });
+
+  // Anywhere in the file, because a job can take its name from a matrix or a block of text.
+  const said = lines.map(stripComment).join("\n");
+  if (file !== REVIEW_WORKFLOW && /review\s+record/i.test(said)) {
+    failures++;
+    fail(`only ${REVIEW_WORKFLOW} may say "review record", the name of a required check`, { file });
+  }
 
   if (isWorkflow && !topLevelPermissions) {
     failures++;

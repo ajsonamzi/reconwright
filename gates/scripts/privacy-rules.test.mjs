@@ -246,6 +246,17 @@ test("ignores commit hashes, but not any other hexadecimal-looking word", () => 
   }
 });
 
+test("an escape in front isn't read as part of a hash", () => {
+  const value = VISA.join("");
+  for (const escape of ["\\xa0", "\\xad", "\\\\xa0", "\\xc2\\xa0", "\\U000000a0"]) {
+    for (const length of [32, 40, 64]) {
+      // Padded with zeros until the escape's last two characters would complete a hash.
+      assert.deepEqual(kinds(escape + value.padStart(length - 2, "0")), ["card"], `${escape}, ${length}`);
+    }
+  }
+  assert.deepEqual(kinds(`\\xa0ab${value}`.padEnd(44, "c")), [], "a hash of 40 after an escape");
+});
+
 test("accepts well-formed allowlist entries", () => {
   const values = [
     { value: VISA.join(""), kind: "card", source: "published", reference: "https://example.com/cards" },

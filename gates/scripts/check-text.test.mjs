@@ -19,7 +19,7 @@ const ALLOWLIST = "gates/privacy/allowlist.json";
 
 /** Runs a check in a new repository. Each commit is { message, files, remove }. */
 async function check(name, options) {
-  const { title = "t", body = "b", commits = [{}], onMain = {}, rawName } = options;
+  const { title = "t", body = "b", commits = [{}], onMain = {}, rawName, rawMode = "100644" } = options;
   const { allowlist = '{ "values": [] }' } = options;
   const dir = mkdtempSync(join(tmpdir(), "check-text-"));
   const clean = withoutGitVariables();
@@ -59,9 +59,9 @@ async function check(name, options) {
       await git(...config, "commit", "-q", "--allow-empty", "-F", ".git/message", ...extra);
     }
     if (rawName) {
-      // Written straight to git's index, because Windows can't store such a name on disk.
+      // Written straight to git's index, because Windows can't store such names, or every link, on disk.
       const blob = await git("hash-object", "-w", ALLOWLIST);
-      const entry = [Buffer.from(`100644 ${blob}\t`), rawName, Buffer.from("\n")];
+      const entry = [Buffer.from(`${rawMode} ${blob}\t`), rawName, Buffer.from("\n")];
       execFileSync("git", ["update-index", "--add", "--index-info"], { cwd: dir, env: clean, input: Buffer.concat(entry) });
     }
     const event = join(dir, ".git", "event.json");
@@ -158,6 +158,12 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
     for (const name of ["privacy", "em-dash"]) {
       const rawName = Buffer.from(`caf\u00e9-${ID}.sh`, "latin1");
       assertCaught(await check(name, { rawName }), "name isn't valid UTF-8");
+    }
+  });
+
+  test("a symbolic link is refused, not skipped", async () => {
+    for (const name of ["privacy", "em-dash"]) {
+      assertCaught(await check(name, { rawName: Buffer.from("link"), rawMode: "120000" }), "symbolic link");
     }
   });
 
