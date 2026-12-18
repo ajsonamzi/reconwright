@@ -22,12 +22,17 @@ function git(args, input) {
 /**
  * Files a commit would contain: tracked files plus new files that aren't ignored.
  * Deleted files are left out. A name that isn't valid UTF-8 is refused, because Node couldn't
- * find that file and would leave it out too.
+ * find that file and would leave it out too. So is a symbolic link: one that points nowhere
+ * would look like a deleted file, and any other would be read as the file it points to.
  * @returns {string[]} paths relative to the current directory, with forward slashes
  */
 export function repoFiles() {
   const out = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).toString();
   if (out.includes("\ufffd")) throw new Error("a file's name isn't valid UTF-8; rename it");
+  // Read from git's index, because Windows can store a link as an ordinary file.
+  if (/(^|\0)120000 /.test(git(["ls-files", "-z", "--stage"]).toString())) {
+    throw new Error("the repository holds a symbolic link; use an ordinary file (git ls-files -s shows it as 120000)");
+  }
   return [...new Set(out.split("\0").filter(Boolean))]
     .filter((file) => existsSync(file))
     .sort();

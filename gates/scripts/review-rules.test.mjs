@@ -50,8 +50,12 @@ test("accepts a good record, with either kind of line ending", () => {
 });
 
 test("refuses when there is no record", () => {
-  for (const reviews of [[], review({}, { body: null }), review({}, { body: " " })]) {
-    assert.match(problems(reviews), /no review record/);
+  assert.match(problems([]), /no review record/);
+});
+
+test("a newer review without text isn't passed over", () => {
+  for (const empty of [null, "", " "]) {
+    assert.match(problems([review(), review({}, { body: empty })]), /first line must be/);
   }
 });
 

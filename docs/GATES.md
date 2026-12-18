@@ -10,7 +10,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 
 | Layer | Required check | Check | Status | Sabotage cases | Counts? |
 | --- | --- | --- | --- | --- | --- |
-| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18, 35 | Yes |
+| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, no second job named like the review check, CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18, 35, 36 | Yes |
 | | | actionlint | Real | 21 | Yes |
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
@@ -20,7 +20,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L2 Code | L2 code | inline-disables | Real | 19 | Yes |
 | | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
 | L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34 | Yes |
-| | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real, required once it has been seen to work | 32, 33, 34 | Yes |
+| | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
 | | sabotage | the sabotage suite | Real | itself: a no-op case and an uncovered check both fail it | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
@@ -58,6 +58,7 @@ The ruleset on main requires these checks by name:
 - L9 performance
 - L10 resilience
 - sabotage
+- review record (since 18 December 2026)
 - CodeQL (actions)
 - CodeQL (javascript-typescript)
 

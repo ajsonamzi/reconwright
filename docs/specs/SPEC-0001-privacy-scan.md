@@ -9,7 +9,7 @@ This repository is public and holds synthetic data only. The scan fails the buil
 
 ## What it reads
 
-- Every text file a commit would contain, and every file's path. A name that isn't valid UTF-8 fails the check.
+- Every text file a commit would contain, and every file's path. A name that isn't valid UTF-8 fails the check, and so does a symbolic link.
 - On a pull request, its title and body, and for each commit its message, author and committer, and every file it adds or changes, even if a later commit removes it. Merges keep every commit in the public history. A commit message must be stored as UTF-8, git's default. A value found there has to be taken out of the commit itself.
 
 ## What it flags
@@ -28,7 +28,7 @@ The digits can be unbroken or in any groups, as long as one separator (a space, 
 - up to 20 escapes in a row, whichever character they stand for. The forms are `%20` and `%u00A0` (also escaped again, as `%2520`), `&nbsp;`, `&#160;`, `&#xA0;`, `\xa0`, `\240`, `\u00a0`, `\u{a0}`, `\U000000a0`, and a backslash before a space or punctuation;
 - a byte that isn't valid UTF-8, because older Windows files store a non-breaking space or a long dash that way.
 
-Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator.
+Commit and content hashes are skipped: a hexadecimal word of 32, 40, 64, 96 or 128 characters that contains at least one letter and no separator. An escape in front of the word isn't part of it.
 
 **When in doubt, the scan fails.** About one random number in ten passes the Luhn check, so a harmless number can be flagged. Change the number, or list it if it comes from a permitted source.
 

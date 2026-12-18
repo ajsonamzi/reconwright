@@ -38,14 +38,15 @@ export function recordProblems(reviews, { base, head, files, lines }) {
   // A check that passed against another branch would stay green after a move to main.
   if (base !== "main") return ["the pull request must target main"];
 
-  // Whatever the App said last about this commit counts, however it is titled, so that a newer
-  // bad record is never passed over in favour of an older good one.
+  // Whatever the App said last about this commit counts, however it is titled and even if it has
+  // no text (only comments on lines), so that it is never passed over for an older good record.
   const newest = reviews.findLast(
-    ({ user, commit_id, body }) => user?.login === REVIEWER && commit_id === head && body?.trim(),
+    ({ user, commit_id }) => user?.login === REVIEWER && commit_id === head,
   );
   if (!newest) return [`no review record by ${REVIEWER} for commit ${head.slice(0, 12)}`];
 
-  const { body, state } = newest;
+  const { state } = newest;
+  const body = newest.body ?? "";
   const problems = [];
   if (state !== "COMMENTED") problems.push(`the newest record is ${state}, not a comment`);
   if (!/^Review record\r?\n/.test(body)) problems.push('the first line must be "Review record"');
