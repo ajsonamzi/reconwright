@@ -116,12 +116,12 @@ function* candidates(line) {
       digits += line.slice(from, end).replace(/^0+(?=\d{19})/, ""); // padding, however wide
       if (end - from === 1) singles++;
       // The limit of 40 stops a long row of zeros from taking forever.
-      if (digits.replace(/^0+/, "").length > 19 || digits.length > 40 || singles > 1) break;
-      // Bank files pad fields with zeros, so try the value without each leading zero too.
-      for (let value = digits; value.length >= 12; value = value.slice(1)) {
-        if (value.length <= 19) yield { digits: value, start, end };
-        if (value[0] !== "0") break;
-      }
+      const bare = digits.replace(/^0+/, "");
+      if (bare.length > 19 || digits.length > 40 || singles > 1) break;
+      // Bank files pad fields with zeros, so read the value without them. Only an ID number can
+      // itself start with zeros (born in 2000 to 2009), and it has 13 digits.
+      if (bare.length >= 12) yield { digits: bare, start, end };
+      if (bare.length < 13 && digits.length >= 13) yield { digits: digits.slice(-13), start, end };
       const next = separatorAt(line, end);
       if (next.end === -1 || (joinedBy !== null && next.separator !== joinedBy)) break;
       joinedBy = next.separator;
@@ -163,11 +163,15 @@ export function findPersonalNumbers(text, allowed = new Set()) {
   return text.split("\n").flatMap((raw, i) => {
     const found = new Map();
     for (const line of readings(raw)) {
-      const all = [...candidates(line)];
-      const permitted = all.filter(({ digits }) => allowed.has(digits));
-      for (const { digits, start, end } of all) {
-        const kind = classify(digits);
-        if (!kind || insideHash(line, start, end)) continue;
+      // Only possible numbers are kept, so a long row of zeros can't fill the memory.
+      const possible = [];
+      for (const candidate of candidates(line)) {
+        const kind = classify(candidate.digits);
+        if (kind) possible.push({ ...candidate, kind });
+      }
+      const permitted = possible.filter(({ digits }) => allowed.has(digits));
+      for (const { digits, kind, start, end } of possible) {
+        if (insideHash(line, start, end)) continue;
         if (permitted.some((p) => start < p.end && p.start < end)) continue;
         found.set(digits, { digits, kind, line: i + 1 });
       }

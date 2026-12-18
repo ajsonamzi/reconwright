@@ -169,6 +169,21 @@ test("long rows of escapes or hexadecimal digits are read quickly", () => {
   assert.ok(user + system < 5_000_000, "more than 5 seconds of processor time");
 });
 
+test("a long row of short groups of zeros is read quickly, without filling the memory", () => {
+  const start = process.cpuUsage();
+  kinds("00\\xa0".repeat(60_000));
+  const { user, system } = process.cpuUsage(start);
+  assert.ok(user + system < 5_000_000, "more than 5 seconds of processor time");
+});
+
+test("finds an ID number that starts with zeros, with or without padding", () => {
+  for (const digits of [withCheckDigit("000229500908"), withCheckDigit("050101500908")]) {
+    for (const text of [digits, `000${digits}`, `00 ${digits}`, `000-${digits.slice(0, 6)}-${digits.slice(6)}`]) {
+      assert.ok(findPersonalNumbers(text).some((f) => f.digits === digits), text.replace(digits, "#"));
+    }
+  }
+});
+
 test("columns split by tabs or several spaces aren't joined", () => {
   assert.deepEqual(kinds(VISA.join("\t")), []);
   assert.deepEqual(kinds(VISA.join("  ")), []);
