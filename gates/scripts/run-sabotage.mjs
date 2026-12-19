@@ -9,6 +9,9 @@
 // A case that survives (the check still passes) fails the suite, and so does a real check
 // with no case at all. A check that can't start never counts as caught.
 // Cases run side by side, each in its own folder, and are reported in the order of their numbers.
+//
+//   node gates/scripts/run-sabotage.mjs                 as many at once as the machine can take
+//   node gates/scripts/run-sabotage.mjs --at-once 2     two at once
 import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
@@ -21,8 +24,9 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir, totalmem } from "node:os";
+import { availableParallelism, tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
+import { parseArgs } from "node:util";
 import { repoFiles, withoutGitVariables } from "./lib.mjs";
 import { commandFor, loadChecks, runCheck, toolsDir } from "./registry.mjs";
 
@@ -31,8 +35,13 @@ const checks = loadChecks(root);
 const tools = toolsDir(root);
 const casesDir = join(root, "gates", "sabotage", "cases");
 const files = repoFiles();
-// A standard GitHub runner has four cores and 16 GB. Four at once would fill a smaller PC's memory.
-const SIDE_BY_SIDE = totalmem() > 12 * 2 ** 30 ? 4 : 2;
+
+// Four at once suits a standard GitHub runner, with four cores and 16 GB. A smaller PC runs one at a
+// time, because a gate-tests case starts many Node programs of its own.
+const fits = totalmem() > 12 * 2 ** 30 ? Math.min(4, availableParallelism()) : 1;
+const { values: options } = parseArgs({ options: { "at-once": { type: "string", default: String(fits) } } });
+const atOnce = Number(options["at-once"]);
+if (!Number.isInteger(atOnce) || atOnce < 1) throw new Error("--at-once needs a whole number, 1 or more");
 
 // The copy is checked as files only: no PR text or commit range from the real run.
 const env = withoutGitVariables();
@@ -70,9 +79,19 @@ async function inFreshCopy(work) {
 }
 
 const cleanRuns = new Map();
-/** The check's result on a clean copy. The first case to ask starts it, and the others share it. */
+/**
+ * The check's result on a clean copy. The first case to ask starts it, and the others share it,
+ * a failure included: trying again would hide a check that only passes sometimes.
+ */
 function cleanRun(name, argv) {
-  if (!cleanRuns.has(name)) cleanRuns.set(name, inFreshCopy((run) => run(argv)));
+  if (!cleanRuns.has(name)) {
+    const start = async (run) => {
+      const result = await run(argv);
+      if (result.status !== 0) console.log(`${name} on a clean copy:\n${result.output}`);
+      return result;
+    };
+    cleanRuns.set(name, inFreshCopy(start));
+  }
   return cleanRuns.get(name);
 }
 
@@ -80,8 +99,8 @@ function cleanRun(name, argv) {
 async function tryCase(c, check) {
   const argv = commandFor(c.check, check, tools);
   const clean = await cleanRun(c.check, argv);
-  if (clean.status === -1) return { outcome: "check could not start", log: clean.output };
-  if (clean.status !== 0) return { outcome: "check fails on the clean copy", log: clean.output };
+  if (clean.status === -1) return { outcome: "check could not start" };
+  if (clean.status !== 0) return { outcome: "check fails on the clean copy" };
   return inFreshCopy(async (run) => {
     const applied = await run([process.execPath, join(c.dir, "apply.mjs")]);
     if (applied.status !== 0) return { outcome: "the case's apply.mjs failed", log: applied.output };
@@ -116,7 +135,7 @@ async function worker() {
     console.log(`${outcome === "caught" ? "caught  " : "PROBLEM "} ${c.id} ${c.title} [${c.check}]: ${outcome}`);
   }
 }
-await Promise.all(Array.from({ length: SIDE_BY_SIDE }, worker));
+await Promise.all(Array.from({ length: atOnce }, worker));
 
 // Every real check needs at least one case.
 for (const [name, check] of Object.entries(checks)) {
