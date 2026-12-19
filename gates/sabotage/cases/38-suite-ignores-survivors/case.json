@@ -1,0 +1,6 @@
+{
+  "id": "38",
+  "title": "The sabotage suite counts a surviving case as caught",
+  "check": "gate-tests",
+  "expect": "fails when only a surviving case is wrong"
+}
