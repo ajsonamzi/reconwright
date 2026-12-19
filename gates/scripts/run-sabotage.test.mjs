@@ -2,7 +2,7 @@
 // the cases finish in. Each test builds a small repository and runs the real suite there.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -19,7 +19,7 @@ if (readFileSync("flag.txt", "utf8") === "bad") {
 `;
 
 /** Runs the suite on the given checks and cases. Each case is { id, check, expect, apply }. */
-function suite(checks, cases) {
+function suite(checks, cases, args = ["--at-once", "2"]) {
   const dir = mkdtempSync(join(tmpdir(), "suite-"));
   const env = withoutGitVariables();
   delete env.GITHUB_STEP_SUMMARY;
@@ -37,9 +37,10 @@ function suite(checks, cases) {
       if (apply !== null) write(`${folder}/apply.mjs`, apply);
     }
     execFileSync("git", ["init", "-q"], { cwd: dir, env });
-    const { status, stdout } = spawnSync(process.execPath, [SUITE], { cwd: dir, env, encoding: "utf8" });
-    const report = JSON.parse(readFileSync(join(dir, "reports/sabotage.json"), "utf8"));
-    return { status, stdout, report, outcomes: report.results.map((r) => `${r.id}: ${r.outcome}`) };
+    const { status, stdout, stderr } = spawnSync(process.execPath, [SUITE, ...args], { cwd: dir, env, encoding: "utf8" });
+    const file = join(dir, "reports/sabotage.json");
+    const report = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { results: [] };
+    return { status, stdout, stderr, report, outcomes: report.results.map((r) => `${r.id}: ${r.outcome}`) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -57,7 +58,7 @@ test("fails on every kind of bad case, and still tries the others", () => {
     flag: FLAG,
     absent: { ...FLAG, run: ["no-such-program"] },
     refused: { ...FLAG, run: ["{node}", "\0"] }, // Node throws on this one
-    red: { ...FLAG, run: ["{node}", "-e", "process.exit(1)"] },
+    red: { ...FLAG, run: ["{node}", "-e", "console.log('always red'); process.exit(1)"] },
     empty: { ...FLAG, run: [] },
     uncovered: FLAG,
   };
@@ -72,6 +73,7 @@ test("fails on every kind of bad case, and still tries the others", () => {
     { id: "8", apply: null },
     { id: "9" },
     { id: "10", check: "refused" },
+    { id: "11", check: "red" },
   ]);
   assert.deepEqual(outcomes, [
     "1: SURVIVED",
@@ -82,14 +84,16 @@ test("fails on every kind of bad case, and still tries the others", () => {
     "6: the case could not run",
     "9: caught",
     "10: check could not start",
+    "11: check fails on the clean copy",
   ]);
   assert.deepEqual(report.problems.slice(0, 3), [
     'case 7 names an unknown check "unknown"',
     "case 8 has no apply.mjs",
     'real check "uncovered" has no sabotage case, so it doesn\'t count yet',
   ]);
-  assert.equal(report.problems.length, 10);
-  assert.match(stdout, /1 of 8 cases caught/);
+  assert.equal(report.problems.length, 11);
+  assert.match(stdout, /1 of 9 cases caught/);
+  assert.equal(stdout.split("always red").length, 2, "a failed clean run is shown once");
   assert.equal(status, 1);
 });
 
@@ -97,6 +101,15 @@ test("fails when only a surviving case is wrong", () => {
   const { status, report } = suite({ flag: FLAG }, [{ id: "1" }, { id: "2", apply: "" }]);
   assert.deepEqual(report.problems, ["case 2 (flag): SURVIVED"]);
   assert.equal(status, 1);
+});
+
+test("picks a number of cases at once by itself, and refuses a bad one", () => {
+  assert.equal(suite({ flag: FLAG }, [{ id: "1" }], []).status, 0);
+  for (const bad of ["0", "1.5", "many"]) {
+    const { status, stderr, outcomes } = suite({ flag: FLAG }, [{ id: "1" }], ["--at-once", bad]);
+    assert.match(stderr, /--at-once needs a whole number/);
+    assert.deepEqual([status, outcomes], [1, []]);
+  }
 });
 
 test("runs cases side by side", () => {

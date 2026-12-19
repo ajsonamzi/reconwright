@@ -36,7 +36,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L9 Performance | L9 performance | benchmark throughput floor, fail on a regression over 10% | Stub (Phase 1) | 14 (Phase 1) | No |
 | L10 Resilience | L10 resilience | model faults, resume after a kill, dead-letter list | Stub (Phase 2) | 15 (Phase 2) | No |
 
-The suite runs its cases side by side, four at a time on GitHub, each in its own copy of the repository. It breaks files only. How the em-dash and privacy-scan checks read pull request text and commits is covered by `gates/scripts/check-text.test.mjs`, which gate-tests runs.
+The suite runs its cases side by side, four at a time on GitHub and one at a time on a PC with little memory (`--at-once` changes that), each in its own copy of the repository. It breaks files only. How the em-dash and privacy-scan checks read pull request text and commits is covered by `gates/scripts/check-text.test.mjs`, which gate-tests runs.
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 

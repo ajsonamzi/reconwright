@@ -16,7 +16,7 @@ const EXPECTED = {
   "gates/scripts/check-text.test.mjs": 17,
   "gates/scripts/privacy-rules.test.mjs": 37,
   "gates/scripts/review-rules.test.mjs": 15,
-  "gates/scripts/run-sabotage.test.mjs": 4,
+  "gates/scripts/run-sabotage.test.mjs": 5,
 };
 let failures = 0;
 const problem = (message, where) => {
