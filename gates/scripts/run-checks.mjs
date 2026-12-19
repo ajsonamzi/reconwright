@@ -33,7 +33,7 @@ const results = [];
 for (const name of names) {
   const check = checks[name];
   console.log(`\n== ${check.layer} ${name} (${check.kind})`);
-  const { status, output } = runCheck(commandFor(name, check, toolsDir(root)), root);
+  const { status, output } = await runCheck(commandFor(name, check, toolsDir(root)), root);
   if (status === -1) console.log(`could not start: ${output}`);
   results.push({ name, layer: check.layer, kind: check.kind, passed: status === 0 });
 }

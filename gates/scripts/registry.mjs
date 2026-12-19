@@ -1,5 +1,5 @@
 // Loads gates/checks.json and turns a check into the command that runs it.
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -38,17 +38,24 @@ export const toolsDir = (root) => resolve(process.env.TOOLS_DIR ?? join(root, ".
 
 /**
  * Runs a check in a directory.
- * @returns {{ status: number, output: string }} status is the exit code, or -1 if it couldn't start
+ * @returns {Promise<{ status: number, output: string }>} status is the exit code, or -1 if the
+ *   check couldn't start or was stopped by a signal
  */
 export function runCheck(argv, cwd, { quiet = false, env = process.env } = {}) {
-  const result = spawnSync(argv[0], argv.slice(1), {
-    cwd,
-    encoding: "utf8",
-    stdio: quiet ? "pipe" : "inherit",
-    env,
+  return new Promise((done) => {
+    const stdio = quiet ? ["ignore", "pipe", "pipe"] : "inherit";
+    const couldNotStart = (error) => done({ status: -1, output: error.message });
+    let child;
+    try {
+      child = spawn(argv[0], argv.slice(1), { cwd, stdio, env });
+    } catch (error) {
+      return couldNotStart(error); // Node throws some start errors and sends others as an event
+    }
+    const text = { stdout: "", stderr: "" };
+    for (const name of Object.keys(text)) {
+      child[name]?.setEncoding("utf8").on("data", (part) => (text[name] += part));
+    }
+    child.on("error", couldNotStart);
+    child.on("close", (code) => done({ status: code ?? -1, output: text.stdout + text.stderr }));
   });
-  if (result.error) {
-    return { status: -1, output: String(result.error.message) };
-  }
-  return { status: result.status ?? -1, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }

@@ -19,10 +19,10 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19 | Yes |
 | | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
-| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34 | Yes |
+| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
-| | sabotage | the sabotage suite | Real | itself: a no-op case and an uncovered check both fail it | Yes |
+| | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
 | L6 Supply chain and ownership | L6 supply chain and ownership | ownership | Real | 16a, 16b, 16c | Yes |
@@ -36,7 +36,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L9 Performance | L9 performance | benchmark throughput floor, fail on a regression over 10% | Stub (Phase 1) | 14 (Phase 1) | No |
 | L10 Resilience | L10 resilience | model faults, resume after a kill, dead-letter list | Stub (Phase 2) | 15 (Phase 2) | No |
 
-The suite breaks files only. How the em-dash and privacy-scan checks read pull request text and commits is covered by `gates/scripts/check-text.test.mjs`, which gate-tests runs.
+The suite runs its cases side by side, four at a time on GitHub, each in its own copy of the repository. It breaks files only. How the em-dash and privacy-scan checks read pull request text and commits is covered by `gates/scripts/check-text.test.mjs`, which gate-tests runs.
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 
