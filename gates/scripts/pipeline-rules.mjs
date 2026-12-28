@@ -2,7 +2,11 @@
 // here, so gates/scripts/pipeline-rules.test.mjs can test them directly.
 
 export const OWNER = "@ajsonamzi";
-const OWNED_PATHS = ["/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/"];
+const OWNED_PATHS = [
+  "/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/",
+  // What pnpm installs and from where (SPEC-0004). "/**/" also matches at the top.
+  "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/**/package.json", "/**/.npmrc",
+];
 const STANDARD_RUNNERS = ["ubuntu-24.04", "ubuntu-latest"];
 
 export const isWorkflow = (file) => file.startsWith(".github/workflows/");

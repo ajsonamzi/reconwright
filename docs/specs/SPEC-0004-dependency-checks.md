@@ -9,7 +9,7 @@ A package brings its bugs and its licence with it. [ADR-0003](../adr/ADR-0003-vi
 
 ## What they are for
 
-They catch mistakes and ordinary changes: a package added without a look at its licence, a new vulnerability, a source other than the registry. The rules below are strict, so many disguises fail too, but the checks don't promise to catch someone who sets out to fool them. That is the owner's review: they approve every change to the lockfile, to a `package.json` and to pnpm's settings.
+They catch mistakes and ordinary changes: a package added without a look at its licence, a new vulnerability, a source other than the registry. The rules below are strict, so many disguises fail too, but the checks don't promise to catch someone who sets out to fool them. That is the owner's review: they approve every change to the lockfile, to a `package.json` and to pnpm's settings in this repository. `CODEOWNERS` lists those files, and [SPEC-0003](SPEC-0003-pipeline-policy.md) keeps them there.
 
 ## How it works
 

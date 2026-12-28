@@ -146,13 +146,17 @@ test("lets each required check's name stand once, in its own workflow", () => {
 });
 
 test("wants the owner alone in every line of CODEOWNERS", () => {
-  const good = "# note\n\n/.claude/ @ajsonamzi\n/.github/ @ajsonamzi\n/docs/specs/ @ajsonamzi\n/gates/ @ajsonamzi\n/infra/ @ajsonamzi\n";
+  const owned = [
+    "/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/",
+    "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/**/package.json", "/**/.npmrc",
+  ];
+  const good = `# note\n\n${owned.map((path) => `${path} @ajsonamzi\n`).join("")}`;
   const found = (text) => codeownersProblems(text).map(({ message }) => message).join("\n");
   assert.equal(found(good), "");
   for (const line of ["/gates/", "/gates/ @other", "/gates/ @ajsonamzi @other", "* @other", "gates/ @ajsonamzi", " # x"]) {
     assert.match(found(`${good}${line}\n`), /^CODEOWNERS must give .* to @ajsonamzi alone/);
   }
-  for (const path of ["/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/"]) {
+  for (const path of owned) {
     assert.equal(found(good.replace(`${path} `, `# ${path} `)), `CODEOWNERS must assign ${path} to @ajsonamzi`);
   }
   assert.match(found(good.replace("/gates/", "# x\r/gates/")), /ordinary characters.*\n.*assign \/gates\//);
