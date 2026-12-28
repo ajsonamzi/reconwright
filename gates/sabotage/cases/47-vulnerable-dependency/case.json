@@ -1,0 +1,6 @@
+{
+  "id": "47",
+  "title": "A dependency with known vulnerabilities",
+  "check": "osv-scanner",
+  "expect": "lodash@4.17.15 has a known vulnerability"
+}

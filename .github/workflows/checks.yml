@@ -82,8 +82,6 @@ jobs:
             name: L4 properties
           - layer: L5
             name: L5 AI evals
-          - layer: L6
-            name: L6 supply chain and ownership
           - layer: L7
             name: L7 infrastructure
           - layer: L8
@@ -104,6 +102,25 @@ jobs:
         env:
           LAYER: ${{ matrix.layer }}
         run: node gates/scripts/run-checks.mjs --layer "$LAYER"
+
+  l6-supply-chain:
+    name: L6 supply chain and ownership
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+      - name: Install pinned tools (checksum verified)
+        run: bash gates/tools/install-tools.sh
+      - name: L6 checks (ownership, vulnerabilities, licences)
+        run: node gates/scripts/run-checks.mjs --layer L6
 
   sabotage:
     name: sabotage

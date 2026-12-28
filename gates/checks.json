@@ -68,13 +68,13 @@
     },
     "osv-scanner": {
       "layer": "L6",
-      "kind": "stub",
-      "watch": ["pnpm-lock.yaml"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-dependencies.mjs", "vulnerabilities", "{tools}/osv-scanner"]
     },
     "licence-allowlist": {
       "layer": "L6",
-      "kind": "stub",
-      "watch": ["pnpm-lock.yaml"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-dependencies.mjs", "licences", "{tools}/osv-scanner"]
     },
     "sbom-and-signing": {
       "layer": "L6",
