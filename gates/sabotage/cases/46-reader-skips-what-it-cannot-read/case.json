@@ -1,0 +1,6 @@
+{
+  "id": "46",
+  "title": "The workflow reader skips a line it can't read",
+  "check": "gate-tests",
+  "expect": "refuses everything but plain YAML"
+}

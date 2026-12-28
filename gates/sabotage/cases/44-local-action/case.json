@@ -1,0 +1,6 @@
+{
+  "id": "44",
+  "title": "A step runs a local action, which nothing has checked",
+  "check": "pipeline-policy",
+  "expect": "isn't on the list of actions"
+}

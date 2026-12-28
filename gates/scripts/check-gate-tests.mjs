@@ -14,6 +14,7 @@ const tests = files.filter((file) => file.endsWith(".test.mjs"));
 const EXPECTED = {
   "gates/scripts/check-review-record.test.mjs": 8,
   "gates/scripts/check-text.test.mjs": 17,
+  "gates/scripts/pipeline-rules.test.mjs": 10,
   "gates/scripts/privacy-rules.test.mjs": 37,
   "gates/scripts/review-rules.test.mjs": 15,
   "gates/scripts/run-sabotage.test.mjs": 5,

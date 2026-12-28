@@ -1,0 +1,6 @@
+{
+  "id": "45",
+  "title": "An alias hides the key of an action that isn't pinned",
+  "check": "pipeline-policy",
+  "expect": "this isn't plain YAML"
+}

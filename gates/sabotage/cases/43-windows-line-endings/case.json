@@ -1,0 +1,6 @@
+{
+  "id": "43",
+  "title": "Windows line endings hide a workflow from the rules",
+  "check": "pipeline-policy",
+  "expect": "only ordinary characters"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "39",
+  "title": "The review check's name hides behind a quoted #",
+  "check": "pipeline-policy",
+  "expect": "this isn't plain YAML"
+}

@@ -1,0 +1,6 @@
+{
+  "id": "42",
+  "title": "A forbidden trigger is spelt with an escape",
+  "check": "pipeline-policy",
+  "expect": "only ordinary characters"
+}
