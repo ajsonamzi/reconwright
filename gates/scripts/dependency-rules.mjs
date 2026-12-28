@@ -30,7 +30,9 @@ export function fileProblems(files) {
     if (OTHER_LOCKFILES.includes(name)) {
       return [{ file, message: `the only lockfile is ${LOCKFILE} at the top of the repository` }];
     }
-    if (OTHER_MANIFESTS.includes(name)) return [{ file, message: "write this file as package.json" }];
+    // Windows and macOS open Package.json as package.json, but the checks look for the exact name.
+    const otherCapitals = name === "package.json" && posix.basename(file) !== name;
+    if (OTHER_MANIFESTS.includes(name) || otherCapitals) return [{ file, message: "write this file as package.json" }];
     if (file === WORKSPACE && !hasLockfile) {
       return [{ file, message: `this file can name dependencies, but there is no ${LOCKFILE}` }];
     }

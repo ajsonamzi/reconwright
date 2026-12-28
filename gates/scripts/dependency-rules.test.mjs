@@ -30,8 +30,8 @@ test("allows only the one lockfile and no scanner settings", () => {
 });
 
 test("refuses other files that can name a dependency", () => {
-  const manifests = ["packages/core/package.yaml", "package.json5"];
-  assert.deepEqual(fileProblems(["pnpm-lock.yaml", ...manifests]).map(({ file }) => file), manifests);
+  const manifests = ["packages/core/package.yaml", "package.json5", "Package.json", "packages/core/PACKAGE.JSON"];
+  assert.deepEqual(fileProblems(["pnpm-lock.yaml", "packages/core/package.json", ...manifests]).map(({ file }) => file), manifests);
   assert.deepEqual(messages(fileProblems(["pnpm-workspace.yaml"])), [
     "this file can name dependencies, but there is no pnpm-lock.yaml",
   ]);
