@@ -10,7 +10,7 @@ import {
   fileProblems,
   licenceProblems,
   LOCKFILE,
-  namesDependencies,
+  manifestProblems,
   readLockfile,
   scannedPackages,
   vulnerabilityProblems,
@@ -32,19 +32,21 @@ function stopOn(problems) {
 
 const files = repoFiles();
 const hasLockfile = files.includes(LOCKFILE);
-const unrecorded = files
-  .filter((file) => !hasLockfile && basename(file) === "package.json" && namesDependencies(readFileSync(file, "utf8")))
-  .map((file) => ({ file, message: `this file names a dependency, but there is no ${LOCKFILE}` }));
-stopOn([...fileProblems(files), ...unrecorded]);
+const { packages, folders, problems } = hasLockfile
+  ? readLockfile(readFileSync(LOCKFILE, "utf8"))
+  : { packages: new Set(), folders: new Set(), problems: [] };
+const manifests = files.filter((file) => basename(file) === "package.json");
+stopOn([
+  ...fileProblems(files),
+  ...problems,
+  ...manifests.flatMap((file) => manifestProblems(file, readFileSync(file, "utf8"), folders)),
+]);
 
 if (!hasLockfile) {
   console.log("No lockfile and no dependencies: nothing to check yet.");
   finish(name, 0);
   process.exit();
 }
-
-const { packages, problems } = readLockfile(readFileSync(LOCKFILE, "utf8"));
-stopOn(problems);
 
 const { allowed } = JSON.parse(readFileSync("gates/licences/allowed.json", "utf8"));
 const options = what === "licences" ? [`--licenses=${allowed.join(",")}`] : ["--all-vulns"];

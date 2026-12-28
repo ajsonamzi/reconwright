@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { withoutGitVariables } from "./lib.mjs";
 
 const SCRIPT = fileURLToPath(new URL("check-dependencies.mjs", import.meta.url));
-const LOCKFILE = `lockfileVersion: '9.0'\n\npackages:\n\n  a@1.0.0:\n    resolution: {integrity: sha512-${"A".repeat(86)}==}\n`;
+const LOCKFILE = `lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\npackages:\n\n  a@1.0.0:\n    resolution: {integrity: sha512-${"A".repeat(86)}==}\n`;
 const EMPTY = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n";
 const entry = (more) => ({ package: { name: "a", version: "1.0.0" }, licenses: ["MIT"], ...more });
 
@@ -60,7 +60,7 @@ test("passes when nothing is wrong", () => {
 test("fails before the scan on a file or a package that would get past it", () => {
   for (const what of ["vulnerabilities", "licences"]) {
     fails(what, { files: { "yarn.lock": "" } }, /the only lockfile is/);
-    fails(what, { files: { "package.json": '{ "dependencies": { "a": "1" } }' } }, /package\.json: this file names/);
+    fails(what, { files: { "package.json": '{ "dependencies": { "a": "1" } }' } }, /package\.json: "dependencies" can name a package/);
     fails(what, { files: { "pnpm-lock.yaml": LOCKFILE.replace("sha512", "sha1") } }, /must come from the npm registry/);
   }
 });
