@@ -1,0 +1,6 @@
+{
+  "id": "41",
+  "title": "A job on one line hides its larger runner and its action",
+  "check": "pipeline-policy",
+  "expect": "this isn't plain YAML"
+}

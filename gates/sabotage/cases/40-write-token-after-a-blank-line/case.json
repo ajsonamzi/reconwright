@@ -1,0 +1,6 @@
+{
+  "id": "40",
+  "title": "Every job's default token can write, after a blank line",
+  "check": "pipeline-policy",
+  "expect": "permission \"id-token: write\""
+}

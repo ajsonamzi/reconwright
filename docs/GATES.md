@@ -10,7 +10,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 
 | Layer | Required check | Check | Status | Sabotage cases | Counts? |
 | --- | --- | --- | --- | --- | --- |
-| L0 Pipeline | L0 pipeline | pipeline-policy: actions pinned to full SHAs, no pull_request_target, read-only default token, standard runners only, no second job named like the review check, CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18, 35, 36, 37 | Yes |
+| L0 Pipeline | L0 pipeline | pipeline-policy ([SPEC-0003](specs/SPEC-0003-pipeline-policy.md)): workflows in plain YAML that hold only listed keys, triggers and actions, actions pinned to full SHAs, read-only default token, standard runners only, no second job named like a required check, CODEOWNERS gives the owner alone .claude/, .github/, docs/specs/, gates/ and infra/ | Real | 09, 18, 35 to 37, 39 to 45 | Yes |
 | | | actionlint | Real | 21 | Yes |
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
@@ -19,7 +19,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19 | Yes |
 | | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
-| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38 | Yes |
+| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
 | | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |

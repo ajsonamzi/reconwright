@@ -2,5 +2,5 @@
   "id": "36",
   "title": "Another workflow's job is named like the review check",
   "check": "pipeline-policy",
-  "expect": "may say \"review record\""
+  "expect": "\"review record\" is a required check's name"
 }
