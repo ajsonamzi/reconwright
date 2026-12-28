@@ -7,6 +7,7 @@ import {
   fileProblems,
   licenceProblems,
   manifestProblems,
+  projectProblems,
   readLockfile,
   scannedPackages,
   vulnerabilityProblems,
@@ -63,6 +64,17 @@ test("a package.json outside the lockfile may hold only keys that can't name a p
     assert.deepEqual(keys({ packageManager: bad }), ["packageManager"], bad);
     assert.deepEqual(keys({ packageManager: bad }, "package.json"), ["packageManager"], bad);
   }
+});
+
+test("wants a package.json in the repository for every project", () => {
+  const files = ["package.json", "apps/cli/package.json", "apps/web/README.md"];
+  assert.deepEqual(projectProblems(new Set([".", "apps/cli"]), files), []);
+  const refused = ["../other", "apps/web", "apps/../apps/cli", "./apps/cli", "/apps/cli", "Apps/cli", ".."];
+  assert.deepEqual(
+    messages(projectProblems(new Set([".", ...refused]), files)),
+    refused.map((folder) => `the project ${folder} has no package.json in this repository`),
+  );
+  assert.equal(projectProblems(new Set(["."]), ["apps/cli/package.json"]).length, 1);
 });
 
 const PROJECT = `---
