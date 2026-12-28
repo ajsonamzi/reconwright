@@ -37,7 +37,7 @@ The rules list what a workflow may hold, and everything else fails. The lists ar
 4. **Permissions.** They are set at the top, where they are `{}` or entries that are each `read` or `none`. A job may raise only `security-events` to `write`.
 5. **Runners.** Every `runs-on` is `ubuntu-24.04` or `ubuntu-latest`. Larger runners are billed.
 6. **Check names.** Each required check's name stands once in its own workflow and in no other, also as part of a longer value. A job whose key is such a name must have it as its name too. A test compares the list with [GATES.md](../GATES.md). Comments don't count.
-7. **CODEOWNERS.** Every line is blank, a comment, or a path that starts with `/` and the owner alone. `/.claude/`, `/.github/`, `/docs/specs/`, `/gates/` and `/infra/` each have a line. GitHub uses the last line that matches a file, so one later line could undo an earlier one.
+7. **CODEOWNERS.** Every line is blank, a comment, or a path that starts with `/` and the owner alone. `/.claude/`, `/.github/`, `/docs/specs/`, `/gates/` and `/infra/` each have a line, and so do the files that decide what pnpm installs and from where: `/pnpm-lock.yaml`, `/pnpm-workspace.yaml`, `/**/package.json` and `/**/.npmrc`. GitHub uses the last line that matches a file, so one later line could undo an earlier one.
 
 The check also fails if it finds no workflow.
 

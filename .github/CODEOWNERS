@@ -1,5 +1,5 @@
 # The owner reviews the pipeline, the gates, the review procedure, the specs and decisions, the
-# infrastructure and the ownership files.
+# infrastructure, the ownership files, and what pnpm installs and from where.
 /.claude/ @ajsonamzi
 /.github/ @ajsonamzi
 /docs/specs/ @ajsonamzi
@@ -8,3 +8,7 @@
 /LICENSE @ajsonamzi
 /docs/GATES.md @ajsonamzi
 /docs/adr/ @ajsonamzi
+/pnpm-lock.yaml @ajsonamzi
+/pnpm-workspace.yaml @ajsonamzi
+/**/package.json @ajsonamzi
+/**/.npmrc @ajsonamzi
