@@ -23,7 +23,7 @@ function check(what, { files = { "pnpm-lock.yaml": LOCKFILE }, packages = [entry
     const report = JSON.stringify({ results: [{ packages }] });
     const standIn = `require("fs").writeFileSync(1, ${JSON.stringify(report)}); console.error(process.argv.slice(2).join(" ")); process.exit(${status});`;
     mkdirSync(join(dir, "gates/licences"), { recursive: true });
-    const all = { "scan.js": standIn, "gates/licences/allowed.json": '{ "allowed": ["MIT", "ISC"] }', ...files };
+    const all = { "scan.js": standIn, "package.json": "{}", "gates/licences/allowed.json": '{ "allowed": ["MIT", "ISC"] }', ...files };
     for (const [file, text] of Object.entries(all)) writeFileSync(join(dir, file), text);
     const env = withoutGitVariables();
     delete env.GITHUB_ACTIONS;
@@ -61,6 +61,8 @@ test("fails before the scan on a file or a package that would get past it", () =
   for (const what of ["vulnerabilities", "licences"]) {
     fails(what, { files: { "yarn.lock": "" } }, /the only lockfile is/);
     fails(what, { files: { "package.json": '{ "dependencies": { "a": "1" } }' } }, /package\.json: "dependencies" can name a package/);
+    const outside = LOCKFILE.replace("  .: {}\n", "  .: {}\n\n  ../other: {}\n");
+    fails(what, { files: { "pnpm-lock.yaml": outside } }, /the project \.\.\/other has no package\.json/);
     fails(what, { files: { "pnpm-lock.yaml": LOCKFILE.replace("sha512", "sha1") } }, /must come from the npm registry/);
   }
 });

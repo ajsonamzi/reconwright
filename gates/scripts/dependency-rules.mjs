@@ -191,6 +191,19 @@ export function readLockfile(text) {
 }
 
 /**
+ * Projects without a package.json in this repository, such as a folder outside it: nothing has
+ * looked at what they hold.
+ * @param {Set<string>} folders the projects in the lockfile
+ * @param {string[]} files every path in the repository
+ * @returns {Problem[]}
+ */
+export function projectProblems(folders, files) {
+  return [...folders]
+    .filter((folder) => !files.includes(folder === "." ? "package.json" : `${folder}/package.json`))
+    .map((folder) => ({ file: LOCKFILE, message: `the project ${folder} has no package.json in this repository` }));
+}
+
+/**
  * The packages in osv-scanner's JSON report.
  * @param {any} report
  * @returns {{ id: string, licences: string[], vulnerabilities: string[] }[]}

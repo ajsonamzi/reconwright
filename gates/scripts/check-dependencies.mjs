@@ -11,6 +11,7 @@ import {
   licenceProblems,
   LOCKFILE,
   manifestProblems,
+  projectProblems,
   readLockfile,
   scannedPackages,
   vulnerabilityProblems,
@@ -39,6 +40,7 @@ const manifests = files.filter((file) => basename(file) === "package.json");
 stopOn([
   ...fileProblems(files),
   ...problems,
+  ...projectProblems(folders, files),
   ...manifests.flatMap((file) => manifestProblems(file, readFileSync(file, "utf8"), folders)),
 ]);
 

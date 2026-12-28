@@ -25,7 +25,7 @@ Both checks first read `pnpm-lock.yaml`, which names every package pnpm installs
    - A line stands at most one step deeper than the one before it, and only under a key without a value.
    - A value ends on its own line, because an open quote could swallow the lines after it.
    - pnpm copies a package's deprecation message into the lockfile. One that runs over several lines, or starts with an emoji or other unusual character, fails, although pnpm wrote it. The answer is another version or package, or a change to this rule.
-   - A folder link (`link:`) leads to a project in this workspace.
+   - Every project has its own `package.json` in this repository, so a folder outside it fails. A folder link (`link:`) leads to one of these projects.
    - Every package that `importers` or `snapshots` leads to also stands under `packages`, which is the part osv-scanner reads.
 5. **No settings for the scanner.** An `osv-scanner.toml` can hide a vulnerability or a whole package, so the file may not exist.
 6. **Everything was scanned.** The packages osv-scanner reports must be exactly the ones in the lockfile. If it can't finish, for example because a service is down, the check fails.
