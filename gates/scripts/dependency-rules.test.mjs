@@ -195,7 +195,7 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     // lines that stand deeper than anything above them allows
     ["  default:\n", ""], ["      specifier: 1.0.0", "        specifier: 1.0.0"],
     // values that don't end on their own line
-    ["not used now", '"x'], ["not used now", "'x''"], ["not used now", "{a: ["], ["not used now", '&a "x'], ["not used now", "|-"],
+    ["not used now", '"x'], ["not used now", "'x''"], ["not used now", "{a: ["], ["not used now", '&a "x'], ["not used now", "|-"], ["not used now", "\u{1f6a8} x"],
     ["not used now", "x # y"], ["not used now", "x:"],
     ["not used now", 'x: "y'], ["{node: '>=8'}", "{node: '>=8}"], ["        optional: true", '        optional: "true'],
     ["specifier: 1.0.0", 'specifier: "1.0.0'], ["specifier: workspace:*", "specifier: 'workspace:*"], ["b.c: 2.0.0-rc.1", "b.c: [2"],
@@ -204,7 +204,12 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     ["  a@1.0.0: {}", "  a@file:vendor/a: {}"], ["      a: 1.0.0", "      a: link:../a b"], ["      a: 1.0.0", "      a: file:vendor/a"],
     ["      - supports-color", "      - [x]"], ["    transitivePeerDependencies:", "    resolution:"],
   ];
-  for (const [from, to] of changes) assert.deepEqual(problemsWith(from, to)[0], [0, UNKNOWN], `${from} -> ${to}`);
+  const deprecated =
+    "this check reads a deprecation message only on one line that starts plainly (SPEC-0004); avoid this package if you can";
+  for (const [from, to] of changes) {
+    const reason = from.startsWith("not used") ? deprecated : UNKNOWN;
+    assert.deepEqual(problemsWith(from, to)[0], [0, reason], `${from} -> ${to}`);
+  }
   assert.deepEqual(problemsWith("  apps/cli:\n", "  apps/cli: {}\n")[0], [1, UNKNOWN]);
   for (const text of ["", "\n", "---\n"]) {
     assert.deepEqual(messages(readLockfile(text).problems), ["this isn't a version 9.0 lockfile"]);
