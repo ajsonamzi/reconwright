@@ -37,6 +37,14 @@ test("refuses other files that can name a dependency", () => {
   ]);
 });
 
+test("refuses a file with hooks for pnpm, with or without a lockfile", () => {
+  const hooks = [".pnpmfile.cjs", ".pnpmfile.mjs", "packages/core/.PNPMfile.cjs"];
+  for (const others of [[], ["pnpm-lock.yaml"]]) {
+    assert.deepEqual(fileProblems([...others, ...hooks]).map(({ file }) => file), hooks);
+  }
+  assert.deepEqual(fileProblems(["docs/pnpmfile.md"]), []);
+});
+
 test("a package.json outside the lockfile may hold only keys that can't name a package", () => {
   const plain = { name: "a", version: "1.0.0", private: true, license: "UNLICENSED", type: "module", scripts: { b: "c" } };
   const keys = (more, file = "tools/a/package.json", folders = [".", "tools"]) =>
