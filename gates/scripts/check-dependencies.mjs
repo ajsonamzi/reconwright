@@ -31,15 +31,13 @@ function stopOn(problems) {
 }
 
 const files = repoFiles();
-stopOn(fileProblems(files));
+const hasLockfile = files.includes(LOCKFILE);
+const unrecorded = files
+  .filter((file) => !hasLockfile && basename(file) === "package.json" && namesDependencies(readFileSync(file, "utf8")))
+  .map((file) => ({ file, message: `this file names a dependency, but there is no ${LOCKFILE}` }));
+stopOn([...fileProblems(files), ...unrecorded]);
 
-if (!files.includes(LOCKFILE)) {
-  const manifests = files.filter((file) => basename(file) === "package.json");
-  stopOn(
-    manifests
-      .filter((file) => namesDependencies(readFileSync(file, "utf8")))
-      .map((file) => ({ file, message: `this file names a dependency, but there is no ${LOCKFILE}` })),
-  );
+if (!hasLockfile) {
   console.log("No lockfile and no dependencies: nothing to check yet.");
   finish(name, 0);
   process.exit();
