@@ -37,7 +37,8 @@ python3 -m venv "$tmp/zizmor"
   -r gates/tools/zizmor-requirements.txt
 cp "$tmp/zizmor/bin/zizmor" "$dir/zizmor"
 
-"$dir/actionlint" -version | head -n 1
+# No "| head" here: it can stop reading while a tool still writes, and that would fail this script.
+"$dir/actionlint" -version
 "$dir/gitleaks" version
-"$dir/osv-scanner" --version | head -n 1
+"$dir/osv-scanner" --version
 "$dir/zizmor" --version

@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import { withoutGitVariables } from "./lib.mjs";
 
 const SCRIPT = fileURLToPath(new URL("check-dependencies.mjs", import.meta.url));
-const LOCKFILE = `packages:\n\n  a@1.0.0:\n    resolution: {integrity: sha512-${"A".repeat(86)}==}\n`;
-const EMPTY = "importers:\n\n  .: {}\n";
+const LOCKFILE = `lockfileVersion: '9.0'\n\npackages:\n\n  a@1.0.0:\n    resolution: {integrity: sha512-${"A".repeat(86)}==}\n`;
+const EMPTY = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n";
 const entry = (more) => ({ package: { name: "a", version: "1.0.0" }, licenses: ["MIT"], ...more });
 
 /**

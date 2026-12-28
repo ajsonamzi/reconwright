@@ -15,16 +15,26 @@ import {
 const HASH = `sha512-${"A".repeat(86)}==`;
 const RESOLUTION = `    resolution: {integrity: ${HASH}}`;
 const lockfile = (...lines) => ["lockfileVersion: '9.0'", "", "packages:", "", ...lines, "", "snapshots:", "", "  a@1.0.0: {}", ""].join("\n");
+const UNREADABLE = "a package needs a plain name, an exact version and only the fields pnpm writes";
 const messages = (found) => found.map(({ message }) => message);
 const pkg = (id, more) => ({ id, licences: ["MIT"], vulnerabilities: [], ...more });
 
 test("allows only the one lockfile and no scanner settings", () => {
-  assert.deepEqual(fileProblems(["pnpm-lock.yaml", "package.json", "docs/yarn.md"]), []);
+  assert.deepEqual(fileProblems(["pnpm-lock.yaml", "package.json", "pnpm-workspace.yaml", "docs/yarn.md"]), []);
   const refused = [
     "packages/core/pnpm-lock.yaml", "package-lock.json", "apps/cli/npm-shrinkwrap.json", "yarn.lock", "bun.lock",
-    "bun.lockb", "Yarn.lock", "PNPM-lock.yaml", "osv-scanner.toml", "packages/core/OSV-Scanner.toml",
+    "bun.lockb", "Yarn.lock", "PNPM-lock.yaml", "pnpm-lock.feature-1.yaml", "pnpm-lock.a.b.yaml",
+    "osv-scanner.toml", "packages/core/OSV-Scanner.toml",
   ];
   assert.deepEqual(fileProblems(refused).map(({ file }) => file), refused);
+});
+
+test("refuses other files that can name a dependency", () => {
+  const manifests = ["packages/core/package.yaml", "package.json5"];
+  assert.deepEqual(fileProblems(["pnpm-lock.yaml", ...manifests]).map(({ file }) => file), manifests);
+  assert.deepEqual(messages(fileProblems(["pnpm-workspace.yaml"])), [
+    "this file can name dependencies, but there is no pnpm-lock.yaml",
+  ]);
 });
 
 test("sees a dependency of any kind in a package.json", () => {
@@ -49,7 +59,21 @@ test("reads every package in every document of a lockfile", () => {
     assert.deepEqual(problems, []);
     assert.deepEqual([...packages], ["@pnpm/exe.linux-x64@12.29.0", "a@1.0.0", "b.c@2.0.0-rc.1"]);
   }
-  assert.equal(readLockfile("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n").packages.size, 0);
+  assert.deepEqual(readLockfile("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n"), { packages: new Set(), problems: [] });
+});
+
+test("refuses a top-level line that pnpm doesn't write", () => {
+  const spellings = [
+    "packages: # x", "packages: ", '"packages":', "'packages':", "packages : ", "packages: &a", "packages: {}", "? packages",
+    "# packages:", "...", "time:", "lockfile: {format: v13}", "lockfileVersion: '6.0'", "lockfileVersion: 9.0",
+  ];
+  for (const line of spellings) {
+    const { problems } = readLockfile(`lockfileVersion: '9.0'\n${line}\n  a@file:vendor:\n`);
+    assert.deepEqual(problems.map((p) => p.line), [2], line);
+  }
+  for (const text of ["", "settings:\n"]) {
+    assert.deepEqual(messages(readLockfile(text).problems), ["this isn't a version 9.0 lockfile"]);
+  }
 });
 
 test("refuses a package that doesn't come from the registry", () => {
@@ -66,11 +90,12 @@ test("refuses a package that doesn't come from the registry", () => {
   }
   for (const line of ["    engines: {node: '>=8'}", `    # ${RESOLUTION.trim()}`]) {
     const { problems } = readLockfile(lockfile("  a@1.0.0:", line, "  b@1.0.0:", RESOLUTION));
-    assert.deepEqual(problems.map(({ line }) => line), [5]);
+    assert.equal(problems[0].line, 5);
+    assert.match(problems[0].message, /^a@1\.0\.0 must come/);
   }
 });
 
-test("refuses an entry it can't read", () => {
+test("refuses an entry or a field it can't read", () => {
   const entries = [
     "  a@https://codeload.github.com/a/b/tar.gz/1:", "  a@file:../a:", "  a@^1.0.0:", "  a@1.0.0: {}", '  "a@1.0.0":',
     "  'a@1.0.0:", "  ? a@1.0.0", " a@1.0.0:", "   a@1.0.0:", "\ta@1.0.0:", "  # a@1.0.0:",
@@ -78,7 +103,12 @@ test("refuses an entry it can't read", () => {
   ];
   for (const entry of entries) {
     const { problems } = readLockfile(lockfile(entry, RESOLUTION));
-    assert.deepEqual(messages(problems), ["a package needs a plain name and an exact version"], entry);
+    assert.deepEqual(messages(problems), [UNREADABLE], entry);
+  }
+  const fields = ['    "bundledDependencies":', "    bundleDependencies: true", "     engines: {}", "    enginesX: {}", "    ? os"];
+  for (const field of fields) {
+    const { problems } = readLockfile(lockfile("  a@1.0.0:", RESOLUTION, field, "      - b"));
+    assert.deepEqual(messages(problems), [UNREADABLE], field);
   }
 });
 
