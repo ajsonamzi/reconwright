@@ -1,5 +1,5 @@
 // L0 pipeline policy: every workflow is plain YAML that keeps the rules in pipeline-rules.mjs, and
-// CODEOWNERS gives the owner alone the paths that matter (docs/specs/SPEC-0003-pipeline-policy.md).
+// CODEOWNERS gives the owner every file (docs/specs/SPEC-0003-pipeline-policy.md).
 import { existsSync } from "node:fs";
 import { fail, finish, readText, repoFiles } from "./lib.mjs";
 import { codeownersProblems, isWorkflow, workflowProblems } from "./pipeline-rules.mjs";

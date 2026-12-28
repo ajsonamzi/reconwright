@@ -2,5 +2,5 @@
   "id": "35",
   "title": "A later CODEOWNERS rule removes the owner",
   "check": "pipeline-policy",
-  "expect": "must give /.claude/"
+  "expect": "may hold only"
 }

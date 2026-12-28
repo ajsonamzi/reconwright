@@ -2,11 +2,6 @@
 // here, so gates/scripts/pipeline-rules.test.mjs can test them directly.
 
 export const OWNER = "@ajsonamzi";
-const OWNED_PATHS = [
-  "/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/",
-  // What pnpm installs and from where (SPEC-0004). "/**/" also matches at the top.
-  "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/**/package.json", "/**/.npmrc",
-];
 const STANDARD_RUNNERS = ["ubuntu-24.04", "ubuntu-latest"];
 
 export const isWorkflow = (file) => file.startsWith(".github/workflows/");
@@ -192,28 +187,22 @@ function checkNameProblems(file, entries) {
 }
 
 /**
- * What is wrong with CODEOWNERS. GitHub uses the last line that matches a file, so every line must
- * name the owner alone.
+ * What is wrong with CODEOWNERS. One line gives the owner every file. GitHub uses the last line
+ * that matches a file, so any other line could take some away again.
  * @param {string} text
  * @returns {{ line?: number, message: string }[]}
  */
 export function codeownersProblems(text) {
+  const rule = `* ${OWNER}`;
   const problems = [];
-  const paths = [];
-  text.split("\n").forEach((source, i) => {
-    const [path, owner, ...more] = source.split(" ");
+  const lines = text.split("\n");
+  lines.forEach((source, i) => {
     if (ODD_CHARACTER.test(source)) {
       problems.push({ line: i + 1, message: "only ordinary characters are allowed in CODEOWNERS" });
-    } else if (source === "" || source.startsWith("#")) {
-      return;
-    } else if (!path.startsWith("/") || owner !== OWNER || more.length > 0) {
-      problems.push({ line: i + 1, message: `CODEOWNERS must give ${path} to ${OWNER} alone, as "/path ${OWNER}"` });
-    } else {
-      paths.push(path);
+    } else if (source !== "" && !source.startsWith("#") && source !== rule) {
+      problems.push({ line: i + 1, message: `CODEOWNERS may hold only "${rule}" and comments, not "${source}"` });
     }
   });
-  for (const path of OWNED_PATHS) {
-    if (!paths.includes(path)) problems.push({ message: `CODEOWNERS must assign ${path} to ${OWNER}` });
-  }
+  if (!lines.includes(rule)) problems.push({ message: `CODEOWNERS must have the line "${rule}"` });
   return problems;
 }
