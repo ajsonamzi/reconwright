@@ -121,6 +121,9 @@ function reasonFor(section, source) {
   if (section === "packages:" && source.startsWith("    bundledDependencies:")) {
     return "this package carries others inside it, which nothing checks";
   }
+  if (section === "packages:" && source.startsWith("    deprecated:")) {
+    return "this check reads a deprecation message only on one line that starts plainly (SPEC-0004); avoid this package if you can";
+  }
   return UNKNOWN_LINE;
 }
 
