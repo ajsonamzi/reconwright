@@ -16,13 +16,13 @@ Public isn't open source. Code is open source only when a licence grants others 
 2. No open-source licence anywhere. Every package.json has `"license": "UNLICENSED"` and `"private": true`.
 3. The README ends with the copyright line.
 4. No outside contributions. Pull requests come from the owner or from the project's own GitHub App ([ADR-0008](ADR-0008-separation-of-duties.md)). The only exception is Dependabot's version bumps, and they pass every check like any other change.
-5. Dependencies may use only these licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD and CC0-1.0. Anything else needs the owner's approval first, and copyleft licences (GPL, LGPL, AGPL) are never allowed.
+5. Dependencies may use only these licences: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, CC0-1.0 and BlueOak-1.0.0. Anything else needs the owner's approval first, and copyleft licences (GPL, LGPL, AGPL) are never allowed. [ADR-0009](ADR-0009-two-more-licences.md) added BlueOak-1.0.0 and made one exception.
 6. Nothing from any private project enters this repository. The synthetic domains are customer invoices and insurance premiums.
 
 ## How it is enforced
 
 - **Ownership check (L6):** LICENSE must be byte for byte identical to `gates/ownership/LICENSE.txt`, which sits under CODEOWNERS. It also fails on any package.json that isn't UNLICENSED and private, a README without the copyright line, any other licence file, open-source licence text anywhere, and any funding file or donation link. Sabotage cases 16a, 16b and 16c prove it fails.
-- **Licence allowlist (L6):** fails on any dependency outside the list above ([SPEC-0004](../specs/SPEC-0004-dependency-checks.md)). Sabotage case 17 proves it fails.
+- **Licence allowlist (L6):** fails on any dependency outside the list above ([SPEC-0004](../specs/SPEC-0004-dependency-checks.md)), apart from the exception. Sabotage cases 17 and 50 prove it fails.
 - **CODEOWNERS:** the owner reviews every change.
 
 ## Consequences
