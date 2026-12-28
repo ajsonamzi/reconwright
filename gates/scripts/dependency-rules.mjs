@@ -70,10 +70,11 @@ const lines = (...shapes) => new RegExp(`^(?:${shapes.join("|")})$`);
 const NAME = "(?:@[\\w.~-]+/)?[\\w.~-]+";
 const VERSION = "\\d+\\.\\d+\\.\\d+(?:[-+][\\w.+-]+)?";
 const ID = `(?<id>${NAME}@${VERSION})`;
-// A value that ends on its own line. An open quote or bracket could swallow the lines after it.
+// A value that ends on its own line. An open quote or bracket could swallow the lines after it, and
+// a # can hide the closing bracket.
 const SINGLE = "'(?:[^']|'')*'";
 const DOUBLE = '"(?:[^"\\\\]|\\\\.)*"';
-const FLOW = `[[{](?:[^'"[\\]{}]|${SINGLE}|${DOUBLE})*[\\]}]`;
+const FLOW = `[[{](?:[^'"[\\]{}#]|${SINGLE}|${DOUBLE})*[\\]}]`;
 const PLAIN = "[\\w./^~<=(](?:(?!: | #).)*(?<![ :])";
 const VALUE = `(?:${SINGLE}|${DOUBLE}|${FLOW}|${PLAIN})`;
 const FREE = `(?:- )?(?:(?:${SINGLE}|${PLAIN}):(?: ${VALUE})?|${VALUE})`;
@@ -241,16 +242,20 @@ export function vulnerabilityProblems(scanned) {
 
 /**
  * Packages that name a licence outside the list, or none. In an expression such as "MIT OR X",
- * every licence must be on the list.
+ * every licence must be on the list, or be an exception for that package.
+ * @param {{ id: string, licences: string[] }[]} scanned
+ * @param {{ allowed: string[], exceptions: Record<string, string[]> }} list exceptions by package name
  * @returns {Problem[]}
  */
-export function licenceProblems(scanned, allowed) {
-  const isAllowed = (expression) => {
+export function licenceProblems(scanned, { allowed, exceptions }) {
+  const isAllowed = (id, expression) => {
+    const packageName = id.slice(0, id.lastIndexOf("@"));
+    const forThis = Object.hasOwn(exceptions, packageName) ? exceptions[packageName] : [];
     const names = expression.split(/ AND | OR |[()]/).map((name) => name.trim()).filter(Boolean);
-    return names.length > 0 && names.every((name) => allowed.includes(name));
+    return names.length > 0 && names.every((licence) => allowed.includes(licence) || forThis.includes(licence));
   };
   return scanned
-    .filter(({ licences }) => licences.length === 0 || !licences.every(isAllowed))
+    .filter(({ id, licences }) => licences.length === 0 || !licences.every((licence) => isAllowed(id, licence)))
     .map(({ id, licences }) => ({
       message: `${id} has the licence "${licences.join(", ") || "none"}", which isn't on the approved list`,
     }));
