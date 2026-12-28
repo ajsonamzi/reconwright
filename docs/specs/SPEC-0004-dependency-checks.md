@@ -1,0 +1,45 @@
+# SPEC-0004: the dependency checks
+
+- Status: accepted when the pull request that adds it is approved
+- Checks: `osv-scanner` and `licence-allowlist` (L6), script `gates/scripts/check-dependencies.mjs`, rules `gates/scripts/dependency-rules.mjs`
+
+## Why
+
+A package brings its bugs and its licence with it. [ADR-0003](../adr/ADR-0003-visibility-and-ownership.md) allows seven licences and rules out copyleft. These checks are in place before the first package arrives, so no package gets in unchecked. They cover npm packages, the only kind this project's code will use.
+
+## How it works
+
+Both checks first read `pnpm-lock.yaml`, which names every package pnpm installs, direct or not. Then they run osv-scanner on it, pinned in `gates/tools/install-tools.sh`. It asks two free services from Google that need no key ([FREE-TIER.md](../FREE-TIER.md)): OSV for known vulnerabilities and deps.dev for licences. They receive package names and versions, which this repository publishes anyway.
+
+## Rules for both checks
+
+1. **One lockfile.** `pnpm-lock.yaml` at the top of the repository is the only lockfile. Another one, or one from npm, Yarn or Bun, fails.
+2. **No package without a lockfile.** While there is no lockfile, no `package.json` may name a dependency. With neither, the checks pass and say there is nothing to check.
+3. **Registry packages only.** Every package in the lockfile has an exact version and nothing but a SHA-512 hash as its source. So a package from git, a web address or a folder fails: the services know packages by name and version, and can't say what such a copy holds. A package that carries others inside it (`bundledDependencies`) fails too.
+4. **No settings for the scanner.** An `osv-scanner.toml` can hide a vulnerability or a whole package, so the file may not exist.
+5. **Everything was scanned.** The packages osv-scanner reports must be exactly the ones in the lockfile. If it can't finish, for example because a service is down, the check fails.
+
+## Vulnerabilities
+
+Any known vulnerability in any package fails, whatever its severity and also in a development tool. A new one can fail a pull request that didn't cause it. The answer is to update or remove the package.
+
+## Licences
+
+`gates/licences/allowed.json` holds the list from ADR-0003, and a test compares the two. Every licence a package names must be on it. That includes a choice: `GPL-3.0-or-later OR MIT` fails, although MIT alone would be allowed, because ADR-0003 leaves anything else to the owner. An unknown licence fails.
+
+## Exceptions
+
+There is no way to make one yet. The first exception needs an ADR the owner approves, and a change to these rules.
+
+## What this doesn't prove
+
+- That a package's stated licence is right. deps.dev reads it from the package's own metadata.
+- That a package is safe. Only published vulnerabilities are found.
+- That the lockfile matches every `package.json`. The job that installs packages must use `pnpm install --frozen-lockfile`, which fails if they differ.
+- Which registry pnpm downloads from. That is a pnpm setting, and the owner reviews it.
+
+## How it is tested
+
+- `gates/scripts/dependency-rules.test.mjs` tests each rule on small examples.
+- `gates/scripts/check-dependencies.test.mjs` runs the whole check with a stand-in for osv-scanner, also one that fails.
+- Sabotage cases 17 and 47 to 49 add a GPL package, a vulnerable package, a settings file that hides it, and a package with no lockfile. Cases 17 and 47 ask the real services.
