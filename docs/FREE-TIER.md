@@ -2,7 +2,7 @@
 
 Free tiers change without warning. GitHub Models, GitHub's free inference API, was retired on 30 July 2026, and everything built on it broke. So every fact below was checked against the provider's own documentation, with the URL, the date and the exact wording. Re-check a fact before building anything new on it. If a fact stops holding, the work stops until the owner decides what to do.
 
-All facts checked on **10 December 2026**. Quotes are copied from the pages as they read that day.
+All facts checked on **10 December 2026**, except where a date is given. Quotes are copied from the pages as they read that day.
 
 ## Summary
 
@@ -15,6 +15,7 @@ All facts checked on **10 December 2026**. Quotes are copied from the pages as t
 | 5 | Cloudflare Workers Free: 100,000 requests a day then error 1027; Workers AI free: 10,000 neurons a day with no paid overage; limits give errors, not charges | Holds. "No card needed" isn't stated on these pages: confirm at sign-up (Phase 4) |
 | 6 | The CI eval model's licence is permissive | Holds: Qwen3-1.7B (GGUF) is Apache-2.0; llama.cpp is MIT |
 | 7 | A public repo with no licence keeps all rights with the author; others may only view and fork it on GitHub | Holds |
+| 8 | The dependency checks ask OSV and deps.dev, which are free, need no key and set no limit that matters here | Holds (checked on 28 December 2026) |
 | + | Found while checking: Actions artifact storage on GitHub Free is 500 MB even for public repos | New limit, designed around |
 
 ## 1. GitHub Actions on public repositories
@@ -143,6 +144,24 @@ Source: https://docs.github.com/en/repositories/managing-your-repositorys-settin
 > If you publish your source code in a public repository on GitHub, according to the Terms of Service, other users of GitHub.com have the right to view and fork your repository.
 
 This repository goes one step further with an explicit all-rights-reserved LICENSE ([ADR-0003](adr/ADR-0003-visibility-and-ownership.md)).
+
+## 8. OSV and deps.dev
+
+Checked on 28 December 2026. Both are run by Google. osv-scanner calls them without an account or a key, so there is nothing to bill.
+
+Source: https://google.github.io/osv.dev/api/
+
+> Currently there are no limits on the API.
+
+Source: https://deps.dev/
+
+> We provide a free, structured API
+
+Source: https://docs.deps.dev/faq/
+
+> For Cargo, Maven, npm, NuGet, PyPI and RubyGems, license information is read from the package metadata.
+
+**Consequence:** if either service is down or changes its terms, the dependency checks fail; they never pass without an answer ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)).
 
 ## Found while checking: artifact storage
 
