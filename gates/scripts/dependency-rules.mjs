@@ -9,14 +9,8 @@ const OTHER_LOCKFILES = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock"
 const OTHER_MANIFESTS = ["package.json5", "package.yaml"]; // pnpm reads these too
 const SCANNER_SETTINGS = "osv-scanner.toml";
 const WORKSPACE = "pnpm-workspace.yaml";
-const DEPENDENCY_KEYS = [
-  "dependencies",
-  "devDependencies",
-  "optionalDependencies",
-  "peerDependencies",
-  "bundleDependencies",
-  "bundledDependencies",
-];
+/** The only keys a package.json may have if the lockfile doesn't cover it. None can name a package. */
+const PLAIN_KEYS = ["name", "version", "private", "license", "description", "type", "packageManager", "scripts"];
 
 /**
  * Files that would let a package past the checks.
@@ -43,15 +37,19 @@ export function fileProblems(files) {
 }
 
 /**
- * Whether a package.json names any dependency.
+ * A package.json that could name a package the lockfile doesn't have. pnpm has many keys for
+ * that, engines and devEngines among them, so every key that isn't known to be harmless counts.
+ * @param {string} file
  * @param {string} text
+ * @param {Set<string>} folders the projects in the lockfile
+ * @returns {Problem[]}
  */
-export function namesDependencies(text) {
-  const manifest = JSON.parse(text);
-  return DEPENDENCY_KEYS.some((key) => {
-    const value = manifest[key];
-    return value === true || Object.keys(value ?? {}).length > 0;
-  });
+export function manifestProblems(file, text, folders) {
+  if (folders.has(posix.dirname(file))) return [];
+  const { engines, ...rest } = JSON.parse(text);
+  const keys = Object.keys(rest).filter((key) => !PLAIN_KEYS.includes(key));
+  if (Object.keys(engines ?? {}).some((key) => key !== "node")) keys.push("engines");
+  return keys.map((key) => ({ file, message: `"${key}" can name a package, but ${LOCKFILE} doesn't cover this file` }));
 }
 
 // The only lines a lockfile may hold, by section, as pnpm 12 writes them. A new kind of line
@@ -61,25 +59,32 @@ const lines = (...shapes) => new RegExp(`^(?:${shapes.join("|")})$`);
 const NAME = "(?:@[\\w.~-]+/)?[\\w.~-]+";
 const VERSION = "\\d+\\.\\d+\\.\\d+(?:[-+][\\w.+-]+)?";
 const ID = `(?<id>${NAME}@${VERSION})`;
+// A value that ends on its own line. An open quote or bracket could swallow the lines after it.
+const SINGLE = "'(?:[^']|'')*'";
+const DOUBLE = '"(?:[^"\\\\]|\\\\.)*"';
+const FLOW = `[[{](?:[^'"[\\]{}]|${SINGLE}|${DOUBLE})*[\\]}]`;
+const PLAIN = "[\\w./^~<=(](?:(?!: | #).)*(?<![ :])";
+const VALUE = `(?:${SINGLE}|${DOUBLE}|${FLOW}|${PLAIN})`;
+const FREE = `(?:- )?(?:(?:${SINGLE}|${PLAIN}):(?: ${VALUE})?|${VALUE})`;
 const PEERS = "(?:\\([^\\s']+\\))?"; // the peer packages a copy was resolved with
 const SECTIONS = {
   // These three only record settings. What they lead to stands in the other sections.
-  "settings:": lines(" {2}.+"),
-  "catalogs:": lines(" {2}.+"),
-  "overrides:": lines(" {2}.+"),
+  "settings:": lines(` {2,}${FREE}`),
+  "catalogs:": lines(` {2,}${FREE}`),
+  "overrides:": lines(` {2,}${FREE}`),
   "importers:": lines(
     " {2}(?<project>[\\w./@-]+):(?: \\{\\})?",
     " {4}(?:dependencies|(?:dev|optional|config|packageManager)Dependencies):(?: \\{\\})?",
     ` {6}${quoted(NAME)}:`,
-    " {8}specifier: .+",
+    ` {8}specifier: ${VALUE}`,
     ` {8}version: ${quoted(`(?:${NAME}@)?${VERSION}${PEERS}`)}`,
     " {8}version: link:(?<link>[\\w./@-]+)",
   ),
   "packages:": lines(
     ` {2}${quoted(ID)}:`,
     ` {4}resolution: \\{integrity: sha512-[A-Za-z0-9+/]{86}==\\}`,
-    " {4}(?:cpu|os|libc|engines|hasBin|peerDependencies|peerDependenciesMeta|deprecated):(?: .+)?",
-    " {6}.+",
+    ` {4}(?:cpu|os|libc|engines|hasBin|peerDependencies|peerDependenciesMeta|deprecated):(?: ${VALUE})?`,
+    ` {6,}${FREE}`,
   ),
   "snapshots:": lines(
     ` {2}${quoted(ID + PEERS)}:(?: \\{\\})?`,
@@ -110,27 +115,34 @@ function reasonFor(section, source) {
  * Reads the packages in a pnpm lockfile. A line this doesn't know is a problem, never skipped.
  * pnpm can write two YAML documents in the file, one for itself and one for the project.
  * @param {string} text
- * @returns {{ packages: Set<string>, problems: Problem[] }} packages as name@version
+ * @returns {{ packages: Set<string>, folders: Set<string>, problems: Problem[] }} packages as
+ *   name@version, and the folders of the workspace's projects
  */
 export function readLockfile(text) {
   const problems = [];
   const packages = new Set();
   const copies = []; // the packages under snapshots, which pnpm installs
-  const folders = new Set(); // the workspace's own projects
+  const folders = new Set();
   const links = [];
   const all = text.split(/\r?\n/);
   let section = "---"; // a document opens with START, and then holds sections
   let folder = "";
+  let deepest = 0;
   all.forEach((source, i) => {
     const line = i + 1;
     const problem = (message) => problems.push({ file: LOCKFILE, line, message });
     if (source === "") return;
+    // A line stands at most one step deeper than the one before, and only under a bare key.
+    // Otherwise it could pass for a level it isn't on.
+    const indent = source.search(/\S/);
+    const fits = indent <= deepest;
+    deepest = source.endsWith(":") ? indent + 2 : indent;
     const opens = section === "---" ? source === START : Object.hasOwn(SECTIONS, source);
     if (opens || source === "---") {
       section = source;
       return;
     }
-    const match = ODD_CHARACTER.test(source) ? null : SECTIONS[section]?.exec(source);
+    const match = fits && !ODD_CHARACTER.test(source) ? SECTIONS[section]?.exec(source) : null;
     if (!match) return problem(reasonFor(section, source));
     const { id, project, link } = match.groups ?? {};
     if (project) folders.add((folder = project));
@@ -145,7 +157,7 @@ export function readLockfile(text) {
   for (const { line, id } of copies) if (!packages.has(id)) late(line, `${id} isn't listed under packages`);
   for (const { line, to } of links) if (!folders.has(to)) late(line, `${to} isn't a project of this workspace`);
   if (!all.includes(START)) late(undefined, "this isn't a version 9.0 lockfile");
-  return { packages, problems };
+  return { packages, folders, problems };
 }
 
 /**

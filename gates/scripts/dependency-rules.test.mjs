@@ -6,7 +6,7 @@ import {
   coverageProblems,
   fileProblems,
   licenceProblems,
-  namesDependencies,
+  manifestProblems,
   readLockfile,
   scannedPackages,
   vulnerabilityProblems,
@@ -37,17 +37,16 @@ test("refuses other files that can name a dependency", () => {
   ]);
 });
 
-test("sees a dependency of any kind in a package.json", () => {
-  for (const key of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
-    assert.equal(namesDependencies(JSON.stringify({ [key]: { a: "1.0.0" } })), true, key);
-    assert.equal(namesDependencies(JSON.stringify({ [key]: {} })), false, key);
-  }
-  for (const key of ["bundleDependencies", "bundledDependencies"]) {
-    assert.equal(namesDependencies(JSON.stringify({ [key]: ["a"] })), true, key);
-    assert.equal(namesDependencies(JSON.stringify({ [key]: true })), true, key);
-    assert.equal(namesDependencies(JSON.stringify({ [key]: false })), false, key);
-  }
-  assert.equal(namesDependencies('{ "name": "a" }'), false);
+test("a package.json outside the lockfile may hold only keys that can't name a package", () => {
+  const plain = { name: "a", version: "1.0.0", private: true, license: "UNLICENSED", type: "module", scripts: { b: "c" } };
+  const keys = (more, file = "tools/a/package.json", folders = [".", "tools"]) =>
+    manifestProblems(file, JSON.stringify({ ...plain, ...more }), new Set(folders)).map(({ message }) => message.split(" ")[0]);
+  assert.deepEqual(keys({ engines: { node: ">=26" } }), []);
+  assert.deepEqual(keys({ dependencies: { a: "1" }, devEngines: {}, other: 1 }), ['"dependencies"', '"devEngines"', '"other"']);
+  assert.deepEqual(keys({ engines: { node: ">=26", runtime: { name: "bun" } } }), ['"engines"']);
+  assert.deepEqual(keys({ dependencies: {} }, "package.json", []), ['"dependencies"']);
+  assert.deepEqual(keys({ dependencies: {} }, "package.json"), []);
+  assert.deepEqual(keys({ dependencies: {} }, "tools/a/package.json", ["tools/a"]), []);
 });
 
 const PROJECT = `---
@@ -164,11 +163,20 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     ["  a@1.0.0:\n", " a@1.0.0:\n"], ["  a@1.0.0:\n", "  ? a@1.0.0\n"], ["  a@1.0.0:\n", "  a@1.0.0-rc 1:\n"],
     ["    engines:", '    "bundledDependencies":'], ["    engines:", "    bundleDependencies:"], ["    engines:", "     engines:"],
     ["    engines:", "    # engines:"], ["not used now", "x\r  c@file:vendor:"], ["not used now", "x\u2028y"], ["not used", "x\ty"],
+    // lines that stand deeper than anything above them allows
+    ["  default:\n", ""], ["      specifier: 1.0.0", "        specifier: 1.0.0"],
+    // values that don't end on their own line
+    ["not used now", '"x'], ["not used now", "'x''"], ["not used now", "{a: ["], ["not used now", '&a "x'], ["not used now", "|-"],
+    ["not used now", "x # y"], ["not used now", "x:"],
+    ["not used now", 'x: "y'], ["{node: '>=8'}", "{node: '>=8}"], ["        optional: true", '        optional: "true'],
+    ["specifier: 1.0.0", 'specifier: "1.0.0'], ["specifier: workspace:*", "specifier: 'workspace:*"], ["b.c: 2.0.0-rc.1", "b.c: [2"],
+    ["autoInstallPeers: true", '"autoInstallPeers: true'], ["autoInstallPeers: true", "? autoInstallPeers"],
     // snapshots
     ["  a@1.0.0: {}", "  a@file:vendor/a: {}"], ["      a: 1.0.0", "      a: link:vendor/a"], ["      a: 1.0.0", "      a: file:vendor/a"],
     ["      - supports-color", "      - [x]"], ["    transitivePeerDependencies:", "    resolution:"],
   ];
   for (const [from, to] of changes) assert.deepEqual(problemsWith(from, to)[0], [0, UNKNOWN], `${from} -> ${to}`);
+  assert.deepEqual(problemsWith("  apps/cli:\n", "  apps/cli: {}\n")[0], [1, UNKNOWN]);
   for (const text of ["", "\n", "---\n"]) {
     assert.deepEqual(messages(readLockfile(text).problems), ["this isn't a version 9.0 lockfile"]);
   }
