@@ -26,7 +26,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
 | L6 Supply chain and ownership | L6 supply chain and ownership | ownership | Real | 16a, 16b, 16c | Yes |
-| | | licence-allowlist: every npm package has a licence on the approved list ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)) | Real | 17, 49 | Yes |
+| | | licence-allowlist: every npm package has a licence on the approved list, or its own exception ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)) | Real | 17, 49, 50 | Yes |
 | | | osv-scanner: no npm package has a known vulnerability ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)) | Real | 47, 48 | Yes |
 | | | sbom-and-signing: Syft SBOM, cosign keyless, build attestations | Stub (Phase 3) | Phase 3 | No |
 | | CodeQL (actions), CodeQL (javascript-typescript) | CodeQL, security-extended queries | Real | Phase 1 | No |

@@ -5,7 +5,7 @@
 
 ## Why
 
-A package brings its bugs and its licence with it. [ADR-0003](../adr/ADR-0003-visibility-and-ownership.md) allows seven licences and rules out copyleft. These checks are in place before the first package arrives. They cover npm packages, the only kind this project's code will use.
+A package brings its bugs and its licence with it. [ADR-0003](../adr/ADR-0003-visibility-and-ownership.md) lists the allowed licences and rules out copyleft. These checks are in place before the first package arrives. They cover npm packages, the only kind this project's code will use.
 
 ## What they are for
 
@@ -23,7 +23,7 @@ Both checks first read `pnpm-lock.yaml`, which names every package pnpm installs
 4. **Only known lines.** Every line of the lockfile must have one of the forms listed in `dependency-rules.mjs`, in its own section. They are forms pnpm 12 writes in lockfile version 9.0, but not all of them. Anything else fails, so nothing is skipped because the check couldn't read it. In particular:
    - No section, project or package stands twice in one document.
    - A line stands at most one step deeper than the one before it, and only under a key without a value.
-   - A value ends on its own line, because an open quote could swallow the lines after it.
+   - A value ends on its own line, because an open quote could swallow the lines after it. So could a `#` between brackets, which starts a comment and hides the closing bracket. It is refused there unless it is quoted.
    - pnpm copies a package's deprecation message into the lockfile. One that runs over several lines, or starts with an emoji or other unusual character, fails, although pnpm wrote it. The answer is another version or package, or a change to this rule.
    - Every project has its own `package.json` in this repository, so a folder outside it fails. A folder link (`link:`) leads to one of these projects.
    - Every package that `importers` or `snapshots` leads to also stands under `packages`, which is the part osv-scanner reads.
@@ -36,11 +36,11 @@ Any known vulnerability in any package fails, whatever its severity and also in 
 
 ## Licences
 
-`gates/licences/allowed.json` holds the list from ADR-0003, and a test compares the two. Every licence a package names must be on it. That includes a choice: `GPL-3.0-or-later OR MIT` fails, although MIT alone would be allowed, because ADR-0003 leaves anything else to the owner. An unknown licence fails.
+`gates/licences/allowed.json` holds the list from ADR-0003 and the exceptions, and a test compares them with the decisions. Every licence a package names must be on the list, or be an exception for that package. That includes a choice: `GPL-3.0-or-later OR MIT` fails, although MIT alone would be allowed, because ADR-0003 leaves anything else to the owner. An unknown licence fails.
 
 ## Exceptions
 
-There is no way to make one yet. The first exception needs an ADR the owner approves, and a change to these rules.
+For licences there is one: `caniuse-lite` may have CC-BY-4.0 ([ADR-0009](../adr/ADR-0009-two-more-licences.md)). It holds for that package name only, in any version. Another one needs an ADR the owner approves. For vulnerabilities there is no way to make one yet.
 
 ## What this doesn't prove
 
@@ -57,4 +57,4 @@ There is no way to make one yet. The first exception needs an ADR the owner appr
 
 - `gates/scripts/dependency-rules.test.mjs` tests each rule on small examples.
 - `gates/scripts/check-dependencies.test.mjs` runs the whole check with a stand-in for osv-scanner, also one that fails.
-- Sabotage cases 17 and 47 to 49 add a GPL package, a vulnerable package, a settings file that hides it, and a package with no lockfile. Cases 17 and 47 ask the real services.
+- Sabotage cases 17 and 47 to 50 add a GPL package, a vulnerable package, a settings file that hides it, a package with no lockfile, and a package that has the licence of an exception made for another. Cases 17, 47 and 50 ask the real services.

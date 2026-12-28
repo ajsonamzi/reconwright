@@ -23,7 +23,7 @@ function check(what, { files = { "pnpm-lock.yaml": LOCKFILE }, packages = [entry
     const report = JSON.stringify({ results: [{ packages }] });
     const standIn = `require("fs").writeFileSync(1, ${JSON.stringify(report)}); console.error(process.argv.slice(2).join(" ")); process.exit(${status});`;
     mkdirSync(join(dir, "gates/licences"), { recursive: true });
-    const all = { "scan.js": standIn, "package.json": "{}", "gates/licences/allowed.json": '{ "allowed": ["MIT", "ISC"] }', ...files };
+    const all = { "scan.js": standIn, "package.json": "{}", "gates/licences/allowed.json": '{ "allowed": ["MIT", "ISC"], "exceptions": { "a": ["X-1"] } }', ...files };
     for (const [file, text] of Object.entries(all)) writeFileSync(join(dir, file), text);
     const env = withoutGitVariables();
     delete env.GITHUB_ACTIONS;
@@ -70,7 +70,8 @@ test("fails before the scan on a file or a package that would get past it", () =
 test("fails when osv-scanner doesn't finish", () => {
   for (const what of ["vulnerabilities", "licences"]) {
     const output = fails(what, { status: 127 }, /osv-scanner didn't finish \(exit code 127\)/);
-    assert.match(output, /source --lockfile pnpm-lock\.yaml --all-packages --format json/);
+    const option = what === "licences" ? "--licenses=MIT,ISC" : "--all-vulns";
+    assert.ok(output.includes(`source --lockfile pnpm-lock.yaml --all-packages --format json ${option}\n`), output);
     fails(what, { status: 128 }, /didn't finish \(exit code 128\)/);
     fails(what, { scanner: "./no-such-scanner" }, /didn't finish \(exit code null\)/);
   }
@@ -87,5 +88,6 @@ test("each check reports its own findings", () => {
   const copyleft = { packages: [entry({ licenses: ["GPL-3.0-only"] })] };
   fails("licences", copyleft, /GPL-3\.0-only/);
   passes("vulnerabilities", copyleft);
+  passes("licences", { packages: [entry({ licenses: ["X-1"] })], status: 1 });
   fails("vulnerabilities", { status: 1 }, /found something that this check couldn't read/);
 });

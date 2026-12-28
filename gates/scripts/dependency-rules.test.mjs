@@ -144,7 +144,7 @@ packages:
 
   a@1.0.0:
 ${RESOLUTION}
-    engines: {node: '>=8'}
+    engines: {node: '>=8', other: '# 1'}
     deprecated: not used now
     peerDependenciesMeta:
       '@x/y':
@@ -209,7 +209,8 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     // values that don't end on their own line
     ["not used now", '"x'], ["not used now", "'x''"], ["not used now", "{a: ["], ["not used now", '&a "x'], ["not used now", "|-"], ["not used now", "\u{1f6a8} x"],
     ["not used now", "x # y"], ["not used now", "x:"],
-    ["not used now", 'x: "y'], ["{node: '>=8'}", "{node: '>=8}"], ["        optional: true", '        optional: "true'],
+    ["{node: '>=8', other: '# 1'}", "{node: '>=8', # }"], ["{node: '>=8', other: '# 1'}", "{node: 8 # }"], ["not used now", "[a, # ]"],
+    ["not used now", 'x: "y'], ["{node: '>=8', other: '# 1'}", "{node: '>=8}"], ["        optional: true", '        optional: "true'],
     ["specifier: 1.0.0", 'specifier: "1.0.0'], ["specifier: workspace:*", "specifier: 'workspace:*"], ["b.c: 2.0.0-rc.1", "b.c: [2"],
     ["autoInstallPeers: true", '"autoInstallPeers: true'], ["autoInstallPeers: true", "? autoInstallPeers"],
     // snapshots
@@ -311,7 +312,7 @@ test("reports every vulnerability", () => {
 
 test("allows a package only if every licence it names is on the list", () => {
   const allowed = ["MIT", "Apache-2.0"];
-  const problems = (licences) => licenceProblems([pkg("a@1.0.0", { licences })], allowed);
+  const problems = (licences) => licenceProblems([pkg("a@1.0.0", { licences })], { allowed, exceptions: {} });
   for (const good of [["MIT"], ["MIT", "Apache-2.0"], ["MIT OR Apache-2.0"], ["(MIT AND Apache-2.0) OR MIT"]]) {
     assert.deepEqual(problems(good), [], good.join());
   }
@@ -322,9 +323,22 @@ test("allows a package only if every licence it names is on the list", () => {
   for (const bad of refused) assert.equal(problems(bad).length, 1, bad.join());
 });
 
-test("the approved list is the one in ADR-0003", () => {
-  const { allowed } = JSON.parse(readFileSync("gates/licences/allowed.json", "utf8"));
+test("an exception holds for its own package only", () => {
+  const list = { allowed: ["MIT"], exceptions: { a: ["X-1"], "@s/b": ["Y-1"] } };
+  const problems = (id, ...licences) => licenceProblems([pkg(id, { licences })], list).length;
+  for (const id of ["a@1.0.0", "a@2.0.0-rc.1"]) assert.equal(problems(id, "X-1"), 0, id);
+  assert.equal(problems("@s/b@1.0.0", "MIT AND Y-1"), 0);
+  assert.equal(problems("a@1.0.0", "X-1", "MIT"), 0);
+  for (const id of ["b@1.0.0", "@s/a@1.0.0", "a-b@1.0.0", "A@1.0.0", "constructor@1.0.0"]) assert.equal(problems(id, "X-1"), 1, id);
+  for (const licence of ["Y-1", "X-1 OR GPL-3.0-only", "X-10"]) assert.equal(problems("a@1.0.0", licence), 1, licence);
+});
+
+test("the approved list and the exceptions are the ones in ADR-0003 and ADR-0009", () => {
+  const { allowed, exceptions } = JSON.parse(readFileSync("gates/licences/allowed.json", "utf8"));
   const adr = readFileSync("docs/adr/ADR-0003-visibility-and-ownership.md", "utf8");
   const [, list] = /^5\. Dependencies may use only these licences: (.+?)\. /m.exec(adr);
   assert.deepEqual(allowed, list.split(/, | and /));
+  const second = readFileSync("docs/adr/ADR-0009-two-more-licences.md", "utf8");
+  const decided = [...second.matchAll(/^\d+\. The package `(.+?)` may have the licence (.+?)\. /gm)];
+  assert.deepEqual(exceptions, Object.fromEntries(decided.map(([, name, licence]) => [name, [licence]])));
 });

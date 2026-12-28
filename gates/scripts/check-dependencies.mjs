@@ -50,8 +50,8 @@ if (!hasLockfile) {
   process.exit();
 }
 
-const { allowed } = JSON.parse(readFileSync("gates/licences/allowed.json", "utf8"));
-const options = what === "licences" ? [`--licenses=${allowed.join(",")}`] : ["--all-vulns"];
+const list = JSON.parse(readFileSync("gates/licences/allowed.json", "utf8"));
+const options = what === "licences" ? [`--licenses=${list.allowed.join(",")}`] : ["--all-vulns"];
 const args = ["scan", "source", "--lockfile", LOCKFILE, "--all-packages", "--format", "json", ...options];
 const run = spawnSync(scanner, args, { encoding: "utf8", maxBuffer: 2 ** 30 });
 
@@ -64,7 +64,7 @@ if (!finished) {
 }
 
 const scanned = run.status === 128 ? [] : scannedPackages(JSON.parse(run.stdout));
-const found = what === "licences" ? licenceProblems(scanned, allowed) : vulnerabilityProblems(scanned);
+const found = what === "licences" ? licenceProblems(scanned, list) : vulnerabilityProblems(scanned);
 if (what === "vulnerabilities" && run.status === 1 && found.length === 0) {
   found.push({ message: "osv-scanner found something that this check couldn't read" });
 }

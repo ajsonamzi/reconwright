@@ -1,0 +1,6 @@
+{
+  "id": "50",
+  "title": "A licence that is allowed for another package only",
+  "check": "licence-allowlist",
+  "expect": "caniuse-db@1.0.30001835 has the licence \"CC-BY-4.0\""
+}
