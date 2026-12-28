@@ -14,8 +14,8 @@ import {
 
 const HASH = `sha512-${"A".repeat(86)}==`;
 const RESOLUTION = `    resolution: {integrity: ${HASH}}`;
-const lockfile = (...lines) => ["lockfileVersion: '9.0'", "", "packages:", "", ...lines, "", "snapshots:", "", "  a@1.0.0: {}", ""].join("\n");
-const UNREADABLE = "a package needs a plain name, an exact version and only the fields pnpm writes";
+const lockfile = (...lines) => ["lockfileVersion: '9.0'", "", "packages:", "", ...lines, ""].join("\n");
+const UNKNOWN = "this check doesn't know this line, so nothing has checked what it does";
 const messages = (found) => found.map(({ message }) => message);
 const pkg = (id, more) => ({ id, licences: ["MIT"], vulnerabilities: [], ...more });
 
@@ -50,28 +50,126 @@ test("sees a dependency of any kind in a package.json", () => {
   assert.equal(namesDependencies('{ "name": "a" }'), false);
 });
 
+const PROJECT = `---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.29.0
+        version: 12.29.0
+
+packages:
+
+  '@pnpm/exe.linux-x64@12.29.0':
+${RESOLUTION}
+    cpu: [x64]
+
+snapshots:
+
+  '@pnpm/exe.linux-x64@12.29.0':
+    optional: true
+
+---
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+
+catalogs:
+  default:
+    a:
+      specifier: 1.0.0
+
+overrides:
+  b.c: 2.0.0-rc.1
+
+importers:
+
+  .: {}
+
+  apps/cli:
+    dependencies:
+      '@r/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      alias:
+        specifier: npm:a@1.0.0
+        version: a@1.0.0
+    devDependencies:
+      b.c:
+        specifier: 'catalog:'
+        version: 2.0.0-rc.1(a@1.0.0)(@pnpm/exe.linux-x64@12.29.0)
+
+  packages/core: {}
+
+packages:
+
+  a@1.0.0:
+${RESOLUTION}
+    engines: {node: '>=8'}
+    deprecated: not used now
+    peerDependenciesMeta:
+      '@x/y':
+        optional: true
+
+  b.c@2.0.0-rc.1:
+${RESOLUTION}
+
+snapshots:
+
+  a@1.0.0: {}
+
+  'b.c@2.0.0-rc.1(a@1.0.0)':
+    dependencies:
+      '@pnpm/exe.linux-x64': 12.29.0
+      a: 1.0.0
+    transitivePeerDependencies:
+      - supports-color
+`;
+/** The lines of PROJECT where a problem is found once `from` (its last use) is replaced by `to`. */
+const problemsWith = (from, to) => {
+  const at = PROJECT.lastIndexOf(from);
+  assert.notEqual(at, -1, from);
+  const line = PROJECT.slice(0, at).split("\n").length;
+  const { problems } = readLockfile(PROJECT.slice(0, at) + to + PROJECT.slice(at + from.length));
+  return problems.map((p) => [p.line - line, p.message]);
+};
+
 test("reads every package in every document of a lockfile", () => {
-  const first = lockfile("  '@pnpm/exe.linux-x64@12.29.0':", RESOLUTION, "    cpu: [x64]");
-  const second = lockfile("  a@1.0.0:", RESOLUTION, "    engines: {node: '>=8'}", "", "  b.c@2.0.0-rc.1:", RESOLUTION);
-  const both = `---\n${first}---\n${second}`;
-  for (const text of [both, both.replaceAll("\n", "\r\n")]) {
+  for (const text of [PROJECT, PROJECT.replaceAll("\n", "\r\n")]) {
     const { packages, problems } = readLockfile(text);
     assert.deepEqual(problems, []);
     assert.deepEqual([...packages], ["@pnpm/exe.linux-x64@12.29.0", "a@1.0.0", "b.c@2.0.0-rc.1"]);
   }
-  assert.deepEqual(readLockfile("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n"), { packages: new Set(), problems: [] });
+  assert.equal(readLockfile("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n").packages.size, 0);
 });
 
-test("refuses a top-level line that pnpm doesn't write", () => {
-  const spellings = [
-    "packages: # x", "packages: ", '"packages":', "'packages':", "packages : ", "packages: &a", "packages: {}", "? packages",
-    "# packages:", "...", "time:", "lockfile: {format: v13}", "lockfileVersion: '6.0'", "lockfileVersion: 9.0",
+test("refuses a line it doesn't know, wherever it stands", () => {
+  const changes = [
+    // the top level
+    ["packages:\n", "packages: # x\n"], ["packages:\n", "packages: \n"], ["packages:\n", '"packages":\n'],
+    ["packages:\n", "packages: &a\n"], ["packages:\n", "patchedDependencies:\n"], ["packages:\n", " packages:\n"],
+    ["lockfileVersion: '9.0'", "lockfileVersion: '6.0'"], ["lockfileVersion: '9.0'", " lockfileVersion: '9.0'"],
+    // importers
+    ["version: a@1.0.0", "version: file:vendor/a"], ["version: a@1.0.0", "version: https://example.com/a.tgz"],
+    ["version: a@1.0.0", "version: a@1.0.0/../b"], ["      a: 1.0.0", "      a: 1.0.0 b"],
+    ["version: a@1.0.0", 'version: "l\\x69nk:../../vendor"'], ["        version: a", "         version: a"],
+    ["    devDependencies:", "    otherDependencies:"], ["  packages/core: {}", "  packages/core: {a: b}"],
+    // packages
+    ["  a@1.0.0:\n", "  a@^1.0.0:\n"], ["  a@1.0.0:\n", "  a@file:vendor:\n"], ["  a@1.0.0:\n", "  'a@1.0.0:\n"],
+    ["  a@1.0.0:\n", " a@1.0.0:\n"], ["  a@1.0.0:\n", "  ? a@1.0.0\n"], ["  a@1.0.0:\n", "  a@1.0.0-rc 1:\n"],
+    ["    engines:", '    "bundledDependencies":'], ["    engines:", "    bundleDependencies:"], ["    engines:", "     engines:"],
+    ["    engines:", "    # engines:"], ["not used now", "x\r  c@file:vendor:"], ["not used now", "x\u2028y"], ["not used", "x\ty"],
+    // snapshots
+    ["  a@1.0.0: {}", "  a@file:vendor/a: {}"], ["      a: 1.0.0", "      a: link:vendor/a"], ["      a: 1.0.0", "      a: file:vendor/a"],
+    ["      - supports-color", "      - [x]"], ["    transitivePeerDependencies:", "    resolution:"],
   ];
-  for (const line of spellings) {
-    const { problems } = readLockfile(`lockfileVersion: '9.0'\n${line}\n  a@file:vendor:\n`);
-    assert.deepEqual(problems.map((p) => p.line), [2], line);
-  }
-  for (const text of ["", "settings:\n"]) {
+  for (const [from, to] of changes) assert.deepEqual(problemsWith(from, to)[0], [0, UNKNOWN], `${from} -> ${to}`);
+  for (const text of ["", "\n", "---\n"]) {
     assert.deepEqual(messages(readLockfile(text).problems), ["this isn't a version 9.0 lockfile"]);
   }
 });
@@ -84,37 +182,24 @@ test("refuses a package that doesn't come from the registry", () => {
     "{integrity: sha512-AAAA==}", "{}",
   ];
   for (const source of sources) {
-    const { packages, problems } = readLockfile(lockfile("  a@1.0.0:", `    resolution: ${source}`));
-    assert.match(messages(problems).join(), /^a@1\.0\.0 must come from the npm registry/, source);
-    assert.equal(packages.size, 0);
+    const { problems } = readLockfile(lockfile("  a@1.0.0:", `    resolution: ${source}`));
+    assert.match(messages(problems).join(), /^a package must come from the npm registry[^,]*, [^,]*$/, source);
   }
-  for (const line of ["    engines: {node: '>=8'}", `    # ${RESOLUTION.trim()}`]) {
-    const { problems } = readLockfile(lockfile("  a@1.0.0:", line, "  b@1.0.0:", RESOLUTION));
-    assert.equal(problems[0].line, 5);
-    assert.match(problems[0].message, /^a@1\.0\.0 must come/);
-  }
+  assert.deepEqual(messages(readLockfile(lockfile("  a@1.0.0:", "    cpu: [x64]")).problems), ["a@1.0.0 has no source"]);
+  assert.deepEqual(messages(readLockfile(lockfile("  a@1.0.0:").trimEnd()).problems), ["a@1.0.0 has no source"]);
 });
 
-test("refuses an entry or a field it can't read", () => {
-  const entries = [
-    "  a@https://codeload.github.com/a/b/tar.gz/1:", "  a@file:../a:", "  a@^1.0.0:", "  a@1.0.0: {}", '  "a@1.0.0":',
-    "  'a@1.0.0:", "  ? a@1.0.0", " a@1.0.0:", "   a@1.0.0:", "\ta@1.0.0:", "  # a@1.0.0:",
-    "  a@1.0.0-rc 1:",
-  ];
-  for (const entry of entries) {
-    const { problems } = readLockfile(lockfile(entry, RESOLUTION));
-    assert.deepEqual(messages(problems), [UNREADABLE], entry);
-  }
-  const fields = ['    "bundledDependencies":', "    bundleDependencies: true", "     engines: {}", "    enginesX: {}", "    ? os"];
-  for (const field of fields) {
-    const { problems } = readLockfile(lockfile("  a@1.0.0:", RESOLUTION, field, "      - b"));
-    assert.deepEqual(messages(problems), [UNREADABLE], field);
-  }
+test("refuses a package that only snapshots names, and a link to anything but a project", () => {
+  assert.deepEqual(problemsWith("  a@1.0.0: {}", "  c@1.0.0: {}"), [[0, "c@1.0.0 isn't listed under packages"]]);
+  const outside = (path) => [[0, `${path} isn't a project of this workspace`]];
+  assert.deepEqual(problemsWith("link:../../packages/core", "link:vendor/b"), outside("apps/cli/vendor/b"));
+  assert.deepEqual(problemsWith("link:../../packages/core", "link:../../../b"), outside("../b"));
+  assert.deepEqual(problemsWith("link:../../packages/core", "link:../.."), []);
 });
 
 test("refuses a package that carries others inside it", () => {
   const { problems } = readLockfile(lockfile("  a@1.0.0:", RESOLUTION, "    bundledDependencies:", "      - b"));
-  assert.match(messages(problems).join(), /^this package carries others inside it/);
+  assert.deepEqual(messages(problems), ["this package carries others inside it, which nothing checks"]);
   assert.equal(problems[0].line, 7);
 });
 

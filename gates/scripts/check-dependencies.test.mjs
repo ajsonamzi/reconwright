@@ -50,6 +50,8 @@ const fails = (what, setup, reason) => {
 test("passes when nothing is wrong", () => {
   for (const what of ["vulnerabilities", "licences"]) {
     assert.match(passes(what), /1 packages checked/);
+    const files = { "pnpm-lock.yaml": LOCKFILE, "package.json": '{ "dependencies": { "a": "1.0.0" } }' };
+    assert.match(passes(what, { files }), /1 packages checked/);
     assert.match(passes(what, { files: {} }), /nothing to check yet/);
     assert.match(passes(what, { files: { "pnpm-lock.yaml": EMPTY }, packages: [], status: 128 }), /0 packages checked/);
   }
