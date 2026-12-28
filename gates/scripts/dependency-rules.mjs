@@ -7,9 +7,10 @@ import { posix } from "node:path";
 export const LOCKFILE = "pnpm-lock.yaml";
 const OTHER_LOCKFILES = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "bun.lock", "bun.lockb"];
 const OTHER_MANIFESTS = ["package.json5", "package.yaml"]; // pnpm reads these too
-const HOOKS = ".pnpmfile."; // .pnpmfile.cjs or .pnpmfile.mjs
 const SCANNER_SETTINGS = "osv-scanner.toml";
 const WORKSPACE = "pnpm-workspace.yaml";
+/** Names that pnpm reads or may come to read. Only LOCKFILE and WORKSPACE are in use, at the top. */
+const PNPM_FILE = /^(?:pnpm-|\.pnpm|\.npmrc$)/;
 /** The only keys a package.json may have if the lockfile doesn't cover it. */
 const PLAIN_KEYS = ["name", "version", "private", "license", "description", "type", "packageManager", "scripts"];
 const PNPM = /^pnpm@\d+\.\d+\.\d+(\+sha512\.[0-9a-f]{128})?$/;
@@ -26,16 +27,16 @@ export function fileProblems(files) {
     if (name === SCANNER_SETTINGS) {
       return [{ file, message: `${SCANNER_SETTINGS} can hide packages from the scan, so it may not exist` }];
     }
-    // pnpm can also keep a lockfile for each branch, such as pnpm-lock.main.yaml.
-    if (OTHER_LOCKFILES.includes(name) || (name.startsWith("pnpm-lock.") && file !== LOCKFILE)) {
+    if (OTHER_LOCKFILES.includes(name)) {
       return [{ file, message: `the only lockfile is ${LOCKFILE} at the top of the repository` }];
     }
     if (OTHER_MANIFESTS.includes(name)) return [{ file, message: "write this file as package.json" }];
-    if (name.startsWith(HOOKS)) {
-      return [{ file, message: "pnpm runs this file, which can add any package, so it may not exist" }];
-    }
-    if (name === WORKSPACE && !hasLockfile) {
+    if (file === WORKSPACE && !hasLockfile) {
       return [{ file, message: `this file can name dependencies, but there is no ${LOCKFILE}` }];
+    }
+    // Anywhere else a file for pnpm can start a workspace of its own, run code or change the registry.
+    if (PNPM_FILE.test(name) && file !== LOCKFILE && file !== WORKSPACE) {
+      return [{ file, message: `the only files for pnpm are ${LOCKFILE} and ${WORKSPACE}, at the top of the repository` }];
     }
     return [];
   });

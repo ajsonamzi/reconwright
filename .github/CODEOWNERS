@@ -1,14 +1,2 @@
-# The owner reviews the pipeline, the gates, the review procedure, the specs and decisions, the
-# infrastructure, the ownership files, and what pnpm installs and from where.
-/.claude/ @ajsonamzi
-/.github/ @ajsonamzi
-/docs/specs/ @ajsonamzi
-/gates/ @ajsonamzi
-/infra/ @ajsonamzi
-/LICENSE @ajsonamzi
-/docs/GATES.md @ajsonamzi
-/docs/adr/ @ajsonamzi
-/pnpm-lock.yaml @ajsonamzi
-/pnpm-workspace.yaml @ajsonamzi
-/**/package.json @ajsonamzi
-/**/.npmrc @ajsonamzi
+# The owner reviews every change. One line covers every file, so none can be left off a list.
+* @ajsonamzi

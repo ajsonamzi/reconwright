@@ -9,7 +9,7 @@ A package brings its bugs and its licence with it. [ADR-0003](../adr/ADR-0003-vi
 
 ## What they are for
 
-They catch mistakes and ordinary changes: a package added without a look at its licence, a new vulnerability, a source other than the registry. The rules below are strict, so many disguises fail too, but the checks don't promise to catch someone who sets out to fool them. That is the owner's review: they approve every change to the lockfile, to a `package.json` and to pnpm's settings in this repository. `CODEOWNERS` lists those files, and [SPEC-0003](SPEC-0003-pipeline-policy.md) keeps them there.
+They catch mistakes and ordinary changes: a package added without a look at its licence, a new vulnerability, a source other than the registry. The rules below are strict, so many disguises fail too, but the checks don't promise to catch someone who sets out to fool them. That is the owner's review: they approve every change to the lockfile, to a `package.json` and to pnpm's settings in this repository. `CODEOWNERS` gives the owner every file, and [SPEC-0003](SPEC-0003-pipeline-policy.md) keeps it that way.
 
 ## How it works
 
@@ -17,8 +17,8 @@ Both checks first read `pnpm-lock.yaml`, which names every package pnpm installs
 
 ## Rules for both checks
 
-1. **One lockfile.** `pnpm-lock.yaml` at the top of the repository is the only lockfile. Another one fails, whether from pnpm (which can keep one for each branch), npm, Yarn or Bun.
-2. **No package without a lockfile.** A `package.json` whose folder isn't a project in the lockfile may hold only keys that can't name a package. pnpm has many that can, `devEngines` among them, so the rules list the harmless ones. `packageManager` must be pnpm with an exact version. While there is no lockfile, this holds for every `package.json`, and `pnpm-workspace.yaml` may not exist. pnpm also reads `package.json5` and `package.yaml`; those always fail. So does a `.pnpmfile.cjs` or `.pnpmfile.mjs`, because pnpm runs it and it can add any package. With no lockfile and nothing that breaks this rule, the checks pass and say there is nothing to check.
+1. **Files for pnpm only where listed.** `pnpm-lock.yaml` and `pnpm-workspace.yaml` may stand at the top of the repository. Any other file whose name starts with `pnpm-` or `.pnpm` fails, and so does any `.npmrc`. Such a file could start a workspace of its own in a subfolder, run code that adds packages, or change the registry. A lockfile from npm, Yarn or Bun fails too.
+2. **No package without a lockfile.** A `package.json` whose folder isn't a project in the lockfile may hold only keys that can't name a package. pnpm has many that can, `devEngines` among them, so the rules list the harmless ones. `packageManager` must be pnpm with an exact version. While there is no lockfile, this holds for every `package.json`, and `pnpm-workspace.yaml` may not exist. pnpm also reads `package.json5` and `package.yaml`; those always fail. With no lockfile and nothing that breaks this rule, the checks pass and say there is nothing to check.
 3. **Registry packages only.** Every package in the lockfile has an exact version and nothing but a SHA-512 hash as its source. So a package from git, a web address or a folder fails: the services know packages by name and version, and can't say what such a copy holds. A package that carries others inside it (`bundledDependencies`) fails too.
 4. **Only known lines.** Every line of the lockfile must have one of the forms listed in `dependency-rules.mjs`, in its own section, spelt the way pnpm 12 writes it in lockfile version 9.0. Anything else fails, so nothing is skipped because the check couldn't read it. In particular:
    - No section, project or package stands twice in one document.
@@ -46,10 +46,11 @@ There is no way to make one yet. The first exception needs an ADR the owner appr
 - That a package's stated licence is right. deps.dev reads it from the package's own metadata.
 - That a package is safe. Only published vulnerabilities are found.
 - That a package says when it carries others inside it. The check relies on the lockfile pnpm wrote.
-- That the lockfile matches the `package.json` of each project in it. The job that installs packages must use `pnpm install --frozen-lockfile`, which fails if they differ.
+- That the lockfile matches `pnpm-workspace.yaml` and the `package.json` of each project in it. The job that installs packages must use `pnpm install --frozen-lockfile`, which fails if they differ.
 - That pnpm itself is safe, until there is a lockfile that lists it.
+- What code holds that someone copied into the repository, because no lockfile names it.
 - What a script or a workflow downloads by itself, for example with `npx`.
-- Which registry pnpm downloads from. That is a pnpm setting, and the owner reviews it.
+- Which registry pnpm downloads from. `pnpm-workspace.yaml` can set it, and the owner reviews that file.
 
 ## How it is tested
 

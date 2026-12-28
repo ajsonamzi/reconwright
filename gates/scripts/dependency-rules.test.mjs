@@ -37,12 +37,15 @@ test("refuses other files that can name a dependency", () => {
   ]);
 });
 
-test("refuses a file with hooks for pnpm, with or without a lockfile", () => {
-  const hooks = [".pnpmfile.cjs", ".pnpmfile.mjs", "packages/core/.PNPMfile.cjs"];
-  for (const others of [[], ["pnpm-lock.yaml"]]) {
-    assert.deepEqual(fileProblems([...others, ...hooks]).map(({ file }) => file), hooks);
+test("allows no file for pnpm but the lockfile and the workspace file at the top", () => {
+  const refused = [
+    ".pnpmfile.cjs", ".pnpmfile.mjs", "packages/core/.PNPMfile.cjs", "packages/core/pnpm-workspace.yaml",
+    "PNPM-workspace.yaml", "pnpm-workspace.yml", "pnpm-other.json", ".npmrc", "packages/core/.npmrc",
+  ];
+  for (const others of [[], ["pnpm-lock.yaml", "pnpm-workspace.yaml"]]) {
+    assert.deepEqual(fileProblems([...others, ...refused]).map(({ file }) => file), refused);
   }
-  assert.deepEqual(fileProblems(["docs/pnpmfile.md"]), []);
+  assert.deepEqual(fileProblems(["docs/pnpm.md", "docs/a-pnpm-lock.yaml", "docs/x.npmrc"]), []);
 });
 
 test("a package.json outside the lockfile may hold only keys that can't name a package", () => {

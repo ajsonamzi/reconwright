@@ -145,21 +145,17 @@ test("lets each required check's name stand once, in its own workflow", () => {
   assert.deepEqual(names.toSorted(), listed.toSorted());
 });
 
-test("wants the owner alone in every line of CODEOWNERS", () => {
-  const owned = [
-    "/.claude/", "/.github/", "/docs/specs/", "/gates/", "/infra/",
-    "/pnpm-lock.yaml", "/pnpm-workspace.yaml", "/**/package.json", "/**/.npmrc",
-  ];
-  const good = `# note\n\n${owned.map((path) => `${path} @ajsonamzi\n`).join("")}`;
-  const found = (text) => codeownersProblems(text).map(({ message }) => message).join("\n");
-  assert.equal(found(good), "");
-  for (const line of ["/gates/", "/gates/ @other", "/gates/ @ajsonamzi @other", "* @other", "gates/ @ajsonamzi", " # x"]) {
-    assert.match(found(`${good}${line}\n`), /^CODEOWNERS must give .* to @ajsonamzi alone/);
+test("wants one line in CODEOWNERS, which gives the owner every file", () => {
+  const good = "# note\n\n* @ajsonamzi\n";
+  const found = (text) => codeownersProblems(text).map(({ message }) => message);
+  assert.deepEqual(found(good), []);
+  const others = ["/gates/", "/gates/ @other", "/gates/ @ajsonamzi", "* @other", "*", "* @ajsonamzi @other", " # x"];
+  for (const line of others) {
+    assert.deepEqual(found(`${good}${line}\n`), [`CODEOWNERS may hold only "* @ajsonamzi" and comments, not "${line}"`]);
   }
-  for (const path of owned) {
-    assert.equal(found(good.replace(`${path} `, `# ${path} `)), `CODEOWNERS must assign ${path} to @ajsonamzi`);
-  }
-  assert.match(found(good.replace("/gates/", "# x\r/gates/")), /ordinary characters.*\n.*assign \/gates\//);
+  const missing = 'CODEOWNERS must have the line "* @ajsonamzi"';
+  for (const text of ["", "# * @ajsonamzi\n"]) assert.deepEqual(found(text), [missing]);
+  assert.deepEqual(found("# x\r* @ajsonamzi\n"), ["only ordinary characters are allowed in CODEOWNERS", missing]);
   assert.deepEqual(
     [REVIEW, ".github/workflows/x", ".github/zizmor.yml", "docs/.github/workflows/x.yml"].map(isWorkflow),
     [true, true, false, false],
