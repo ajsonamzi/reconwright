@@ -13,11 +13,12 @@ Both checks first read `pnpm-lock.yaml`, which names every package pnpm installs
 
 ## Rules for both checks
 
-1. **One lockfile.** `pnpm-lock.yaml` at the top of the repository is the only lockfile. Another one, or one from npm, Yarn or Bun, fails.
-2. **No package without a lockfile.** While there is no lockfile, no `package.json` may name a dependency. With neither, the checks pass and say there is nothing to check.
+1. **One lockfile.** `pnpm-lock.yaml` at the top of the repository is the only lockfile. Another one fails, whether from pnpm (which can keep one for each branch), npm, Yarn or Bun.
+2. **No package without a lockfile.** While there is no lockfile, no `package.json` may name a dependency, and `pnpm-workspace.yaml`, which can name some too, may not exist. pnpm also reads `package.json5` and `package.yaml`; those always fail. With no lockfile and none of these, the checks pass and say there is nothing to check.
 3. **Registry packages only.** Every package in the lockfile has an exact version and nothing but a SHA-512 hash as its source. So a package from git, a web address or a folder fails: the services know packages by name and version, and can't say what such a copy holds. A package that carries others inside it (`bundledDependencies`) fails too.
-4. **No settings for the scanner.** An `osv-scanner.toml` can hide a vulnerability or a whole package, so the file may not exist.
-5. **Everything was scanned.** The packages osv-scanner reports must be exactly the ones in the lockfile. If it can't finish, for example because a service is down, the check fails.
+4. **Only what pnpm writes.** The top level of the lockfile, and each package in it, may hold only the lines listed in `dependency-rules.mjs`, spelt the way pnpm writes them in lockfile version 9.0. Anything else fails, so nothing is skipped because the check couldn't read it.
+5. **No settings for the scanner.** An `osv-scanner.toml` can hide a vulnerability or a whole package, so the file may not exist.
+6. **Everything was scanned.** The packages osv-scanner reports must be exactly the ones in the lockfile. If it can't finish, for example because a service is down, the check fails.
 
 ## Vulnerabilities
 
@@ -35,6 +36,7 @@ There is no way to make one yet. The first exception needs an ADR the owner appr
 
 - That a package's stated licence is right. deps.dev reads it from the package's own metadata.
 - That a package is safe. Only published vulnerabilities are found.
+- That a package says when it carries others inside it. The check relies on the lockfile pnpm wrote.
 - That the lockfile matches every `package.json`. The job that installs packages must use `pnpm install --frozen-lockfile`, which fails if they differ.
 - Which registry pnpm downloads from. That is a pnpm setting, and the owner reviews it.
 

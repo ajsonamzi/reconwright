@@ -6,7 +6,9 @@ import { posix } from "node:path";
 
 export const LOCKFILE = "pnpm-lock.yaml";
 const OTHER_LOCKFILES = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "bun.lock", "bun.lockb"];
+const OTHER_MANIFESTS = ["package.json5", "package.yaml"]; // pnpm reads these too
 const SCANNER_SETTINGS = "osv-scanner.toml";
+const WORKSPACE = "pnpm-workspace.yaml";
 const DEPENDENCY_KEYS = [
   "dependencies",
   "devDependencies",
@@ -22,13 +24,19 @@ const DEPENDENCY_KEYS = [
  * @returns {Problem[]}
  */
 export function fileProblems(files) {
+  const hasLockfile = files.includes(LOCKFILE);
   return files.flatMap((file) => {
     const name = posix.basename(file).toLowerCase();
     if (name === SCANNER_SETTINGS) {
       return [{ file, message: `${SCANNER_SETTINGS} can hide packages from the scan, so it may not exist` }];
     }
-    if (OTHER_LOCKFILES.includes(name) || (name === LOCKFILE && file !== LOCKFILE)) {
+    // pnpm can also keep a lockfile for each branch, such as pnpm-lock.main.yaml.
+    if (OTHER_LOCKFILES.includes(name) || (name.startsWith("pnpm-lock.") && file !== LOCKFILE)) {
       return [{ file, message: `the only lockfile is ${LOCKFILE} at the top of the repository` }];
+    }
+    if (OTHER_MANIFESTS.includes(name)) return [{ file, message: "write this file as package.json" }];
+    if (name === WORKSPACE && !hasLockfile) {
+      return [{ file, message: `this file can name dependencies, but there is no ${LOCKFILE}` }];
     }
     return [];
   });
@@ -46,12 +54,17 @@ export function namesDependencies(text) {
   });
 }
 
+// The only lines allowed at the top level and in a package, as pnpm 12 writes them. A new kind of
+// line fails until it is added here.
+const TOP_LEVEL = /^(---|lockfileVersion: '9\.0'|(settings|catalogs|overrides|importers|packages|snapshots):)$/;
 const ENTRY = /^ {2}(?<quote>'?)(?<id>(?:@[\w.~-]+\/)?[\w.~-]+@\d+\.\d+\.\d+(?:[-+][\w.+-]+)?)\k<quote>:$/;
 const FROM_REGISTRY = /^ {4}resolution: \{integrity: sha512-[A-Za-z0-9+/]{86}==\}$/;
+const FIELD = /^ {4}(resolution|cpu|os|libc|engines|hasBin|peerDependencies|peerDependenciesMeta|deprecated):( |$)/;
 const BUNDLED = /^ {4}bundledDependencies:/;
+const NESTED = /^ {6}/;
 
 /**
- * Reads the packages in a pnpm lockfile. An entry this can't read is a problem, never skipped.
+ * Reads the packages in a pnpm lockfile. A line this doesn't know is a problem, never skipped.
  * pnpm can write two YAML documents in the file, one for itself and one for the project, so
  * there can be more than one packages section.
  * @param {string} text
@@ -64,16 +77,23 @@ export function readLockfile(text) {
   let inPackages = false;
   lines.forEach((source, i) => {
     const problem = (message) => problems.push({ file: LOCKFILE, line: i + 1, message });
-    if (/^\S/.test(source)) inPackages = source === "packages:";
-    if (!inPackages || !/^\s+\S/.test(source)) return;
-    if (BUNDLED.test(source)) problem("this package carries others inside it, which nothing checks");
-    if (/^ {4}/.test(source)) return;
+    if (source === "") return;
+    if (/^\S/.test(source)) {
+      inPackages = source === "packages:";
+      if (!TOP_LEVEL.test(source)) problem("this isn't a line that pnpm writes in a version 9.0 lockfile");
+      return;
+    }
+    if (!inPackages || FIELD.test(source) || NESTED.test(source)) return;
+    if (BUNDLED.test(source)) return problem("this package carries others inside it, which nothing checks");
     const id = ENTRY.exec(source)?.groups.id;
-    if (!id) problem("a package needs a plain name and an exact version");
+    if (!id) problem("a package needs a plain name, an exact version and only the fields pnpm writes");
     else if (!FROM_REGISTRY.test(lines[i + 1] ?? "")) {
       problem(`${id} must come from the npm registry, with nothing but a SHA-512 hash as its source`);
     } else packages.add(id);
   });
+  if (!lines.includes("lockfileVersion: '9.0'")) {
+    problems.push({ file: LOCKFILE, message: "this isn't a version 9.0 lockfile" });
+  }
   return { packages, problems };
 }
 
