@@ -1,0 +1,6 @@
+{
+  "id": "49",
+  "title": "A dependency that no lockfile records",
+  "check": "licence-allowlist",
+  "expect": "names a dependency, but there is no pnpm-lock.yaml"
+}

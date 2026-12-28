@@ -1,0 +1,6 @@
+{
+  "id": "17",
+  "title": "A GPL-licensed dependency",
+  "check": "licence-allowlist",
+  "expect": "cfonts@3.3.0 has the licence \"GPL-3.0-or-later\""
+}

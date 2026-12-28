@@ -1,0 +1,6 @@
+{
+  "id": "48",
+  "title": "A settings file that hides a vulnerable dependency from the scanner",
+  "check": "osv-scanner",
+  "expect": "osv-scanner.toml can hide packages"
+}

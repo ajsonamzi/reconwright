@@ -22,7 +22,7 @@ Public isn't open source. Code is open source only when a licence grants others 
 ## How it is enforced
 
 - **Ownership check (L6):** LICENSE must be byte for byte identical to `gates/ownership/LICENSE.txt`, which sits under CODEOWNERS. It also fails on any package.json that isn't UNLICENSED and private, a README without the copyright line, any other licence file, open-source licence text anywhere, and any funding file or donation link. Sabotage cases 16a, 16b and 16c prove it fails.
-- **Licence allowlist (L6):** fails on any dependency outside the list above (from Phase 1, when the first dependency arrives; sabotage case 17).
+- **Licence allowlist (L6):** fails on any dependency outside the list above ([SPEC-0004](../specs/SPEC-0004-dependency-checks.md)). Sabotage case 17 proves it fails.
 - **CODEOWNERS:** the owner reviews every change to LICENSE, `.github/`, `gates/` and `infra/`.
 
 ## Consequences

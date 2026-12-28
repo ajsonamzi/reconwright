@@ -4,7 +4,7 @@ Every pull request to main must pass every check below, and main takes no direct
 
 A layer with nothing to check yet runs as a **stub**. A stub passes only while nothing it watches exists, so code can't arrive before its gate does (sabotage case 20).
 
-The checks are registered in `gates/checks.json`. Run them locally with `node gates/scripts/run-checks.mjs` (add `--layer L1` for one layer) and the sabotage suite with `node gates/scripts/run-sabotage.mjs`. The CI tools (actionlint, gitleaks, zizmor) are pinned and checksum verified in `gates/tools/install-tools.sh`.
+The checks are registered in `gates/checks.json`. Run them locally with `node gates/scripts/run-checks.mjs` (add `--layer L1` for one layer) and the sabotage suite with `node gates/scripts/run-sabotage.mjs`. The CI tools (actionlint, gitleaks, osv-scanner, zizmor) are pinned and checksum verified in `gates/tools/install-tools.sh`.
 
 ## Status (Phase 1, in progress)
 
@@ -26,8 +26,8 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
 | L6 Supply chain and ownership | L6 supply chain and ownership | ownership | Real | 16a, 16b, 16c | Yes |
-| | | licence-allowlist | Stub (Phase 1) | 17 (Phase 1) | No |
-| | | osv-scanner | Stub (Phase 1) | Phase 1 | No |
+| | | licence-allowlist: every npm package has a licence on the approved list ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)) | Real | 17, 49 | Yes |
+| | | osv-scanner: no npm package has a known vulnerability ([SPEC-0004](specs/SPEC-0004-dependency-checks.md)) | Real | 47, 48 | Yes |
 | | | sbom-and-signing: Syft SBOM, cosign keyless, build attestations | Stub (Phase 3) | Phase 3 | No |
 | | CodeQL (actions), CodeQL (javascript-typescript) | CodeQL, security-extended queries | Real | Phase 1 | No |
 | | (nightly) | OpenSSF Scorecard, target 8 or more | Real | n/a: a score, not a gate | n/a |
