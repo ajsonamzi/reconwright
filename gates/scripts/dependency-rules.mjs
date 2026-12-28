@@ -9,8 +9,9 @@ const OTHER_LOCKFILES = ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock"
 const OTHER_MANIFESTS = ["package.json5", "package.yaml"]; // pnpm reads these too
 const SCANNER_SETTINGS = "osv-scanner.toml";
 const WORKSPACE = "pnpm-workspace.yaml";
-/** The only keys a package.json may have if the lockfile doesn't cover it. None can name a package. */
+/** The only keys a package.json may have if the lockfile doesn't cover it. */
 const PLAIN_KEYS = ["name", "version", "private", "license", "description", "type", "packageManager", "scripts"];
+const PNPM = /^pnpm@\d+\.\d+\.\d+(\+sha512\.[0-9a-f]{128})?$/;
 
 /**
  * Files that would let a package past the checks.
@@ -37,16 +38,19 @@ export function fileProblems(files) {
 }
 
 /**
- * A package.json that could name a package the lockfile doesn't have. pnpm has many keys for
- * that, engines and devEngines among them, so every key that isn't known to be harmless counts.
+ * What a package.json could install that the lockfile doesn't have. pnpm has many keys for that,
+ * engines and devEngines among them, so every key that isn't known to be harmless counts.
  * @param {string} file
  * @param {string} text
  * @param {Set<string>} folders the projects in the lockfile
  * @returns {Problem[]}
  */
 export function manifestProblems(file, text, folders) {
-  if (folders.has(posix.dirname(file))) return [];
   const { engines, ...rest } = JSON.parse(text);
+  if (!PNPM.test(rest.packageManager ?? "pnpm@0.0.0")) {
+    return [{ file, message: "packageManager must be pnpm with an exact version, such as pnpm@1.2.3" }];
+  }
+  if (folders.has(posix.dirname(file))) return [];
   const keys = Object.keys(rest).filter((key) => !PLAIN_KEYS.includes(key));
   if (Object.keys(engines ?? {}).some((key) => key !== "node")) keys.push("engines");
   return keys.map((key) => ({ file, message: `"${key}" can name a package, but ${LOCKFILE} doesn't cover this file` }));
@@ -67,6 +71,9 @@ const PLAIN = "[\\w./^~<=(](?:(?!: | #).)*(?<![ :])";
 const VALUE = `(?:${SINGLE}|${DOUBLE}|${FLOW}|${PLAIN})`;
 const FREE = `(?:- )?(?:(?:${SINGLE}|${PLAIN}):(?: ${VALUE})?|${VALUE})`;
 const PEERS = "(?:\\([^\\s']+\\))?"; // the peer packages a copy was resolved with
+// What a dependency leads to: a version, or name@version if it goes by another name here.
+const TARGET = `(?<target>(?:${NAME}@)?${VERSION})`;
+const LINK = "link:(?<link>[\\w./@-]+)";
 const SECTIONS = {
   // These three only record settings. What they lead to stands in the other sections.
   "settings:": lines(` {2,}${FREE}`),
@@ -74,11 +81,10 @@ const SECTIONS = {
   "overrides:": lines(` {2,}${FREE}`),
   "importers:": lines(
     " {2}(?<project>[\\w./@-]+):(?: \\{\\})?",
-    " {4}(?:dependencies|(?:dev|optional|config|packageManager)Dependencies):(?: \\{\\})?",
-    ` {6}${quoted(NAME)}:`,
+    " {4}(?:dependencies|(?:dev|optional|(?<own>config|packageManager))Dependencies):(?: \\{\\})?",
+    ` {6}${quoted(`(?<name>${NAME})`)}:`,
     ` {8}specifier: ${VALUE}`,
-    ` {8}version: ${quoted(`(?:${NAME}@)?${VERSION}${PEERS}`)}`,
-    " {8}version: link:(?<link>[\\w./@-]+)",
+    ` {8}version: (?:${quoted(TARGET + PEERS)}|${LINK})`,
   ),
   "packages:": lines(
     ` {2}${quoted(ID)}:`,
@@ -90,7 +96,7 @@ const SECTIONS = {
     ` {2}${quoted(ID + PEERS)}:(?: \\{\\})?`,
     " {4}(?:dependencies|optionalDependencies|transitivePeerDependencies):",
     " {4}optional: true",
-    ` {6}${quoted(NAME)}: ${quoted(`(?:${NAME}@)?${VERSION}${PEERS}`)}`,
+    ` {6}${quoted(`(?<name>${NAME})`)}: (?:${quoted(TARGET + PEERS)}|${LINK})`,
     ` {6}- ${quoted(NAME)}`,
   ),
 };
@@ -121,12 +127,14 @@ function reasonFor(section, source) {
 export function readLockfile(text) {
   const problems = [];
   const packages = new Set();
-  const copies = []; // the packages under snapshots, which pnpm installs
+  const named = []; // the packages that importers and snapshots lead to, which pnpm installs
   const folders = new Set();
   const links = [];
   const all = text.split(/\r?\n/);
   let section = "---"; // a document opens with START, and then holds sections
+  const seen = new Set();
   let folder = "";
+  let dependency = "";
   let deepest = 0;
   all.forEach((source, i) => {
     const line = i + 1;
@@ -137,24 +145,36 @@ export function readLockfile(text) {
     const indent = source.search(/\S/);
     const fits = indent <= deepest;
     deepest = source.endsWith(":") ? indent + 2 : indent;
+    /** Some YAML readers take the last of two equal keys and some the first, so neither will do. */
+    const once = (key) => (seen.has(key) ? problem("this key stands twice in the same document") : seen.add(key));
     const opens = section === "---" ? source === START : Object.hasOwn(SECTIONS, source);
     if (opens || source === "---") {
       section = source;
+      if (opens) once(source);
+      else seen.clear();
       return;
     }
     const match = fits && !ODD_CHARACTER.test(source) ? SECTIONS[section]?.exec(source) : null;
     if (!match) return problem(reasonFor(section, source));
-    const { id, project, link } = match.groups ?? {};
+    const { id, project, own, name, target, link } = match.groups ?? {};
+    if (project || id) once(section + source.replaceAll(/'|:(?: \{\})?$/g, ""));
     if (project) folders.add((folder = project));
-    if (link) links.push({ line, to: posix.join(folder, link) });
-    if (id && section === "snapshots:") copies.push({ line, id });
+    if (own) folders.delete(folder); // this document is pnpm's own, not the project's
+    if (name) dependency = name;
+    if (name && section === "importers:" && !/^ {8}specifier: .*\n {8}version: /.test(`${all[i + 1]}\n${all[i + 2]}`)) {
+      problem(`${name} needs a specifier and a version`);
+    }
+    if (target) named.push({ line, id: /.@/.test(target) ? target : `${dependency}@${target}` });
+    if (id && section === "snapshots:") named.push({ line, id });
+    // Under snapshots a link starts at the top of the repository.
+    if (link) links.push({ line, to: posix.join(section === "importers:" ? folder : ".", link) });
     if (id && section === "packages:") {
       packages.add(id);
       if (!all[i + 1]?.startsWith("    resolution:")) problem(`${id} has no source`);
     }
   });
   const late = (line, message) => problems.push({ file: LOCKFILE, line, message });
-  for (const { line, id } of copies) if (!packages.has(id)) late(line, `${id} isn't listed under packages`);
+  for (const { line, id } of named) if (!packages.has(id)) late(line, `${id} isn't listed under packages`);
   for (const { line, to } of links) if (!folders.has(to)) late(line, `${to} isn't a project of this workspace`);
   if (!all.includes(START)) late(undefined, "this isn't a version 9.0 lockfile");
   return { packages, folders, problems };

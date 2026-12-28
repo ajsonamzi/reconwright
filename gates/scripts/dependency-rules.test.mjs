@@ -47,6 +47,11 @@ test("a package.json outside the lockfile may hold only keys that can't name a p
   assert.deepEqual(keys({ dependencies: {} }, "package.json", []), ['"dependencies"']);
   assert.deepEqual(keys({ dependencies: {} }, "package.json"), []);
   assert.deepEqual(keys({ dependencies: {} }, "tools/a/package.json", ["tools/a"]), []);
+  for (const good of ["pnpm@12.29.0", `pnpm@12.29.0+sha512.${"a".repeat(128)}`]) assert.deepEqual(keys({ packageManager: good }), []);
+  for (const bad of ["npm@11.0.0", "xpnpm@12.29.0", "pnpm", "pnpm@12", "pnpm@https://example.com/x.tgz", "pnpm@12.29.0+x"]) {
+    assert.deepEqual(keys({ packageManager: bad }), ["packageManager"], bad);
+    assert.deepEqual(keys({ packageManager: bad }, "package.json"), ["packageManager"], bad);
+  }
 });
 
 const PROJECT = `---
@@ -67,10 +72,17 @@ packages:
 ${RESOLUTION}
     cpu: [x64]
 
+  pnpm@12.29.0:
+${RESOLUTION}
+
 snapshots:
 
   '@pnpm/exe.linux-x64@12.29.0':
     optional: true
+
+  pnpm@12.29.0:
+    optionalDependencies:
+      '@pnpm/exe.linux-x64': 12.29.0
 
 ---
 lockfileVersion: '9.0'
@@ -126,6 +138,8 @@ snapshots:
     dependencies:
       '@pnpm/exe.linux-x64': 12.29.0
       a: 1.0.0
+      other: a@1.0.0
+      peer: link:packages/core
     transitivePeerDependencies:
       - supports-color
 `;
@@ -140,11 +154,15 @@ const problemsWith = (from, to) => {
 
 test("reads every package in every document of a lockfile", () => {
   for (const text of [PROJECT, PROJECT.replaceAll("\n", "\r\n")]) {
-    const { packages, problems } = readLockfile(text);
+    const { packages, folders, problems } = readLockfile(text);
     assert.deepEqual(problems, []);
-    assert.deepEqual([...packages], ["@pnpm/exe.linux-x64@12.29.0", "a@1.0.0", "b.c@2.0.0-rc.1"]);
+    assert.deepEqual([...folders], [".", "apps/cli", "packages/core"]);
+    assert.deepEqual([...packages], ["@pnpm/exe.linux-x64@12.29.0", "pnpm@12.29.0", "a@1.0.0", "b.c@2.0.0-rc.1"]);
   }
   assert.equal(readLockfile("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n").packages.size, 0);
+  // pnpm's own document says nothing about the project's package.json.
+  const own = PROJECT.slice(0, PROJECT.lastIndexOf("---"));
+  for (const line of ["", "    configDependencies: {}\n"]) assert.deepEqual([...readLockfile(own.replace(line, "")).folders], []);
 });
 
 test("refuses a line it doesn't know, wherever it stands", () => {
@@ -156,7 +174,7 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     // importers
     ["version: a@1.0.0", "version: file:vendor/a"], ["version: a@1.0.0", "version: https://example.com/a.tgz"],
     ["version: a@1.0.0", "version: a@1.0.0/../b"], ["      a: 1.0.0", "      a: 1.0.0 b"],
-    ["version: a@1.0.0", 'version: "l\\x69nk:../../vendor"'], ["        version: a", "         version: a"],
+    ["version: a@1.0.0", 'version: "l\\x69nk:../../vendor"'], ["      a: 1.0.0", "       a: 1.0.0"],
     ["    devDependencies:", "    otherDependencies:"], ["  packages/core: {}", "  packages/core: {a: b}"],
     // packages
     ["  a@1.0.0:\n", "  a@^1.0.0:\n"], ["  a@1.0.0:\n", "  a@file:vendor:\n"], ["  a@1.0.0:\n", "  'a@1.0.0:\n"],
@@ -172,7 +190,7 @@ test("refuses a line it doesn't know, wherever it stands", () => {
     ["specifier: 1.0.0", 'specifier: "1.0.0'], ["specifier: workspace:*", "specifier: 'workspace:*"], ["b.c: 2.0.0-rc.1", "b.c: [2"],
     ["autoInstallPeers: true", '"autoInstallPeers: true'], ["autoInstallPeers: true", "? autoInstallPeers"],
     // snapshots
-    ["  a@1.0.0: {}", "  a@file:vendor/a: {}"], ["      a: 1.0.0", "      a: link:vendor/a"], ["      a: 1.0.0", "      a: file:vendor/a"],
+    ["  a@1.0.0: {}", "  a@file:vendor/a: {}"], ["      a: 1.0.0", "      a: link:../a b"], ["      a: 1.0.0", "      a: file:vendor/a"],
     ["      - supports-color", "      - [x]"], ["    transitivePeerDependencies:", "    resolution:"],
   ];
   for (const [from, to] of changes) assert.deepEqual(problemsWith(from, to)[0], [0, UNKNOWN], `${from} -> ${to}`);
@@ -197,12 +215,33 @@ test("refuses a package that doesn't come from the registry", () => {
   assert.deepEqual(messages(readLockfile(lockfile("  a@1.0.0:").trimEnd()).problems), ["a@1.0.0 has no source"]);
 });
 
-test("refuses a package that only snapshots names, and a link to anything but a project", () => {
-  assert.deepEqual(problemsWith("  a@1.0.0: {}", "  c@1.0.0: {}"), [[0, "c@1.0.0 isn't listed under packages"]]);
+test("refuses a package that packages doesn't list, and a link to anything but a project", () => {
+  const unlisted = (id) => [[0, `${id} isn't listed under packages`]];
+  assert.deepEqual(problemsWith("  a@1.0.0: {}", "  c@1.0.0: {}"), unlisted("c@1.0.0"));
+  assert.deepEqual(problemsWith("      a: 1.0.0", "      a: 1.0.1"), unlisted("a@1.0.1"));
+  assert.deepEqual(problemsWith("      a: 1.0.0", "      c: 1.0.0(a@1.0.0)"), unlisted("c@1.0.0"));
+  assert.deepEqual(problemsWith("other: a@1.0.0", "other: '@x/c@1.0.0'"), unlisted("@x/c@1.0.0"));
+  assert.deepEqual(problemsWith("version: a@1.0.0", "version: c@1.0.0"), unlisted("c@1.0.0"));
+  assert.deepEqual(problemsWith("version: 2.0.0-rc.1(", "version: 2.0.0("), unlisted("b.c@2.0.0"));
   const outside = (path) => [[0, `${path} isn't a project of this workspace`]];
   assert.deepEqual(problemsWith("link:../../packages/core", "link:vendor/b"), outside("apps/cli/vendor/b"));
   assert.deepEqual(problemsWith("link:../../packages/core", "link:../../../b"), outside("../b"));
   assert.deepEqual(problemsWith("link:../../packages/core", "link:../.."), []);
+  assert.deepEqual(problemsWith("peer: link:packages/core", "peer: link:vendor/b"), outside("vendor/b"));
+});
+
+test("refuses a dependency without a version, and a key that stands twice", () => {
+  assert.deepEqual(problemsWith("        version: a@1.0.0\n", ""), [[-2, "alias needs a specifier and a version"]]);
+  assert.deepEqual(problemsWith("        version: a@1.0.0", "        specifier: a"), [[-2, "alias needs a specifier and a version"]]);
+  assert.deepEqual(problemsWith("        specifier: npm:a@1.0.0\n", ""), [[-1, "alias needs a specifier and a version"]]);
+  const twice = [
+    ["  packages/core: {}", "  packages/core: {}\n  packages/core:"],
+    ["  packages/core: {}", "  packages/core: {}\nimporters:"], ["  a@1.0.0: {}", "  a@1.0.0: {}\n  'a@1.0.0':"],
+    ["    peerDependenciesMeta:", `  a@1.0.0:\n${RESOLUTION}\n    peerDependenciesMeta:`],
+  ];
+  for (const [from, to] of twice) {
+    assert.deepEqual(messages(readLockfile(PROJECT.replace(from, () => to)).problems), ["this key stands twice in the same document"], to);
+  }
 });
 
 test("refuses a package that carries others inside it", () => {
