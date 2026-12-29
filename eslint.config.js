@@ -48,9 +48,9 @@ const TESTS = [
     message: "Import what the test needs from Vitest, not from the test's own argument.",
   },
   {
-    selector: `:function:not(CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe']) > :function) ${DEFINES}`,
+    selector: `:function:not(CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe']) > :function) :matches(${DEFINES}, CallExpression[callee.name=${HOOK}])`,
     message:
-      "Vitest silently leaves out a test that is defined too late, so define it at the top of the file or directly in describe().",
+      "Vitest silently leaves out a test, or a function such as beforeEach(), that is defined too late, so define it at the top of the file or directly in describe().",
   },
   {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
