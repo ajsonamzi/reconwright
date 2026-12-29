@@ -1,7 +1,0 @@
-{
-  "id": "96",
-  "title": "Code that can tell it is tested",
-  "check": "lint",
-  "setup": "sample-package.mjs",
-  "expect": "tell that it runs in a test"
-}

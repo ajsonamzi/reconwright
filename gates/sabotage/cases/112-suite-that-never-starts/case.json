@@ -1,0 +1,7 @@
+{
+  "id": "112",
+  "title": "A suite that Vitest calls but never starts",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "both written in place"
+}

@@ -1,6 +1,6 @@
 {
-  "id": "110",
-  "title": "An assertion that a condition leaves out",
+  "id": "101",
+  "title": "A test that returns before its last assertion",
   "check": "lint",
   "setup": "sample-package.mjs",
   "expect": "silently leave out an expect()"

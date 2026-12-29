@@ -43,6 +43,11 @@ test("refuses anything else", () => {
   "packages/sample/test/forms.test.ts": `import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { toCents } from "../src/index.ts";
 
+interface Reader {
+  read(test: string): number;
+}
+type Row = [test: string, expect: number];
+
 describe("cents", () => {
   let cents = 0;
   beforeAll(() => {
@@ -69,7 +74,9 @@ describe("cents", () => {
 
   test(\`can have a name in backticks\`, function () {
     const known: (test: string) => number = toCents;
-    return expect(Promise.resolve(known("0.05"))).resolves.toBe(5);
+    const reader: Reader = { read: known };
+    const row: Row = ["0.05", 5];
+    return expect(Promise.resolve(reader.read(row[0]))).resolves.toBe(row[1]);
   });
 
   test("can be cleaned up", () => {
@@ -81,7 +88,7 @@ describe("cents", () => {
     }
   });
 
-  describe.each([1, 2])("%i times", (times) => {
+  describe.each([1, 2] as const)("%i times", (times) => {
     test("add up", () => {
       expect(cents * times).toBe(5 * times);
     });
