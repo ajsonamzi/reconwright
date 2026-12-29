@@ -64,6 +64,25 @@ jobs:
       - name: L1 checks (gitleaks on the tree, em dash, privacy scan)
         run: node gates/scripts/run-checks.mjs --layer L1
 
+  l2-code:
+    name: L2 code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+      - name: Install the packages in the lockfile
+        run: bash gates/tools/install-packages.sh
+      - name: L2 checks (format, lint, types, imports, unit tests, inline disables)
+        run: node gates/scripts/run-checks.mjs --layer L2
+
   layers:
     name: ${{ matrix.name }}
     runs-on: ubuntu-24.04
@@ -74,8 +93,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - layer: L2
-            name: L2 code
           - layer: L3
             name: L3 tests of tests
           - layer: L4
@@ -138,7 +155,8 @@ jobs:
           check-latest: true
       - name: Install pinned tools (checksum verified)
         run: bash gates/tools/install-tools.sh
+      - name: Install the packages in the lockfile
+        run: bash gates/tools/install-packages.sh
+      # No token here: this job runs npm packages. So zizmor does its offline checks only.
       - name: Every case must be caught by its check
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: node gates/scripts/run-sabotage.mjs

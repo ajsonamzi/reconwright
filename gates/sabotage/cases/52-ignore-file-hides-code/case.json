@@ -1,0 +1,7 @@
+{
+  "id": "52",
+  "title": "An ignore file that hides unformatted code",
+  "check": "format",
+  "setup": "sample-package.mjs",
+  "expect": "this kind of file may not stand here"
+}

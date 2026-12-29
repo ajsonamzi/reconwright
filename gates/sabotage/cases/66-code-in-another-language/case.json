@@ -1,0 +1,7 @@
+{
+  "id": "66",
+  "title": "Product code in another language",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "product code must be a .ts file"
+}

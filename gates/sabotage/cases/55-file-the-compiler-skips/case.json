@@ -1,0 +1,7 @@
+{
+  "id": "55",
+  "title": "A file the compiler is told to leave out",
+  "check": "types",
+  "setup": "sample-package.mjs",
+  "expect": "tsconfig.json leaves this file out"
+}

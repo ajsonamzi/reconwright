@@ -1,0 +1,7 @@
+{
+  "id": "62",
+  "title": "Settings that switch type checking off",
+  "check": "types",
+  "setup": "sample-package.mjs",
+  "expect": "aren't the same as gates/settings/tsconfig.json"
+}

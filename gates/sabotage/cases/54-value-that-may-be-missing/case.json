@@ -1,0 +1,7 @@
+{
+  "id": "54",
+  "title": "A value used although it may be missing",
+  "check": "types",
+  "setup": "sample-package.mjs",
+  "expect": "TS2532"
+}

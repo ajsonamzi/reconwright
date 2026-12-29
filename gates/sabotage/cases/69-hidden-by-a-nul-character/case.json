@@ -1,0 +1,7 @@
+{
+  "id": "69",
+  "title": "A comment behind a NUL character",
+  "check": "inline-disables",
+  "setup": "sample-package.mjs",
+  "expect": "holds a NUL character"
+}

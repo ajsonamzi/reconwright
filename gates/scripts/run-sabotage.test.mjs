@@ -2,7 +2,7 @@
 // the cases finish in. Each test builds a small repository and runs the real suite there.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -18,8 +18,8 @@ if (readFileSync("flag.txt", "utf8") === "bad") {
 }
 `;
 
-/** Runs the suite on the given checks and cases. Each case is { id, check, expect, apply }. */
-function suite(checks, cases, args = ["--at-once", "2"]) {
+/** Runs the suite on the given checks and cases. Each case is { id, check, expect, apply, setup }. */
+function suite(checks, cases, args = ["--at-once", "2"], setups = {}, prepare = () => {}) {
   const dir = mkdtempSync(join(tmpdir(), "suite-"));
   const env = withoutGitVariables();
   delete env.GITHUB_STEP_SUMMARY;
@@ -31,11 +31,13 @@ function suite(checks, cases, args = ["--at-once", "2"]) {
     write("check.mjs", CHECK);
     write("flag.txt", "good");
     write("gates/checks.json", JSON.stringify({ checks }));
-    for (const { id, check = "flag", expect = "flag is bad", apply = BREAK_IT } of cases) {
+    for (const { id, check = "flag", expect = "flag is bad", apply = BREAK_IT, setup } of cases) {
       const folder = `gates/sabotage/cases/${id}`;
-      write(`${folder}/case.json`, JSON.stringify({ id, title: `Case ${id}`, check, expect }));
+      write(`${folder}/case.json`, JSON.stringify({ id, title: `Case ${id}`, check, expect, setup }));
       if (apply !== null) write(`${folder}/apply.mjs`, apply);
     }
+    for (const [name, text] of Object.entries(setups)) write(`gates/sabotage/${name}`, text);
+    prepare(dir, write);
     execFileSync("git", ["init", "-q"], { cwd: dir, env });
     const { status, stdout, stderr } = spawnSync(process.execPath, [SUITE, ...args], { cwd: dir, env, encoding: "utf8" });
     const file = join(dir, "reports/sabotage.json");
@@ -101,6 +103,52 @@ test("fails when only a surviving case is wrong", () => {
   const { status, report } = suite({ flag: FLAG }, [{ id: "1" }, { id: "2", apply: "" }]);
   assert.deepEqual(report.problems, ["case 2 (flag): SURVIVED"]);
   assert.equal(status, 1);
+});
+
+test("runs a case's setup in both copies, for that case only", () => {
+  const setups = {
+    "good.mjs": 'import { writeFileSync } from "node:fs";\nwriteFileSync("extra.txt", "");\n',
+    "bad.mjs": BREAK_IT,
+    "stops.mjs": "process.exit(1);",
+  };
+  const needsExtra = `import { readFileSync } from "node:fs";\nreadFileSync("extra.txt");\n${BREAK_IT.replace("{ writeFileSync }", "{ writeFileSync as w }").replace("\nwriteFileSync", "\nw")}`;
+  const cases = [
+    { id: "1", setup: "good.mjs", apply: needsExtra },
+    { id: "2", setup: "good.mjs", apply: "" },
+    { id: "3", setup: "bad.mjs", apply: "" },
+    { id: "4", setup: "stops.mjs" },
+    { id: "5", apply: needsExtra },
+    { id: "6" },
+  ];
+  assert.deepEqual(suite({ flag: FLAG }, cases, undefined, setups).outcomes, [
+    "1: caught",
+    "2: SURVIVED",
+    "3: check fails on the clean copy",
+    "4: the case could not run",
+    "5: the case's apply.mjs failed",
+    "6: caught",
+  ]);
+});
+
+test("gives each copy the installed packages, with this repository's own from the copy", () => {
+  const prepare = (dir, write) => {
+    write(".gitignore", "node_modules\n");
+    for (const file of ["package.json", "packages/one/package.json", "packages/two/package.json"]) write(file, "{}");
+    write("packages/one/flag.txt", "good");
+    write("node_modules/.store/tool/tool.txt", "");
+    write("packages/two/node_modules/plain/plain.txt", "");
+    mkdirSync(join(dir, "packages/two/node_modules/@ours"));
+    const link = (to, at) => symlinkSync(join(dir, to), join(dir, at), "junction");
+    link("node_modules/.store/tool", "node_modules/tool");
+    link("node_modules/.store/tool", "packages/two/node_modules/tool");
+    link("packages/one", "packages/two/node_modules/@ours/one");
+    // The check fails when a package is missing, or when it reads a flag that is bad.
+    write("check.mjs", `import { readFileSync } from "node:fs";
+for (const file of ["node_modules/tool/tool.txt", "packages/two/node_modules/tool/tool.txt", "packages/two/node_modules/plain/plain.txt"]) readFileSync(file);
+if (readFileSync("packages/two/node_modules/@ours/one/flag.txt", "utf8") === "bad") throw new Error("the flag is bad");`);
+  };
+  const cases = [{ id: "1", apply: BREAK_IT.replace("flag.txt", "packages/one/flag.txt") }, { id: "2", apply: "" }];
+  assert.deepEqual(suite({ flag: FLAG }, cases, ["--at-once", "1"], {}, prepare).outcomes, ["1: caught", "2: SURVIVED"]);
 });
 
 test("picks a number of cases at once by itself, and refuses a bad one", () => {

@@ -4,7 +4,7 @@ Every pull request to main must pass every check below, and main takes no direct
 
 A layer with nothing to check yet runs as a **stub**. A stub passes only while nothing it watches exists, so code can't arrive before its gate does (sabotage case 20).
 
-The checks are registered in `gates/checks.json`. Run them locally with `node gates/scripts/run-checks.mjs` (add `--layer L1` for one layer) and the sabotage suite with `node gates/scripts/run-sabotage.mjs`. The CI tools (actionlint, gitleaks, osv-scanner, zizmor) are pinned and checksum verified in `gates/tools/install-tools.sh`.
+The checks are registered in `gates/checks.json`. Run them locally with `node gates/scripts/run-checks.mjs` (add `--layer L1` for one layer) and the sabotage suite with `node gates/scripts/run-sabotage.mjs`. The CI tools (actionlint, gitleaks, osv-scanner, zizmor) are pinned and checksum verified in `gates/tools/install-tools.sh`. The code checks need the npm packages: run `pnpm install --frozen-lockfile` first.
 
 ## Status (Phase 1, in progress)
 
@@ -17,11 +17,15 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | em-dash: files, commit messages, PR title and body | Real | 08 | Yes |
 | | | privacy-scan: unlisted checksum-valid ID or card numbers in files, paths, every commit, PR title and body ([SPEC-0001](specs/SPEC-0001-privacy-scan.md)) | Real | 07a, 07b, 07c | Yes |
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
-| L2 Code | L2 code | inline-disables | Real | 19 | Yes |
-| | | code: ESLint, Prettier, tsc --strict, unit tests, 90% line and branch coverage | Stub (Phase 1) | 20 (stub guard) | No |
+| L2 Code | L2 code | inline-disables | Real | 19, 61, 69 | Yes |
+| | | format: Prettier ([SPEC-0005](specs/SPEC-0005-code-checks.md), as for the next two; all three also refuse settings that differ from `gates/settings/`) | Real | 51, 52 | Yes |
+| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66 | Yes |
+| | | types: TypeScript, strict, every code file read | Real | 54, 55, 62 | Yes |
+| | | imports: dependency-cruiser, which code may use which | Stub (Phase 1) | 20 (stub guard) | No |
+| | | unit-tests: Vitest, 90% covered | Stub (Phase 1) | 20 (stub guard) | No |
 | L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
-| | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | Phase 1 | No |
+| | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | 20 (stub guard) | No |
 | | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
@@ -40,7 +44,7 @@ The suite runs its cases side by side, four at a time on GitHub and one at a tim
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 
-Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
+Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 55, 60 to 62, 66 and 69 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
 
 ## Required status checks on main
 
