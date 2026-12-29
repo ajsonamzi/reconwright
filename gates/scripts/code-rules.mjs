@@ -9,8 +9,9 @@ const SOURCE = /^(?:packages|apps)\/[a-z\d-]+\/src\/(?:[\w-]+\/)*[\w-]+\.ts$/;
 const TEST = /^(?:packages|apps)\/[a-z\d-]+\/test\/(?:[\w-]+\/)*[\w-]+\.test\.ts$/;
 const TEST_HELPER = /^(?:packages|apps)\/[a-z\d-]+\/test\/(?:[\w-]+\/)*[\w-]+\.ts$/;
 const ABOUT_PACKAGE = /^(?:packages|apps)\/[a-z\d-]+\/(?:package\.json|README\.md)$/;
-const TEXT = /\.(?:md|json|ya?ml)$/;
-const KNOWN = ["LICENSE", ".editorconfig", ".gitattributes", ".gitignore", ".node-version", ".github/CODEOWNERS"];
+// A .json file must be known by name: ESLint, for one, reads its list of accepted errors from one.
+const TEXT = /\.(?:md|ya?ml)$/;
+const KNOWN = ["LICENSE", "package.json", ".editorconfig", ".gitattributes", ".gitignore", ".node-version", ".github/CODEOWNERS"];
 /** The settings of the tools. gates/settings/ holds the gate's own copy of each. */
 export const SETTINGS = [".prettierrc.json", "eslint.config.js", "tsconfig.json"];
 

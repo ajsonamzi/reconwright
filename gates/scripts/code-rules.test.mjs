@@ -28,7 +28,7 @@ test("lets only known files stand in a package, and only known kinds outside", (
   const found = placeProblems(product);
   assert.deepEqual(found.map(({ file }) => file), product);
   assert.ok(found.every(({ message }) => message.startsWith("product code must be a .ts file in <package>/src/ or <package>/test/")));
-  const elsewhere = ["engine.ts", "docs/x.js", "docs/eslint.config.js", "tools/a.mts", "tools/engine.py", "page.html", "run", "docs/LICENSE", ".prettierignore", "x.jsonx", "mdx", "Gates/x.py"];
+  const elsewhere = ["engine.ts", "docs/x.js", "docs/eslint.config.js", "tools/a.mts", "tools/engine.py", "page.html", "run", "docs/LICENSE", ".prettierignore", "eslint-suppressions.json", "docs/package.json", "x.mdx", "x.yamls", "mdx", "Gates/x.py"];
   assert.deepEqual(placeProblems(elsewhere).map(({ file }) => file), elsewhere);
   assert.ok(placeProblems(elsewhere).every(({ message }) => message.startsWith("this kind of file may not stand here")));
 });
