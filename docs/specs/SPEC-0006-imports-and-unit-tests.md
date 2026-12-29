@@ -1,0 +1,42 @@
+# SPEC-0006: the import and unit test checks
+
+- Status: accepted when the pull request that adds it is approved
+- Checks: `imports` and `unit-tests` (L2), script `gates/scripts/check-code.mjs`, rules `gates/scripts/code-rules.mjs`
+
+## Why
+
+[SPEC-0005](SPEC-0005-code-checks.md) checks how code is written and where it stands. These two check what it uses, and that it works. They are in place before the first package arrives. While there is no package, they pass and say that there is nothing to check yet.
+
+## The checks
+
+| Check | Tool | Fails on |
+| --- | --- | --- |
+| `imports` | dependency-cruiser | a cycle, a package that uses an app, an app that uses another app, a way into another package other than its `src/index.ts`, a use of a test file, or any import that isn't on the list below or can't be found |
+| `unit-tests` | Vitest | a test or suite that fails, is skipped, is expected to fail or may be tried again, a test file where nothing ran, or a source file with less than 90% of its lines, branches or functions covered |
+
+- As in SPEC-0005, the gate compares each tool's own report with its list of files, and the settings with its copies in `gates/settings/`.
+- Each source file counts by itself for the 90%, and one that no test loads has nothing covered. A comment that takes code out of the count fails the `inline-disables` check.
+- Node loads the code for the tests, not Vite. Vite would first rewrite it, and so accept code that Node can't run, such as a decorator or an import with a wrong file ending. The setting for this is marked as experimental, so an update of Vitest needs a look at it. Sabotage case 76 fails if it stops working.
+- The tests never write a snapshot (a stored expected result). A missing one fails, or the code's own answer would become the expected one.
+
+## What code may import
+
+- Files of its own package, by a path that stays inside it.
+- Node's own modules, except its test runner, and `node:module`, which can load anything.
+- Another package, by name, if its own `package.json` declares it and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools.
+- Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
+
+ESLint enforces the last point, and refuses `import()`, because its name can be worked out while the code runs.
+
+In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing else, so its users get the code that was checked.
+
+## What this doesn't prove
+
+- That the tests are good. Coverage says a line ran, not that a test would notice a mistake in it. Mutation testing (L3) is for that, and arrives with the first package.
+- That a list of examples isn't empty. A test repeated for each row of an empty list never exists, so nothing can report it.
+- That code is loaded by an import at all. `process.getBuiltinModule` or a new process can load something these checks don't see. The review looks for that.
+
+## How it is tested
+
+- `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68 and 70 to 76 run the real tools, starting from the sample package of SPEC-0005.
