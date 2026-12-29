@@ -97,6 +97,7 @@ describe("cents", () => {
   test("can check a function that would return a promise", () => {
     const later = (amount: string): number | Promise<number> => Promise.resolve(toCents(amount));
     expect(() => later("5")).toThrow("not an amount");
+    expect({ later }).toHaveProperty("later");
   });
 
   test("can be cleaned up", () => {

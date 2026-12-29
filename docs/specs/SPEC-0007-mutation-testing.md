@@ -22,7 +22,7 @@ How it works:
 - The gate names the files to change: every `.ts` file in a `src/` folder. The log lists those in which Stryker found nothing to change, such as one that only passes on what other files export.
 - For each change, all the tests that run the changed code run to the end. Stryker would normally stop at the first that fails, and then the others would seem never to fail.
 - Only a change that made a test fail, made the code run without end or stopped it from loading counts as noticed. Anything else counts as missed, also a change that Stryker was told to leave out, or one where Stryker or Vitest itself crashed.
-- An endless loop or an error while loading stops the whole run, so it doesn't count as a failure of any one test. A test needs another change that it fails for.
+- An endless loop or an error while loading stops the whole run, so it doesn't count as a failure of any one test. A test needs another change that it fails for. The time limit is 20 seconds more than Stryker expects, so that a slow machine doesn't look like an endless loop.
 - Stryker finds a test again by its name. So the name, and what `test.each` puts into it, may not be worked out by the code under test: a change to the code would change the name too. The check then fails and shows the new name.
 - Stryker takes two tests of one name in a file for one test, and leaves out spaces at the ends of a name. So the `unit-tests` check refuses a second test of the same name ([SPEC-0006](SPEC-0006-imports-and-unit-tests.md)).
 - Stryker works in a copy of the repository, in `.stryker-tmp/`, which it deletes afterwards. It doesn't change the real files.
