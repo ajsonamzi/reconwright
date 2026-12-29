@@ -1,0 +1,7 @@
+{
+  "id": "71",
+  "title": "A declared package that is a link to other code",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "outside packages/ and apps/"
+}

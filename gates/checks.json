@@ -53,13 +53,13 @@
     },
     "imports": {
       "layer": "L2",
-      "kind": "stub",
-      "watch": ["packages/", "apps/"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "imports"]
     },
     "unit-tests": {
       "layer": "L2",
-      "kind": "stub",
-      "watch": ["packages/", "apps/"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "unit-tests"]
     },
     "gate-tests": {
       "layer": "L3",

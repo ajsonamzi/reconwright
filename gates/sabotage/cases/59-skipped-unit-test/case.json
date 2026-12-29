@@ -1,0 +1,7 @@
+{
+  "id": "59",
+  "title": "A unit test that is skipped",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "didn't pass (skipped)"
+}

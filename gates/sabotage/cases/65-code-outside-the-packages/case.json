@@ -1,0 +1,7 @@
+{
+  "id": "65",
+  "title": "A package that uses code from outside it",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "a path may not lead out of the package"
+}

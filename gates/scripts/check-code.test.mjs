@@ -1,7 +1,7 @@
 // Tests of check-code.mjs, with stand-ins for the tools, so they need no installed packages.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -14,28 +14,45 @@ const TOOLS = {
   format: "prettier/bin/prettier.cjs",
   lint: "eslint/bin/eslint.js",
   types: "typescript/bin/tsc",
+  imports: "dependency-cruiser/bin/dependency-cruiser.mjs",
+  "unit-tests": "vitest/vitest.mjs",
 };
 const PRODUCT = { "packages/a/src/b.ts": "", "packages/a/test/b.test.ts": "" };
 const CONFIGS = SETTINGS.filter((file) => /\.[jt]s$/.test(file));
+const RAN = { file: "packages/a/test/b.test.ts", name: "x", state: "passed", fails: false, retry: false };
+const FULL = { "packages/a/src/b.ts": { lines: { covered: 9, total: 10 }, branches: { covered: 9, total: 10 }, functions: { covered: 9, total: 10 } } };
 
 /**
  * Runs a check in a repository with these files. The stand-in for its tool prints its arguments and
- * exits. As the compiler, it says it read the files in `read`.
+ * exits. It says it read the files in `read`, ran `tests`, covered `coverage` and found `violations`.
  */
 function check(what, setup = {}) {
-  const { files = PRODUCT, settings = {}, installed = true, status = 0, says = "", read = [...CONFIGS, ...Object.keys(files)] } = setup;
+  const { files = PRODUCT, settings = {}, installed = true, status = 0, says = "" } = setup;
+  const { read = [...CONFIGS, ...Object.keys(files)], tests = [RAN], coverage = FULL, violations = [], imports = [] } = setup;
   const dir = mkdtempSync(join(tmpdir(), "code-"));
   try {
-    const standIn = `const args = process.argv.slice(2);
-if (args.includes("--listFilesOnly")) for (const file of ${JSON.stringify(read)}) console.log(require("path").resolve(file));
-else console.log("ran: " + args.join(" "));
-console.log(${JSON.stringify(says)} + " " + process.env.NO_COLOR);
+    const standIn = `const fs = require("fs"), path = require("path"), args = process.argv.slice(2);
+const { read, tests, coverage, violations, imports } = ${JSON.stringify({ read, tests, coverage, violations, imports })};
+if (args.includes("--listFilesOnly")) for (const file of read) console.log(path.resolve(file));
+else (args.includes("json") ? console.error : console.log)("ran: " + args.join(" "));
+if (args.includes("json")) console.log(JSON.stringify({ summary: { violations }, modules: read.map((source) => ({ source, dependencies: imports })) }));
+const dir = args.find((arg) => arg.startsWith("--coverage.reportsDirectory="));
+if (dir) {
+  fs.writeFileSync(process.env.UNIT_TEST_REPORT, JSON.stringify(tests.map((test) => ({ ...test, file: path.resolve(test.file) }))));
+  const summary = Object.fromEntries(Object.entries(coverage).map(([file, part]) => [path.resolve(file), part]));
+  fs.writeFileSync(path.join(dir.split("=")[1], "coverage-summary.json"), JSON.stringify({ total: {}, ...summary }));
+}
+(args.includes("json") ? console.error : console.log)(${JSON.stringify(says)} + " " + process.env.NO_COLOR);
 console.error("also " + ${JSON.stringify(says)});
 process.exit(${status});`;
-    const all = { ".gitignore": "node_modules\n", "package.json": "{}", ...files };
+    // ".mjs" tools are modules, where require doesn't exist by itself.
+    const asModule = `import { createRequire } from "node:module"; const require = createRequire(import.meta.url);\n${standIn}`;
+    const all = { ".gitignore": "node_modules\n", "package.json": '{ "devDependencies": { "tool": "1" } }', ...files };
     for (const file of SETTINGS) all[file] = all[`gates/settings/${file}`] = "{}";
     Object.assign(all, settings);
-    for (const tool of installed ? Object.values(TOOLS) : []) all[`node_modules/${tool}`] = standIn;
+    for (const tool of installed ? Object.values(TOOLS) : []) {
+      all[`node_modules/${tool}`] = tool.endsWith(".mjs") ? asModule : standIn;
+    }
     for (const [file, text] of Object.entries(all)) {
       mkdirSync(join(dir, dirname(file)), { recursive: true });
       writeFileSync(join(dir, file), text);
@@ -61,11 +78,20 @@ const fails = (what, setup, reason) => {
 };
 
 test("gives each tool its files and the limits", () => {
-  const code = "eslint.config.js packages/a/src/b.ts packages/a/test/b.test.ts";
-  const ran = Object.fromEntries(Object.keys(TOOLS).map((what) => [what, /^ran: (.*)$/m.exec(passes(what))[1]]));
-  assert.equal(ran.format, `--check --config .prettierrc.json --no-editorconfig --ignore-path gates/none ${code}`);
+  const code = "dependency-cruiser.config.js eslint.config.js packages/a/src/b.ts packages/a/test/b.test.ts vitest.config.ts";
+  // The output of dependency-cruiser is shown only when it fails.
+  const output = (what) => (what === "imports" ? check(what, { status: 1 }).output : passes(what));
+  const ran = Object.fromEntries(Object.keys(TOOLS).map((what) => [what, /^ran: (.*)$/m.exec(output(what))[1]]));
+  const ignored = /--ignore-path (\S+)/.exec(ran.format)[1];
+  assert.equal(ran.format.replace(ignored, "(new)"), `--check --config .prettierrc.json --no-editorconfig --ignore-path (new) ${code}`);
+  assert.ok(!existsSync(ignored));
   assert.equal(ran.lint, `--config eslint.config.js --max-warnings 0 ${code}`);
   assert.equal(ran.types, "--project tsconfig.json");
+  assert.equal(ran.imports, "--config dependency-cruiser.config.js --output-type json packages/a/src/b.ts packages/a/test/b.test.ts");
+  const options = ["--allowOnly=false", "--retry=0", "--passWithNoTests=false", "--update=none", "--dangerouslyIgnoreUnhandledErrors=false", "--coverage.enabled"];
+  for (const option of options) {
+    assert.ok(ran["unit-tests"].split(" ").includes(option), option);
+  }
 });
 
 test("fails when a tool fails or isn't installed", () => {
@@ -80,30 +106,46 @@ test("shows what a tool says, but no ID or card number", () => {
   for (const what of Object.keys(TOOLS)) {
     for (const status of [0, 1]) {
       const { output } = check(what, { status, says: `an error\n${number}` });
+      assert.ok(!output.includes(number), what);
+      if (what === "imports" && status === 0) continue; // the gate reads its report and shows only the problems
       if (what !== "types" || status === 1) assert.match(output, /an error/);
       assert.match(output, /line not shown/);
-      assert.ok(!output.includes(number), what);
     }
-    const { output } = check(what, { says: "colour" });
+    const { output } = check(what, { says: "colour", status: what === "imports" ? 1 : 0 });
     assert.match(output, /^colour 1$/m);
     assert.match(output, /^also colour$/m);
   }
+  const { output } = check("unit-tests", { tests: [{ ...RAN, name: number, state: "skipped" }] });
+  assert.match(output, /line not shown/);
+  assert.ok(!output.includes(number));
 });
 
 test("fails on code in the wrong place, whichever check runs", () => {
   for (const what of Object.keys(TOOLS)) fails(what, { files: { "apps/a/b.js": "" } }, /apps\/a\/b\.js: product code must be/);
 });
 
-test("without packages, checks the tools' settings", () => {
-  for (const what of Object.keys(TOOLS)) assert.match(passes(what, { files: {} }), /^ran: /m);
+test("without packages, checks the settings and says what it can't check", () => {
+  for (const what of ["format", "lint", "types"]) assert.match(passes(what, { files: {} }), /^ran: /m);
+  for (const what of ["imports", "unit-tests"]) assert.match(passes(what, { files: {}, installed: false }), /nothing to check yet/);
   for (const what of Object.keys(TOOLS)) {
     fails(what, { files: {}, settings: { "tsconfig.json": "{ }" } }, /tsconfig\.json: these settings aren't the same as/);
   }
 });
 
-test("fails on a file the compiler leaves out, whatever its exit code", () => {
+test("fails on what a tool's own report shows, whatever its exit code", () => {
   const leftOut = { read: [...CONFIGS, "packages/a/src/b.ts"] };
   fails("types", leftOut, /packages\/a\/test\/b\.test\.ts: tsconfig\.json leaves this file out/);
+  fails("imports", leftOut, /packages\/a\/test\/b\.test\.ts: dependency-cruiser\.config\.js leaves this file out/);
+  fails("imports", { violations: [{ from: "x.ts", to: "y.ts", rule: { name: "no-cycle" } }] }, /x\.ts: no-cycle: uses y\.ts/);
+  const files = { "packages/a/test/b.test.ts": "", "packages/a/package.json": '{ "exports": "./src/index.ts", "devDependencies": { "own": "1" } }' };
+  const uses = (...names) => ({ files, imports: names.map((module) => ({ module, resolved: "node_modules/x.js", coreModule: false })) });
+  passes("imports", uses("vitest", "own"));
+  fails("imports", uses("own", "tool"), /packages\/a\/test\/b\.test\.ts: imports "tool": packages\/a\/package\.json doesn't declare it/);
+  fails("unit-tests", { tests: [{ ...RAN, state: "skipped" }] }, /the test "x" didn't pass \(skipped\)/);
+  fails("unit-tests", { tests: [] }, /no test ran/);
+  fails("unit-tests", { coverage: {} }, /packages\/a\/src\/b\.ts: the coverage report leaves this file out/);
+  const low = { covered: 89, total: 100 };
+  fails("unit-tests", { coverage: { "packages/a/src/b.ts": { lines: low, branches: low, functions: low } } }, /tests cover 89 of 100 branches, and 90%/);
 });
 
 test("refuses an unknown check", () => {

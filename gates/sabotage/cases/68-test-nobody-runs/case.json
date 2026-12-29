@@ -1,0 +1,7 @@
+{
+  "id": "68",
+  "title": "A test in a file that Vitest doesn't run",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "only a .test.ts file in test/ may use Vitest"
+}

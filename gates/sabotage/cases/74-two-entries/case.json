@@ -1,0 +1,7 @@
+{
+  "id": "74",
+  "title": "A package that shows the checks other code than it runs",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "must be \"./src/index.ts\""
+}
