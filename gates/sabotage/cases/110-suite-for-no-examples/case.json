@@ -1,0 +1,7 @@
+{
+  "id": "110",
+  "title": "A suite for each of an empty list",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "list written in place"
+}

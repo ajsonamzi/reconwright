@@ -1,0 +1,7 @@
+{
+  "id": "109",
+  "title": "A loop that skips its assertions",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "silently leave out an expect()"
+}

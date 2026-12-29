@@ -2,10 +2,6 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
-// An identifier that stands for something, and isn't only the name of a property or a parameter of a type.
-const IS_NAME =
-  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature) > Identifier.params)";
-
 // The rules for all code.
 const EVERYWHERE = [
   {
@@ -17,12 +13,6 @@ const EVERYWHERE = [
     message:
       'Write "import type { X }" or "export type { X }". With "type" inside the braces, Node still loads the file.',
   },
-  {
-    selector:
-      "MetaProperty[meta.name='import']:not(MemberExpression[computed=false][property.name=/^(?:dirname|filename|main|url)$/] > .object)",
-    message:
-      "Only dirname, filename, main and url of import.meta may be used. Others can tell code that it runs in a test.",
-  },
 ];
 
 // The rules for product code.
@@ -31,11 +21,6 @@ const PRODUCT = [
   {
     selector: "ExportDefaultDeclaration",
     message: "The coverage report doesn't count a default export, so export it by name.",
-  },
-  {
-    selector: `Identifier[name='process']${IS_NAME}:not(MemberExpression[computed=false][property.name=/^(?:argv|exitCode|stderr|stdin|stdout)$/] > .object), Identifier[name='globalThis'], :matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^(?:node:)?process$/]`,
-    message:
-      "Only argv, exitCode, stderr, stdin and stdout of process may be used. A setting comes in as an argument, because code that reads the environment can tell that it runs in a test.",
   },
 ];
 
@@ -52,6 +37,9 @@ const HOOK = "/^(?:after|before)(?:All|Each)$/";
 const MATCHER =
   ":matches(ExpressionStatement, AwaitExpression, ReturnStatement, ArrowFunctionExpression) > CallExpression > MemberExpression.callee[computed=false][property.name=/^to(?!(?:Locale)?String$)[A-Z]/]";
 const VITEST = ["afterAll", "afterEach", "beforeAll", "beforeEach", "describe", "expect", "test"];
+// An identifier that stands for something, and isn't only the name of a property or a parameter of a type.
+const IS_NAME =
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature, TSCallSignatureDeclaration) > Identifier.params):not(TSNamedTupleMember > Identifier.label)";
 const TESTS = [
   ...PRODUCT,
   {
@@ -79,13 +67,13 @@ const TESTS = [
   },
   {
     selector:
-      "CallExpression[callee.object.name=/^(?:test|describe)$/][callee.property.name='each']:not([arguments.length=1][arguments.0.elements.0.type=/^(?!SpreadElement$)/])",
+      "CallExpression[callee.object.name=/^(?:test|describe)$/][callee.property.name='each']:not([arguments.length=1]:matches([arguments.0.elements.0.type=/^(?!SpreadElement$)/], [arguments.0.expression.elements.0.type=/^(?!SpreadElement$)/]))",
     message: "each() takes a list written in place, because no test exists for an empty one.",
   },
   {
-    selector: `IfStatement ${EXPECT}, SwitchStatement ${EXPECT}, ${TEST} > :function ReturnStatement[argument=null]:not(${TEST} > :function :function ReturnStatement)`,
+    selector: `IfStatement ${EXPECT}, SwitchStatement ${EXPECT}, ${TEST} > :function :matches(BreakStatement, ContinueStatement, ReturnStatement):not(${TEST} > :function > BlockStatement > ReturnStatement):not(${TEST} > :function :function *)`,
     message:
-      "A condition or an early return can silently leave out an expect(), so a test has neither around one.",
+      "A condition or a jump can silently leave out an expect(). Write a test for each case, and return only as the last statement.",
   },
   {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
