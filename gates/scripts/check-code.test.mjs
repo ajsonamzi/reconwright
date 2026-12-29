@@ -168,7 +168,8 @@ test("fails on what a tool's own report shows, whatever its exit code", () => {
   const survivors = (missed) => ({ noticed: { ...NOTICED, files: { "packages/a/src/b.ts": { mutants: [...Array(100 - missed).fill(mutants[0]), ...Array(missed).fill({ status: "Survived" })] } } } });
   passes("mutation", survivors(20));
   fails("mutation", survivors(21), /packages\/a: tests notice 79 of 100 changes to the code, and 80%/);
-  assert.match(check("mutation", { noticed: { ...NOTICED, files: {} } }).output, /nothing to change in packages\/a\/src\/b\.ts/);
+  const passesOn = { files: { ...PRODUCT, "packages/a/src/index.ts": "" } };
+  assert.match(passes("mutation", passesOn), /^nothing to change in packages\/a\/src\/index\.ts$/m);
   const stale = { files: { ...PRODUCT, "reports/mutation/mutation.json": JSON.stringify(NOTICED) }, noticed: null };
   fails("mutation", stale, /mutation\.json: this file can't be read as JSON/);
 });

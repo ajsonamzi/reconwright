@@ -4,7 +4,8 @@ export default {
   testRunner: "vitest",
   plugins: ["@stryker-mutator/vitest-runner"],
   // Run every test, also one that Vitest can't connect to the changed file.
-  vitest: { configFile: "vitest.config.ts", related: false },
+  // Each file has a process of its own, as in the unit-tests check.
+  vitest: { configFile: "vitest.config.ts", related: false, pool: "forks" },
   coverageAnalysis: "perTest",
   // Go on after the first failure, so the report names every test that noticed a change.
   disableBail: true,

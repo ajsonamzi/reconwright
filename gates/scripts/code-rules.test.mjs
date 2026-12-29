@@ -188,13 +188,15 @@ test("wants every test to fail for a change, and enough changes noticed in every
   const all = Array(4).fill(killed("0", "1"));
   const found = (files, testFiles = tests) => messages(mutationProblems([src, test, "packages/a/test/help.ts"], { files, testFiles }, 80));
   assert.deepEqual(found({ [src]: { mutants: all } }), []);
-  for (const status of ["Survived", "NoCoverage", "Ignored", "anything"]) {
-    assert.deepEqual(found({ [src]: { mutants: [...all, { status }] } }), []);
-    assert.deepEqual(found({ [src]: { mutants: [...all, { status }, { status }] } }), ["packages/a: tests notice 4 of 6 changes to the code, and 80% is the least"]);
+  const loading = "An error occurred outside of a test run: x";
+  const crash = { status: "RuntimeError", statusReason: `Test runner crashed. Last time the error message was: ${loading}` };
+  for (const missed of [{ status: "Survived" }, { status: "NoCoverage", statusReason: loading }, { status: "Ignored" }, { status: "RuntimeError" }, crash]) {
+    assert.deepEqual(found({ [src]: { mutants: [...all, missed] } }), []);
+    assert.deepEqual(found({ [src]: { mutants: [...all, missed, missed] } }), ["packages/a: tests notice 4 of 6 changes to the code, and 80% is the least"]);
   }
-  for (const status of ["Timeout", "RuntimeError"]) {
-    assert.deepEqual(found({ [src]: { mutants: [...all, { status }, { status }] } }), []);
-    assert.deepEqual(found({ [src]: { mutants: [{ status }] } }), [idle("x"), idle("y")]);
+  for (const noticed of [{ status: "Timeout" }, { status: "RuntimeError", statusReason: loading }]) {
+    assert.deepEqual(found({ [src]: { mutants: [...all, noticed, noticed] } }), []);
+    assert.deepEqual(found({ [src]: { mutants: [noticed] } }), [idle("x"), idle("y")]);
   }
   assert.equal(found({ [src]: { mutants: [...Array(79).fill(killed("0", "1")), ...Array(21).fill({ status: "Survived" })] } }).length, 1);
   // Another package can't make up for one, and another file of the same package can.

@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
+import ts from "typescript";
 import tseslint from "typescript-eslint";
 
 // The rules for all code.
@@ -146,16 +147,16 @@ const expectPromise = {
         );
       const source = esTreeNodeToTSNodeMap.get(value);
       if (!source) throw new Error("this rule needs type information");
-      const type = program.getTypeChecker().getTypeAtLocation(source);
-      // The elements of a list too, as in expect(amounts.map(read)).
-      const kinds = [type, type.getNumberIndexType()].flatMap((kind) =>
-        kind?.isUnion() ? kind.types : (kind ?? []),
-      );
-      if (kinds.some((kind) => kind.getProperty("then"))) {
+      const checker = program.getTypeChecker();
+      const type = checker.getTypeAtLocation(source);
+      const kinds = type.isUnion() ? type.types : [type];
+      // The name of a type also shows a promise in a list, as in expect(amounts.map(read)).
+      const name = checker.typeToString(type, source, ts.TypeFormatFlags.NoTruncation);
+      if (/\bPromise(?:Like)?</.test(name) || kinds.some((kind) => kind.getProperty("then"))) {
         context.report({
           node,
           message:
-            "This checks the promise, not its value. Write await expect(promise).resolves or .rejects.",
+            "This checks the promise, not its value. Write await expect(promise).resolves or .rejects, and Promise.all() for a list.",
         });
       }
     },
