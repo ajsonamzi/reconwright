@@ -28,6 +28,13 @@ test("reads rand and cents", () => {
   expect(toCents("12.50")).toBe(1250);
 });
 
+test.each([
+  ["0.00", 0],
+  ["1.05", 105],
+])("reads %s", (amount, cents) => {
+  expect(toCents(amount)).toBe(cents);
+});
+
 test("refuses anything else", () => {
   expect(() => toCents("12.5")).toThrow("not an amount");
 });

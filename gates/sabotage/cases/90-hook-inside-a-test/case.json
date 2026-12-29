@@ -3,5 +3,5 @@
   "title": "A check after the test, where Vitest leaves it out",
   "check": "lint",
   "setup": "sample-package.mjs",
-  "expect": "defined too late"
+  "expect": "silently leave it out"
 }
