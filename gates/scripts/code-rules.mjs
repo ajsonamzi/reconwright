@@ -94,10 +94,10 @@ const packageOf = (file) => file.split("/").slice(0, 2).join("/");
  * when the code runs, and for test/ also under "devDependencies". A test may also use Vitest. The other
  * tools of the repository aren't for tests: some can load code that these rules never see.
  * @param {string} file
- * @param {{ module: string, resolved: string, coreModule: boolean }} dependency from dependency-cruiser's report
+ * @param {{ module: string, resolved: string, coreModule: boolean, dependencyTypes?: string[] }} dependency from dependency-cruiser's report
  * @param {Record<string, any>} manifests every package.json, by its folder
  */
-function importProblem(file, { module, resolved, coreModule }, manifests) {
+function importProblem(file, { module, resolved, coreModule, dependencyTypes = [] }, manifests) {
   const own = packageOf(file);
   if (/^\.\.?\//.test(module)) {
     const path = posix.join(posix.dirname(file), module);
@@ -117,8 +117,12 @@ function importProblem(file, { module, resolved, coreModule }, manifests) {
   if (coreModule) return null;
   const { dependencies, devDependencies } = manifests[own] ?? {};
   const declared = SOURCE.test(file) ? { ...dependencies } : { ...devDependencies, ...dependencies };
-  if (!Object.hasOwn(declared, name)) return `${own}/package.json doesn't declare it for this use`;
-  if (String(declared[name]).startsWith("npm:")) return "it is declared under another name than its own, so these rules can't judge it";
+  // Types that are published by themselves are declared as "@types/foo", but imported from "foo".
+  const types = `@types/${name.replace(/^@/, "").replace("/", "__")}`;
+  const onlyTypes = dependencyTypes.includes("type-only") && resolved.includes(`node_modules/${types}/`);
+  const key = onlyTypes && !Object.hasOwn(declared, name) ? types : name;
+  if (!Object.hasOwn(declared, key)) return `${own}/package.json doesn't declare it for this use`;
+  if (String(declared[key]).startsWith("npm:")) return "it is declared under another name than its own, so these rules can't judge it";
   // A declared name can be a link to any folder.
   if (!PRODUCT.test(resolved) && !/(?:^|\/)node_modules\//.test(resolved)) return `it leads to ${resolved}, outside packages/ and apps/`;
   return null;

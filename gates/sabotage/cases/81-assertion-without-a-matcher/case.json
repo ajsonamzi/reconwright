@@ -1,0 +1,7 @@
+{
+  "id": "81",
+  "title": "An assertion that checks nothing",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "until a matcher"
+}
