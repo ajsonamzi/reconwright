@@ -206,7 +206,8 @@ test("wants every test to fail for a change, and enough changes noticed in every
   assert.deepEqual(found({ [src]: { mutants: all }, "packages/a/src/c.ts": poor }), []);
   assert.deepEqual(found({ [src]: { mutants: [killed("0")] } }), [idle("y")]);
   assert.deepEqual(found({}), [idle("x"), idle("y")]);
-  assert.deepEqual(found({ [src]: { mutants: all } }, {}), [`${test}: stryker.config.js leaves this file out, so this check can't see it`]);
+  assert.deepEqual(found({ [src]: { mutants: [killed("0", `${test}#z`)] } }), [idle("y"), `a change to the code gave a test the new name "${test}#z"; its name may not come from the code`]);
+  assert.deepEqual(found({ [src]: { mutants: [{ status: "Timeout" }] } }, {}), [`${test}: stryker.config.js leaves this file out, so this check can't see it`]);
 });
 
 test("wants enough of every source file covered", () => {

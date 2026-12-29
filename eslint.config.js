@@ -144,13 +144,16 @@ const expectPromise = {
       if (!source) throw new Error("this rule needs type information");
       const type = checker.getTypeAtLocation(source);
       const kinds = type.isUnion() ? type.types : [type];
-      // The name of a type also shows a promise in a list, as in expect(amounts.map(read)). A function
-      // that returns one isn't a promise: "=> Promise<number>" or "read(): Promise<number>".
-      const name = checker.typeToString(type, source, ts.TypeFormatFlags.NoTruncation);
-      return (
-        /(?<!=> |\): )\bPromise(?:Like)?</.test(name) ||
-        kinds.some((kind) => kind.getProperty("then"))
-      );
+      return kinds.some((kind) => {
+        // A function isn't a promise, also if it returns one: expect(() => read()).toThrow().
+        if (kind.getCallSignatures().length > 0) return false;
+        // The name of a type also shows a promise in a list, as in expect(amounts.map(read)), or as the
+        // result of a function inside an object, which is fine.
+        const name = checker.typeToString(kind, source, ts.TypeFormatFlags.NoTruncation);
+        return (
+          kind.getProperty("then") !== undefined || /(?<!=> |\): )\bPromise(?:Like)?</.test(name)
+        );
+      });
     };
     return {
       CallExpression(node) {
