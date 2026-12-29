@@ -1,0 +1,7 @@
+{
+  "id": "130",
+  "title": "A test that needs the one before it",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "A test may only set its own variables"
+}

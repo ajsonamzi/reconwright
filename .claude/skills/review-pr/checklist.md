@@ -42,6 +42,7 @@ One section for each area the review record reports on. Write down what you chec
 - No check can pass because it found nothing to check: no files, no tests, an empty list, a format it couldn't read.
 - A test doesn't compare a value with itself, or with a constant it imports from the code under test.
 - A test fails because of what its `expect()` says, not only because the code or a hook such as `beforeEach` or `afterEach` throws an error. The mutation check can't tell the two apart.
+- Each test works without the ones before it: it changes no list, object, file or other state that a later one needs.
 - Tests check with Vitest's `expect()` only. No package adds another assertion library.
 - Stand-ins for other systems also return broken and empty answers, and the test checks what was sent to them.
 - Proof that something works comes with proof that it fails when it should.

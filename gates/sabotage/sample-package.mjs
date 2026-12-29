@@ -98,15 +98,18 @@ describe("cents", () => {
     const later = (amount: string): number | Promise<number> => Promise.resolve(toCents(amount));
     expect(() => later("5")).toThrow("not an amount");
     expect({ later }).toHaveProperty("later");
+    expect(toCents("0.05")).not.toBeInstanceOf(Promise);
   });
 
   test("can be cleaned up", () => {
     const row: { test: string; expect: number } = { test: "0.05", expect: 5 };
+    let closed = 0;
     try {
       expect(toCents(row.test)).toBe(row.expect);
     } finally {
-      cents = 0;
+      closed += 1;
     }
+    expect(closed).toBe(1);
   });
 
   describe.each([1, 2] as const satisfies number[])("%i times", (times) => {
