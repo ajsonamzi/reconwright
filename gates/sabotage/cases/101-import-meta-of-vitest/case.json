@@ -1,0 +1,7 @@
+{
+  "id": "101",
+  "title": "Code that uses what Vitest adds to import.meta",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "of import.meta may be used"
+}

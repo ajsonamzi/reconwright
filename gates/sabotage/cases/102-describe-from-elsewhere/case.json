@@ -1,0 +1,7 @@
+{
+  "id": "102",
+  "title": "A suite function from another file",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "belongs to Vitest"
+}
