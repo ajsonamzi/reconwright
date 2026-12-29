@@ -15,7 +15,7 @@ Phase 1 needs a linter, a mutation testing tool and a dependency checker. In a t
 | `graceful-fs` | BlueOak-1.0.0 | dependency-cruiser |
 | `caniuse-lite` | CC-BY-4.0 | Stryker |
 
-- [BlueOak-1.0.0](https://blueoakcouncil.org/license/1.0.0) is permissive. It asks that anyone who gets a copy of the software also gets the licence or a link to it. The [SPDX licence list](https://spdx.org/licenses/BlueOak-1.0.0.html) marks it as OSI approved.
+- [BlueOak-1.0.0](https://blueoakcouncil.org/license/1.0.0) is permissive. It asks that anyone who gets a copy of the software also gets the licence or a link to it. It is [OSI approved](https://opensource.org/license/blue-oak-model-license).
 - [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) allows any use, also commercial, with credit to the source. It is meant for content, and here it covers a table of browser data.
 
 Neither is copyleft. All pages were read on 28 December 2026.
