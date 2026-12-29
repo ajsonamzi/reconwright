@@ -41,7 +41,8 @@ const HOOK = "/^(?:after|before)(?:All|Each)$/";
 const MATCHER =
   ":matches(ExpressionStatement, AwaitExpression, ReturnStatement, ArrowFunctionExpression) > CallExpression > MemberExpression.callee[computed=false][property.name=/^to(?!(?:Locale)?String$)[A-Z]/]";
 const IS_NAME =
-  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not(Property[shorthand=false] > Identifier.key):not(:matches(TSPropertySignature, TSMethodSignature, PropertyDefinition, MethodDefinition)[computed=false] > Identifier.key)";
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature) > Identifier.params)";
+const VITEST = ["afterAll", "afterEach", "beforeAll", "beforeEach", "describe", "expect", "test"];
 const TESTS = [
   ...PRODUCT,
   {
@@ -62,9 +63,9 @@ const TESTS = [
       "This must stand at the top of the file or directly in describe(). Anywhere else, Vitest may silently leave it out.",
   },
   {
-    selector: `${DESCRIBE} > :function > BlockStatement > :not(ExpressionStatement, VariableDeclaration, FunctionDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)`,
+    selector: `${DESCRIBE} > :function > BlockStatement > :matches(IfStatement, SwitchStatement, ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement, TryStatement, LabeledStatement, BlockStatement, ReturnStatement, ThrowStatement)`,
     message:
-      "Only tests, hooks and declarations may stand directly in describe(). An early return, for one, silently leaves out the tests after it.",
+      "No condition, loop, return or the like may stand directly in describe(). An early return, for one, silently leaves out the tests after it.",
   },
   {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
@@ -90,9 +91,19 @@ const TESTS = [
     message: "This takes one function, written in place and without arguments.",
   },
   {
-    selector:
-      "ImportDeclaration[source.value='vitest'] > ImportSpecifier[local.name!=/^(?:(?:after|before)(?:All|Each)|describe|expect|test)$/]",
+    selector: VITEST.map(
+      (name) => `ImportSpecifier[imported.name='${name}'][local.name!='${name}']`,
+    ).join(", "),
     message: "Use Vitest's functions by their own names, because these rules go by name.",
+  },
+  {
+    selector: `ImportDeclaration[source.value!='vitest'] > [local.name=/^(?:${VITEST.join("|")})$/], :matches(VariableDeclarator, FunctionDeclaration, ClassDeclaration)[id.name=/^(?:${VITEST.join("|")})$/]`,
+    message: "This name belongs to Vitest in a test, because these rules go by name.",
+  },
+  {
+    selector: `MemberExpression[property.name=/^toThrow/] > MemberExpression.object[property.name='not'] > ${EXPECT}`,
+    message:
+      "This passes when an async function fails. Call the code in the test itself, or await expect(promise).resolves.",
   },
 ];
 
@@ -113,15 +124,7 @@ export default defineConfig(
           paths: [
             {
               name: "vitest",
-              allowImportNames: [
-                "afterAll",
-                "afterEach",
-                "beforeAll",
-                "beforeEach",
-                "describe",
-                "expect",
-                "test",
-              ],
+              allowImportNames: VITEST,
               message: '"vi" can load or replace code by a path that the imports check never sees.',
             },
           ],
