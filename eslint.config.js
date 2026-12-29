@@ -29,6 +29,8 @@ const PRODUCT = [
 const DEFINES =
   "CallExpression:matches([callee.name=/^(?:test|describe)$/], [callee.callee.object.name=/^(?:test|describe)$/])";
 const HOOK = "/^(?:after|before)(?:All|Each)$/";
+// Every object has toString() and toLocaleString(), and they check nothing.
+const MATCHER = "/^to(?!(?:Locale)?String$)[A-Z]/";
 const IS_NAME =
   ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not(Property[shorthand=false] > Identifier.key)";
 const TESTS = [
@@ -56,13 +58,14 @@ const TESTS = [
       "Only expect() itself may be used, not a part of it such as expect.soft() or expect.assertions().",
   },
   {
-    selector:
-      "CallExpression[callee.name='expect']:not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > .object):not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > MemberExpression.object[property.name=/^(?:not|resolves|rejects)$/] > .object):not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > MemberExpression.object[property.name='not'] > MemberExpression.object[property.name=/^(?:resolves|rejects)$/] > .object)",
+    selector: `CallExpression[callee.name='expect']:not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > .object):not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > MemberExpression.object[property.name=/^(?:not|resolves|rejects)$/] > .object):not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > MemberExpression.object[property.name='not'] > MemberExpression.object[property.name=/^(?:resolves|rejects)$/] > .object)`,
     message: "expect() checks nothing until a matcher such as toBe() follows it.",
   },
   {
-    selector: `CallExpression[callee.name=${HOOK}] Identifier[name='expect']`,
-    message: "An expect() here would count for every test, so a test without one would pass.",
+    selector:
+      "CallExpression[callee.name='expect']:not(CallExpression:matches([callee.name='test'], [callee.callee.object.name='test']) > :function *)",
+    message:
+      "Write expect() inside the test itself. From a shared function or beforeEach() it can count for a test that checks nothing.",
   },
   {
     selector: `Identifier[name=${HOOK}]${IS_NAME}:not(CallExpression > Identifier.callee)`,
