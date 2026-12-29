@@ -19,10 +19,10 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19, 61, 69 | Yes |
 | | | format: Prettier ([SPEC-0005](specs/SPEC-0005-code-checks.md), as for the next two; all the code checks refuse settings that differ from `gates/settings/`) | Real | 51, 52 | Yes |
-| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77 | Yes |
+| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77, 80, 81 | Yes |
 | | | types: TypeScript, strict, every code file read | Real | 54, 55, 62 | Yes |
 | | | imports: dependency-cruiser, which code may use which, and only declared packages ([SPEC-0006](specs/SPEC-0006-imports-and-unit-tests.md), as for the next one) | Real | 56, 65, 67, 68, 70, 71, 74, 78 | Yes |
-| | | unit-tests: Vitest on Node's own loader, every test run and passed the first time, 90% of lines, branches and functions covered in every file | Real | 57 to 59, 63, 64, 72, 75, 76 | Yes |
+| | | unit-tests: Vitest on Node's own loader, every test run and passed the first time, 90% of lines, branches and functions covered in every file | Real | 57 to 59, 63, 64, 72, 75, 76, 79 | Yes |
 | L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | | mutation: Stryker, break threshold 80% | Stub (Phase 1) | 20 (stub guard) | No |

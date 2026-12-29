@@ -126,6 +126,25 @@ test("lets code import its own package, Node, and what it declares", () => {
   for (const file of [src, helper, test]) for (const module of ["test", "node:test", "test/reporters"]) assert.match(why(file, module, true), /^tests use Vitest/);
 });
 
+test("lets code use types that are published by themselves", () => {
+  const declared = { "@types/foo": "1", "@types/x__y": "1", "@types/odd": "npm:other@1" };
+  const why = (module, types, { where = "dependencies", dependencyTypes = ["npm", "type-only"], file = "packages/a/src/b.ts" } = {}) => {
+    const resolved = `node_modules/.pnpm/p/node_modules/${types}/index.d.ts`;
+    const report = { summary: { violations: [] }, modules: [{ source: file, dependencies: [{ module, resolved, coreModule: false, dependencyTypes }] }] };
+    return importProblems([file], report, { "packages/a": { exports: "./src/index.ts", [where]: declared } }).map(({ message }) => message.split(": ")[1]);
+  };
+  assert.deepEqual(why("foo", "@types/foo"), []);
+  assert.deepEqual(why("foo/part", "@types/foo"), []);
+  assert.deepEqual(why("@x/y", "@types/x__y"), []);
+  const undeclared = ["packages/a/package.json doesn't declare it for this use"];
+  assert.deepEqual(why("foo", "@types/foo", { dependencyTypes: ["npm"] }), undeclared); // Node would find no code
+  assert.deepEqual(why("foo", "foo"), undeclared);
+  assert.deepEqual(why("bar", "@types/bar"), undeclared);
+  assert.deepEqual(why("foo", "@types/foo", { where: "devDependencies" }), undeclared);
+  assert.deepEqual(why("foo", "@types/foo", { where: "devDependencies", file: "packages/a/test/b.test.ts" }), []);
+  assert.deepEqual(why("odd", "@types/odd"), ["it is declared under another name than its own, so these rules can't judge it"]);
+});
+
 test("wants one entry in every package, the same for everyone", () => {
   const found = (folder, exports) => messages(importProblems([], { summary: { violations: [] }, modules: [] }, { [folder]: { exports } }));
   assert.deepEqual(found("packages/a", "./src/index.ts"), []);

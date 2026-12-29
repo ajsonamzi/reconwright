@@ -1,0 +1,7 @@
+{
+  "id": "79",
+  "title": "A test that ends before its assertion",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "got none"
+}
