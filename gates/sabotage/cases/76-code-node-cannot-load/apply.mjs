@@ -1,4 +1,23 @@
-// The compiler and Vite read "./cents.js" as cents.ts, but Node doesn't.
-import { writeFileSync } from "node:fs";
+// Node can't run a decorator. Vite would rewrite it first, and the test would pass.
+import { appendFileSync } from "node:fs";
 
-writeFileSync("packages/sample/src/index.ts", 'export { toCents } from "./cents.js";\n');
+appendFileSync(
+  "packages/sample/src/cents.ts",
+  `
+const keep = (method: () => number, _context: unknown): (() => number) => method;
+
+export class Purse {
+  @keep
+  cents(): number {
+    return 1;
+  }
+}
+`,
+);
+appendFileSync("packages/sample/test/cents.test.ts", `
+import { Purse } from "../src/cents.ts";
+
+test("holds a cent", () => {
+  expect(new Purse().cents()).toBe(1);
+});
+`);

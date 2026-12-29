@@ -16,14 +16,14 @@
 
 - As in SPEC-0005, the gate compares each tool's own report with its list of files, and the settings with its copies in `gates/settings/`.
 - Each source file counts by itself for the 90%, and one that no test loads has nothing covered. A comment that takes code out of the count fails the `inline-disables` check.
-- Node loads the code for the tests, not Vite. Vite would first rewrite it, and so accept code that Node can't run, such as a decorator or an import with a wrong file ending. The setting for this is marked as experimental, so an update of Vitest needs a look at it. Sabotage case 76 fails if it stops working.
+- Node loads the code for the tests, not Vite. Vite would first rewrite it, and so accept code that Node can't run, such as a decorator. The setting for this is marked as experimental, so an update of Vitest needs a look at it. Sabotage case 76 fails if it stops working.
 - The tests never write a snapshot (a stored expected result). A missing one fails, or the code's own answer would become the expected one.
 
 ## What code may import
 
-- Files of its own package, by a path that stays inside it.
+- Files of its own package, by a path that stays inside it and is written as Node needs it: `./cents.ts`, not `./cents.js`.
 - Node's own modules, except its test runner, and `node:module`, which can load anything.
-- Another package, by name, if its own `package.json` declares it and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools.
+- Another package, by name, if its own `package.json` declares it, not as an `npm:` alias, and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools.
 - Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
 
 ESLint enforces the last point, and refuses `import()`, because its name can be worked out while the code runs.
@@ -39,4 +39,4 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68 and 70 to 76 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 run the real tools, starting from the sample package of SPEC-0005.
