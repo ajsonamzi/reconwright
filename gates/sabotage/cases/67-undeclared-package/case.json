@@ -1,0 +1,7 @@
+{
+  "id": "67",
+  "title": "A package that isn't declared",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "apps/sample/package.json doesn't declare it"
+}

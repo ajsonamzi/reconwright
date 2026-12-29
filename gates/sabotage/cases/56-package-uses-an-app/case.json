@@ -1,0 +1,7 @@
+{
+  "id": "56",
+  "title": "A package that uses an app",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "package-uses-app"
+}

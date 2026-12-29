@@ -1,0 +1,7 @@
+{
+  "id": "63",
+  "title": "Settings that leave out a test file",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "no test in this file ran"
+}

@@ -1,19 +1,31 @@
 // Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codeFiles, placeProblems, printable, SETTINGS, settingsProblems, unreadProblems } from "./code-rules.mjs";
+import {
+  codeFiles,
+  coverageProblems,
+  importProblems,
+  placeProblems,
+  printable,
+  productFiles,
+  SETTINGS,
+  settingsProblems,
+  testRunProblems,
+  unreadProblems,
+} from "./code-rules.mjs";
 
 const messages = (problems) => problems.map(({ file, message }) => (file ? `${file}: ${message}` : message));
 
 test("covers all code but the gates", () => {
   const code = ["eslint.config.js", "vitest.config.ts", "packages/a/src/b.ts", "tools/x.mts", "apps/a/x.CJS", "y.jsx", "docs/gates/x.ts"];
   assert.deepEqual(codeFiles([...code, "gates/scripts/lib.mjs", "README.md", "packages/a/package.json", "x.tsv", "jsx"]), code);
+  assert.deepEqual(productFiles(code), ["packages/a/src/b.ts", "apps/a/x.CJS"]);
 });
 
 test("lets only known files stand in a package, and only known kinds outside", () => {
   const good = [
     "packages/core/src/index.ts", "apps/cli-2/src/a/b_c/d-e.ts", "packages/core/test/a.test.ts", "packages/core/test/deep/help.ts",
-    "packages/core/README.md", "apps/cli/package.json", "eslint.config.js", "tsconfig.json",
+    "packages/core/README.md", "apps/cli/package.json", "eslint.config.js", "vitest.config.ts", "dependency-cruiser.config.js",
     "gates/scripts/lib.mjs", "gates/tools/x.py", "docs/x.md", "README.md", "package.json", "pnpm-lock.yaml", ".github/x.yml", "LICENSE",
     ".github/CODEOWNERS", ".gitignore", ".prettierrc.json",
   ];
@@ -37,7 +49,7 @@ test("wants every settings file to be the same as the gate's copy", () => {
   const same = Object.fromEntries(SETTINGS.flatMap((file) => [[file, file], [`gates/settings/${file}`, file]]));
   const found = (change) => messages(settingsProblems((path) => ({ ...same, ...change })[path] ?? null));
   assert.deepEqual(found({}), []);
-  assert.equal(SETTINGS.length, 3);
+  assert.equal(SETTINGS.length, 5);
   for (const file of SETTINGS) {
     const wrong = [`${file}: these settings aren't the same as gates/settings/${file}`];
     assert.deepEqual(found({ [file]: `${file} ` }), wrong);
@@ -60,4 +72,90 @@ test("leaves out a line that holds a possible ID or card number", () => {
   const hidden = "(line not shown: it holds a possible ID or card number)";
   assert.equal(printable(`a.ts\npackages/a/src/${number}.ts\r\n  Type "${number}" is wrong\nb 12`), `a.ts\n${hidden}\n${hidden}\nb 12`);
   assert.equal(printable(""), "");
+});
+
+test("reports every broken import rule, and files that weren't read", () => {
+  const violation = { from: "a.ts", to: "b.ts", rule: { name: "no-cycle", severity: "error" } };
+  const report = (violations, ...read) => ({ summary: { violations }, modules: read.map((source) => ({ source, dependencies: [] })) });
+  assert.deepEqual(importProblems(["a.ts"], report([], "a.ts", "node_modules/x/index.js"), {}), []);
+  assert.deepEqual(messages(importProblems(["a.ts"], report([violation], "a.ts"), {})), ["a.ts: no-cycle: uses b.ts"]);
+  assert.equal(importProblems(["a.ts"], report(Array(256).fill(violation), "a.ts"), {}).length, 256);
+  assert.match(messages(importProblems(["a.ts", "c.ts"], report([], "a.ts"), {}))[0], /^c\.ts: dependency-cruiser\.config\.js leaves this file out/);
+});
+
+test("lets code import its own package, Node, and what it declares", () => {
+  const manifests = {
+    ".": { devDependencies: { vitest: "1", "top-tool": "1" }, dependencies: { "top-code": "1" } },
+    "packages/a": { exports: "./src/index.ts", dependencies: { "@x/used": "1", plain: "1" }, devDependencies: { "own-tool": "1" } },
+  };
+  const why = (file, module, coreModule = false, resolved = "node_modules/x/index.js") => {
+    const report = { summary: { violations: [] }, modules: [{ source: file, dependencies: [{ module, resolved, coreModule }] }, { source: "other.js", dependencies: [{ module: "nope" }] }] };
+    const [problem, ...more] = importProblems([file], report, manifests);
+    assert.deepEqual(more, []);
+    if (problem) assert.ok(problem.message.startsWith(`imports "${module}": `) && problem.file === file);
+    return problem?.message.slice(`imports "${module}": `.length);
+  };
+  const [src, helper, test] = ["packages/a/src/x/b.ts", "packages/a/test/help.ts", "packages/a/test/b.test.ts"];
+  for (const module of ["./c.ts", "../index.ts", "../../package.json", "@x/used", "@x/used/part", "plain", "plain/part.js"]) assert.equal(why(src, module), undefined, module);
+  assert.equal(why(src, "fs", true), undefined);
+  assert.equal(why(src, "fs/promises", true), undefined);
+  for (const file of [helper, test]) for (const module of ["../src/b.ts", "own-tool", "plain"]) assert.equal(why(file, module), undefined, module);
+  assert.equal(why(test, "vitest"), undefined);
+
+  const path = "a path may not lead out of the package; declare the other package and import it by name";
+  for (const module of ["../../../b/src/index.ts", "../../../ab/x.ts", "../../../../engine.ts", "../../node_modules/plain/x.js", "../../../../node_modules/vitest/x.js"]) {
+    assert.equal(why(src, module), path, module);
+  }
+  const undeclared = "packages/a/package.json doesn't declare it for this use";
+  for (const module of ["own-tool", "top-tool", "top-code", "@x/other", "plainer", "toString", "#in", "/x.ts", "file:///x.ts", "@x"]) assert.equal(why(src, module), undeclared, module);
+  for (const module of ["top-code", "top-tool"]) assert.equal(why(test, module), undeclared);
+  assert.equal(why("apps/b/src/c.ts", "plain"), undeclared.replace("packages/a", "apps/b"));
+  for (const file of [src, helper]) for (const module of ["vitest", "vitest/config"]) assert.match(why(file, module), /^only a \.test\.ts file/);
+  const plain = 'use Vitest as import { test } from "vitest"';
+  assert.equal(why(test, "vitest/node"), plain);
+  for (const module of ["module", "node:module"]) assert.equal(why(src, module, true), "it can load code in ways these rules can't see");
+  for (const resolved of ["packages/b/src/index.ts", "../x/node_modules/y/z.js"]) assert.equal(why(src, "plain", false, resolved), undefined);
+  for (const resolved of ["gates/lib/x.ts", "../x.ts", "tools/packages/x.ts", "not_node_modules/x.ts"]) {
+    assert.equal(why(src, "plain", false, resolved), `it leads to ${resolved}, outside packages/ and apps/`);
+  }
+  assert.equal(why(src, "own-tool", false, "own-tool"), undeclared); // not installed, so it leads nowhere
+  for (const file of [src, helper, test]) for (const module of ["test", "node:test", "test/reporters"]) assert.match(why(file, module, true), /^tests use Vitest/);
+});
+
+test("wants one entry in every package, the same for everyone", () => {
+  const found = (folder, exports) => messages(importProblems([], { summary: { violations: [] }, modules: [] }, { [folder]: { exports } }));
+  assert.deepEqual(found("packages/a", "./src/index.ts"), []);
+  for (const wrong of [undefined, "./src/other.ts", { default: "./src/index.ts" }, ["./src/index.ts"]]) {
+    assert.deepEqual(found("packages/a", wrong), ['packages/a/package.json: "exports" must be "./src/index.ts"']);
+    for (const folder of ["apps/a", "."]) assert.deepEqual(found(folder, wrong), []);
+  }
+});
+
+test("wants every test file to run, and every test to pass the first time", () => {
+  const file = "packages/a/test/b.test.ts";
+  const files = [file, "packages/a/test/help.ts", "packages/a/src/b.ts"];
+  const ran = (change) => ({ file, name: "x", state: "passed", fails: false, retry: false, ...change });
+  const found = (...tests) => messages(testRunProblems(files, tests));
+  assert.deepEqual(found(ran()), []);
+  for (const state of ["skipped", "failed", "pending", "anything"]) {
+    assert.deepEqual(found(ran(), ran({ state })), [`${file}: the test "x" didn't pass (${state})`]);
+  }
+  assert.deepEqual(found(ran({ fails: true })), [`${file}: the test "x" is expected to fail`]);
+  assert.deepEqual(found(ran({ retry: true })), [`${file}: the test "x" may be tried again after it fails`]);
+  assert.deepEqual(found(ran({ file: "packages/a/test/c.test.ts" })), [`${file}: no test in this file ran`]);
+  assert.deepEqual(found(), [`${file}: no test in this file ran`, "no test ran"]);
+  assert.deepEqual(messages(testRunProblems(["packages/a/src/b.ts"], [])), ["no test ran"]);
+});
+
+test("wants enough of every source file covered", () => {
+  const file = "packages/a/src/b.ts";
+  const part = (covered, total) => ({ covered, total });
+  const found = (coverage) => messages(coverageProblems([file, "packages/a/test/b.test.ts"], coverage, 90));
+  const of = (lines, branches = part(0, 0), functions = part(0, 0)) => found({ [file]: { lines, branches, functions } });
+  assert.deepEqual(of(part(9, 10), part(18, 20)), []);
+  assert.deepEqual(of(part(0, 0)), []); // only types
+  assert.deepEqual(of(part(89, 100)), [`${file}: tests cover 89 of 100 lines, and 90% is the least`]);
+  assert.deepEqual(of(part(1, 1), part(1, 2)), [`${file}: tests cover 1 of 2 branches, and 90% is the least`]);
+  assert.deepEqual(of(part(7, 7), part(0, 0), part(3, 5)), [`${file}: tests cover 3 of 5 functions, and 90% is the least`]);
+  assert.deepEqual(found({ "packages/a/src/c.ts": {} }), [`${file}: the coverage report leaves this file out`]);
 });

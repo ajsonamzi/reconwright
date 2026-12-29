@@ -1,0 +1,7 @@
+{
+  "id": "70",
+  "title": "Code that makes its own loader",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "it can load code in ways these rules can't see"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "72",
+  "title": "A function on one line that no test calls",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "functions, and 90% is the least"
+}

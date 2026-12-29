@@ -1,0 +1,7 @@
+{
+  "id": "75",
+  "title": "A suite that is still to do",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "(todo)"
+}

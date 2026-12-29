@@ -1,0 +1,7 @@
+{
+  "id": "73",
+  "title": "A test that loads code outside its package",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "can load or replace code"
+}

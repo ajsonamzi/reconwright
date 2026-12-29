@@ -1,0 +1,7 @@
+{
+  "id": "64",
+  "title": "A test that is expected to fail",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "is expected to fail"
+}

@@ -1,5 +1,7 @@
-// The rules of the code checks (docs/specs/SPEC-0005-code-checks.md). No input or output here, so
-// gates/scripts/code-rules.test.mjs can test them directly.
+// The rules of the code checks (docs/specs/SPEC-0005-code-checks.md and
+// SPEC-0006-imports-and-unit-tests.md). No input or output here, so gates/scripts/code-rules.test.mjs
+// can test them directly.
+import { posix } from "node:path";
 import { findPersonalNumbers } from "./privacy-rules.mjs";
 
 /** @typedef {{ message: string, file?: string }} Problem */
@@ -14,13 +16,16 @@ const ABOUT_PACKAGE = /^(?:packages|apps)\/[a-z\d-]+\/(?:package\.json|README\.m
 const TEXT = /\.(?:md|ya?ml)$/;
 const KNOWN = ["LICENSE", "package.json", ".editorconfig", ".gitattributes", ".gitignore", ".node-version", ".github/CODEOWNERS"];
 /** The settings of the tools. gates/settings/ holds the gate's own copy of each. */
-export const SETTINGS = [".prettierrc.json", "eslint.config.js", "tsconfig.json"];
+export const SETTINGS = [".prettierrc.json", "dependency-cruiser.config.js", "eslint.config.js", "tsconfig.json", "vitest.config.ts"];
 
 /**
  * The code these checks cover: all of it except the gates, which have checks of their own.
  * @param {string[]} files every path in the repository
  */
 export const codeFiles = (files) => files.filter((file) => CODE.test(file) && !file.startsWith("gates/"));
+
+/** @param {string[]} files */
+export const productFiles = (files) => codeFiles(files).filter((file) => PRODUCT.test(file));
 
 /**
  * Files that stand where a check would miss them. Only known kinds of file are allowed, because code
@@ -79,3 +84,106 @@ export const printable = (output) =>
     .split("\n")
     .map((line) => (findPersonalNumbers(line).length > 0 ? "(line not shown: it holds a possible ID or card number)" : line))
     .join("\n");
+
+/** The package or app a file is part of, such as "packages/core". */
+const packageOf = (file) => file.split("/").slice(0, 2).join("/");
+
+/**
+ * Why a file may not import something, or null if it may. Allowed are files of the same package, Node
+ * itself, and a package that package.json declares: for src/ under "dependencies", so that it's there
+ * when the code runs, and for test/ also under "devDependencies". A test may also use Vitest. The other
+ * tools of the repository aren't for tests: some can load code that these rules never see.
+ * @param {string} file
+ * @param {{ module: string, resolved: string, coreModule: boolean }} dependency from dependency-cruiser's report
+ * @param {Record<string, any>} manifests every package.json, by its folder
+ */
+function importProblem(file, { module, resolved, coreModule }, manifests) {
+  const own = packageOf(file);
+  if (/^\.\.?\//.test(module)) {
+    const path = posix.join(posix.dirname(file), module);
+    if (path.startsWith(`${own}/`) && !path.includes("/node_modules/")) return null;
+    return "a path may not lead out of the package; declare the other package and import it by name";
+  }
+  const name = /^(?:@[^/]+\/)?[^/]+/.exec(module)?.[0] ?? module;
+  // A test anywhere else would never run, or run without this check seeing it.
+  if (/^(?:node:)?test$/.test(name)) return "tests use Vitest, so the check of the tests sees them";
+  if (name === "vitest" && !TEST.test(file)) return "only a .test.ts file in test/ may use Vitest, because no other is run";
+  // ESLint limits what may be taken from "vitest", but not from its other entries.
+  if (name === "vitest") return module === name ? null : 'use Vitest as import { test } from "vitest"';
+  if (/^(?:node:)?module$/.test(name)) return "it can load code in ways these rules can't see";
+  if (coreModule) return null;
+  const { dependencies, devDependencies } = manifests[own] ?? {};
+  const declared = SOURCE.test(file) ? { ...dependencies } : { ...devDependencies, ...dependencies };
+  if (!Object.hasOwn(declared, name)) return `${own}/package.json doesn't declare it for this use`;
+  // A declared name can be a link to any folder.
+  if (!PRODUCT.test(resolved) && !/(?:^|\/)node_modules\//.test(resolved)) return `it leads to ${resolved}, outside packages/ and apps/`;
+  return null;
+}
+
+/**
+ * What dependency-cruiser found. Its exit code is the number of errors, and Linux keeps only the
+ * lowest 8 bits of that, so 256 errors would look like none.
+ * @param {string[]} files the product code
+ * @param {any} report its JSON report
+ * @param {Record<string, any>} manifests every package.json, by its folder
+ * @returns {Problem[]}
+ */
+export function importProblems(files, report, manifests) {
+  const broken = report.summary.violations.map(({ from, to, rule }) => ({ file: from, message: `${rule.name}: uses ${to}` }));
+  const refused = report.modules
+    .filter(({ source }) => files.includes(source))
+    .flatMap(({ source, dependencies }) =>
+      dependencies.map((dependency) => ({ file: source, module: dependency.module, why: importProblem(source, dependency, manifests) })),
+    )
+    .filter(({ why }) => why !== null)
+    .map(({ file, module, why }) => ({ file, message: `imports "${module}": ${why}` }));
+  // With another entry, or one for each kind of reader, users could get other code than the checks read.
+  const entries = Object.entries(manifests)
+    .filter(([folder, { exports }]) => folder.startsWith("packages/") && exports !== "./src/index.ts")
+    .map(([folder]) => ({ file: `${folder}/package.json`, message: '"exports" must be "./src/index.ts"' }));
+  const read = report.modules.map(({ source }) => source);
+  return [...broken, ...refused, ...entries, ...unreadProblems(files, read, "dependency-cruiser.config.js")];
+}
+
+/**
+ * What is wrong with a finished test run.
+ * @param {string[]} files the product code
+ * @param {{ file: string, name: string, state: string, fails: boolean, retry: boolean }[]} tests
+ *   what gates/scripts/unit-test-reporter.mjs saw
+ * @returns {Problem[]}
+ */
+export function testRunProblems(files, tests) {
+  const ran = new Set(tests.map(({ file }) => file));
+  const silent = files.filter((file) => TEST.test(file) && !ran.has(file)).map((file) => ({ file, message: "no test in this file ran" }));
+  const problems = tests.flatMap(({ file, name, state, fails, retry }) => {
+    const wrong = [];
+    if (state !== "passed") wrong.push(`didn't pass (${state})`);
+    if (fails) wrong.push("is expected to fail");
+    if (retry) wrong.push("may be tried again after it fails");
+    return wrong.map((what) => ({ file, message: `the test "${name}" ${what}` }));
+  });
+  if (tests.length === 0) problems.push({ message: "no test ran" });
+  return [...silent, ...problems];
+}
+
+/**
+ * Files under src/ that the tests don't cover well enough. Each file counts by itself, so a well
+ * tested package can't make up for a file without tests.
+ * @param {string[]} files the product code
+ * @param {Record<string, any>} coverage Vitest's summary by file, with paths as in `files`
+ * @param {number} limit per cent of lines, of branches and of functions
+ * @returns {Problem[]}
+ */
+export function coverageProblems(files, coverage, limit) {
+  return files
+    .filter((file) => SOURCE.test(file))
+    .flatMap((file) => {
+      if (!Object.hasOwn(coverage, file)) return [{ file, message: "the coverage report leaves this file out" }];
+      // A line counts as covered once it is loaded, so a function on one line needs its own count.
+      return ["lines", "branches", "functions"].flatMap((what) => {
+        const { covered, total } = coverage[file][what];
+        if (covered * 100 >= total * limit) return [];
+        return [{ file, message: `tests cover ${covered} of ${total} ${what}, and ${limit}% is the least` }];
+      });
+    });
+}

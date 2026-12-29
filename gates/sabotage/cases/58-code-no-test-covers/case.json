@@ -1,0 +1,7 @@
+{
+  "id": "58",
+  "title": "Code that no test loads",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "is the least"
+}
