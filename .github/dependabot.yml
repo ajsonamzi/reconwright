@@ -1,6 +1,5 @@
 # Dependabot version bumps are the only pull requests from anyone other than the owner that
-# may be merged. Each still passes every required check. npm joins when the first lockfile
-# arrives (Phase 1).
+# may be merged. Each still passes every required check.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -18,4 +17,29 @@ updates:
           - "*"
     commit-message:
       prefix: ci
+      include: scope
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+      time: "06:00"
+      timezone: Africa/Johannesburg
+    # The same seven days as minimumReleaseAge in pnpm-workspace.yaml.
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns:
+          - "*"
+    # docs/specs/SPEC-0005-code-checks.md says why these stay behind.
+    ignore:
+      - dependency-name: vite
+        versions: [">=8"]
+      - dependency-name: typescript
+        versions: [">=6.1"]
+      - dependency-name: "@types/node"
+        versions: [">=27"]
+    commit-message:
+      prefix: build
       include: scope

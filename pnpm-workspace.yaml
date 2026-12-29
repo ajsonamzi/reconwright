@@ -1,0 +1,13 @@
+packages:
+  - packages/*
+  - apps/*
+
+# A release must be seven days old, so that a hijacked one has time to be caught. SPEC-0005 says
+# how an urgent security fix gets an exception.
+minimumReleaseAge: 10080
+
+# No package may run a script when it is installed, this repository's own included. esbuild works without its own.
+ignoreScripts: true
+strictDepBuilds: true
+allowBuilds:
+  esbuild: false
