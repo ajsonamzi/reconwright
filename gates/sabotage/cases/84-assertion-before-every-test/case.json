@@ -3,5 +3,5 @@
   "title": "An assertion that counts for every test",
   "check": "lint",
   "setup": "sample-package.mjs",
-  "expect": "inside the test itself"
+  "expect": "directly in the test"
 }

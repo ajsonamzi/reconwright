@@ -1,0 +1,7 @@
+{
+  "id": "92",
+  "title": "An assertion whose failure is caught",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "directly in the test"
+}

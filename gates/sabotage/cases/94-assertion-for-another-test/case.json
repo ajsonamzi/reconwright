@@ -1,0 +1,7 @@
+{
+  "id": "94",
+  "title": "An assertion that counts for the next test",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "directly in the test"
+}

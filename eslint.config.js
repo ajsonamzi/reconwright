@@ -13,6 +13,10 @@ const EVERYWHERE = [
     message:
       'Write "import type { X }" or "export type { X }". With "type" inside the braces, Node still loads the file.',
   },
+  {
+    selector: "MemberExpression[object.type='MetaProperty'][property.name='vitest']",
+    message: "import.meta.vitest gives code a way around the rules for imports and coverage.",
+  },
 ];
 
 // The rules for product code.
@@ -28,11 +32,16 @@ const PRODUCT = [
 // that proves nothing. SPEC-0006 has the reasons.
 const DEFINES =
   "CallExpression:matches([callee.name=/^(?:test|describe)$/], [callee.callee.object.name=/^(?:test|describe)$/])";
+const DESCRIBE =
+  "CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe'])";
+const TEST = "CallExpression:matches([callee.name='test'], [callee.callee.object.name='test'])";
+const EXPECT = "CallExpression[callee.name='expect']";
 const HOOK = "/^(?:after|before)(?:All|Each)$/";
 // Every object has toString() and toLocaleString(), and they check nothing.
-const MATCHER = "/^to(?!(?:Locale)?String$)[A-Z]/";
+const MATCHER =
+  ":matches(ExpressionStatement, AwaitExpression, ReturnStatement, ArrowFunctionExpression) > CallExpression > MemberExpression.callee[computed=false][property.name=/^to(?!(?:Locale)?String$)[A-Z]/]";
 const IS_NAME =
-  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not(Property[shorthand=false] > Identifier.key)";
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not(Property[shorthand=false] > Identifier.key):not(:matches(TSPropertySignature, TSMethodSignature, PropertyDefinition, MethodDefinition)[computed=false] > Identifier.key)";
 const TESTS = [
   ...PRODUCT,
   {
@@ -48,9 +57,14 @@ const TESTS = [
     message: "Import what the test needs from Vitest, not from the test's own argument.",
   },
   {
-    selector: `:function:not(CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe']) > :function) :matches(${DEFINES}, CallExpression[callee.name=${HOOK}])`,
+    selector: `:matches(${DEFINES}, CallExpression[callee.name=${HOOK}]):not(Program > ExpressionStatement > .expression):not(${DESCRIBE} > :function > BlockStatement > ExpressionStatement > .expression)`,
     message:
-      "Vitest silently leaves out a test, or a function such as beforeEach(), that is defined too late, so define it at the top of the file or directly in describe().",
+      "This must stand at the top of the file or directly in describe(). Anywhere else, Vitest may silently leave it out.",
+  },
+  {
+    selector: `${DESCRIBE} > :function > BlockStatement > :not(ExpressionStatement, VariableDeclaration, FunctionDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)`,
+    message:
+      "Only tests, hooks and declarations may stand directly in describe(). An early return, for one, silently leaves out the tests after it.",
   },
   {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
@@ -58,14 +72,14 @@ const TESTS = [
       "Only expect() itself may be used, not a part of it such as expect.soft() or expect.assertions().",
   },
   {
-    selector: `CallExpression[callee.name='expect']:not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > .object):not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > MemberExpression.object[property.name=/^(?:not|resolves|rejects)$/] > .object):not(CallExpression > MemberExpression.callee[property.name=${MATCHER}] > MemberExpression.object[property.name='not'] > MemberExpression.object[property.name=/^(?:resolves|rejects)$/] > .object)`,
-    message: "expect() checks nothing until a matcher such as toBe() follows it.",
+    selector: `${EXPECT}:not(${MATCHER} > .object):not(${MATCHER} > MemberExpression.object[property.name=/^(?:not|resolves|rejects)$/] > .object):not(${MATCHER} > MemberExpression.object[property.name='not'] > MemberExpression.object[property.name=/^(?:resolves|rejects)$/] > .object)`,
+    message:
+      "expect() checks nothing until a matcher such as toBe() follows it, as the end of a statement of its own.",
   },
   {
-    selector:
-      "CallExpression[callee.name='expect']:not(CallExpression:matches([callee.name='test'], [callee.callee.object.name='test']) > :function *)",
+    selector: `${EXPECT}:not(${TEST} > :function *), ${TEST} > :function :function ${EXPECT}, TryStatement ${EXPECT}`,
     message:
-      "Write expect() inside the test itself. From a shared function or beforeEach() it can count for a test that checks nothing.",
+      "Write expect() directly in the test, not in another function, a hook or a try. There it can count for another test, or its failure can get lost.",
   },
   {
     selector: `Identifier[name=${HOOK}]${IS_NAME}:not(CallExpression > Identifier.callee)`,

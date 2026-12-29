@@ -3,5 +3,5 @@
   "title": "An assertion that a shared function makes for every test",
   "check": "lint",
   "setup": "sample-package.mjs",
-  "expect": "inside the test itself"
+  "expect": "directly in the test"
 }
