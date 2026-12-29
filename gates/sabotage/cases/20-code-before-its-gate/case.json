@@ -1,6 +1,6 @@
 {
   "id": "20",
   "title": "Code arrives while its layer is still a stub",
-  "check": "code",
+  "check": "mutation",
   "expect": "is still a stub"
 }

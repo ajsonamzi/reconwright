@@ -14,16 +14,8 @@ const CODE_NAMES = new Set(["Dockerfile", "Containerfile"]);
 const MARKERS = [
   marker("eslint", "-disable"),
   marker("eslint", "-enable"),
-  marker("@ts", "-ignore"),
-  marker("@ts", "-expect-error"),
-  marker("@ts", "-nocheck"),
-  marker("istanbul", " ignore"),
-  marker("c8", " ignore"),
-  marker("v8", " ignore"),
   marker("prettier", "-ignore"),
   marker("Stryker", " disable"),
-  marker("no", "sec"),
-  marker("no", "qa"),
   marker("type:", " ignore"),
   marker("tflint", "-ignore"),
   marker("trivy", ":ignore"),
@@ -37,22 +29,37 @@ const MARKERS = [
   marker("lgtm", "["),
 ];
 
+const literally = (text) => text.replace(/[^\w\s]/g, "\\$&");
+const FORBIDDEN = new RegExp(
+  [
+    ...MARKERS.map(literally),
+    // TypeScript reads one of these in upper or lower case, so each is refused in both.
+    "(?i:@ts-(?:ignore|expect-error|nocheck))",
+    // As the coverage tool reads it: any space may stand before "ignore", even a new line.
+    "(?:istanbul|[cv]8|node:coverage)\\s+ignore",
+    // Not inside a longer word, such as a lockfile's hashes.
+    "\\bno(?:sec|qa)",
+  ].join("|"),
+  "g",
+);
+
 let failures = 0;
 for (const file of repoFiles()) {
   if (!CODE_EXTENSIONS.has(extname(file)) && !CODE_NAMES.has(basename(file))) continue;
   const text = readText(file);
-  if (text === null) continue;
-  text.split("\n").forEach((line, i) => {
-    for (const m of MARKERS) {
-      if (line.includes(m)) {
-        failures++;
-        fail(`inline suppression "${m}" found; fix the cause or record an approved ADR`, {
-          file,
-          line: i + 1,
-        });
-      }
-    }
-  });
+  if (text === null) {
+    // The tools read such a file all the same, comments included.
+    failures++;
+    fail("this file holds a NUL character, so its comments can't be checked", { file });
+    continue;
+  }
+  for (const { 0: found, index } of text.matchAll(FORBIDDEN)) {
+    failures++;
+    fail(`inline suppression "${found.replace(/\s+/g, " ")}" found; fix the cause or record an approved ADR`, {
+      file,
+      line: text.slice(0, index).split("\n").length,
+    });
+  }
 }
 
 finish("inline disable check", failures);

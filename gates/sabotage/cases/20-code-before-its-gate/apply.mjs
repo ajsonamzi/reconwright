@@ -1,4 +1,4 @@
-// Adds engine code before the L2 code checks exist.
+// Adds engine code before the check that tests its tests exists.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 mkdirSync("packages/core/src", { recursive: true });

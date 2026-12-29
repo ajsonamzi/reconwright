@@ -1,0 +1,7 @@
+{
+  "id": "51",
+  "title": "Code that isn't formatted",
+  "check": "format",
+  "setup": "sample-package.mjs",
+  "expect": "packages/sample/src/cents.ts"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "61",
+  "title": "A comment that takes code out of the coverage",
+  "check": "inline-disables",
+  "setup": "sample-package.mjs",
+  "expect": "inline suppression"
+}

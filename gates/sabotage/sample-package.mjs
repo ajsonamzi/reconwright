@@ -1,0 +1,63 @@
+// A small package, and an app that uses it, that pass every code check. The cases that break one of them start from it, and
+// the suite first proves that they pass ("setup" in their case.json).
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+
+const FILES = {
+  "packages/sample/package.json": `{
+  "name": "@reconwright/sample",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "exports": "./src/index.ts"
+}
+`,
+  "packages/sample/src/index.ts": 'export { toCents } from "./cents.ts";\n',
+  "packages/sample/src/cents.ts": `/** Whole cents from an amount such as "12.50". */
+export function toCents(amount: string): number {
+  const match = /^(\\d+)\\.(\\d\\d)$/.exec(amount);
+  if (!match) throw new Error("not an amount");
+  return Number(match[1]) * 100 + Number(match[2]);
+}
+`,
+  "packages/sample/test/cents.test.ts": `import { expect, test } from "vitest";
+import { toCents } from "../src/index.ts";
+
+test("reads rand and cents", () => {
+  expect(toCents("12.50")).toBe(1250);
+});
+
+test("refuses anything else", () => {
+  expect(() => toCents("12.5")).toThrow("not an amount");
+});
+`,
+  "apps/sample/package.json": `{
+  "name": "@reconwright/sample-app",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": { "@reconwright/sample": "workspace:*" }
+}
+`,
+  "apps/sample/src/index.ts": `import { toCents } from "@reconwright/sample";
+
+export const total = (amounts: string[]): number =>
+  amounts.reduce((sum, amount) => sum + toCents(amount), 0);
+`,
+  "apps/sample/test/index.test.ts": `import { expect, test } from "vitest";
+import { total } from "../src/index.ts";
+
+test("adds the amounts", () => {
+  expect(total(["12.50", "0.05"])).toBe(1255);
+});
+`,
+};
+for (const [file, text] of Object.entries(FILES)) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+}
+// What pnpm does for "workspace:*".
+mkdirSync("apps/sample/node_modules/@reconwright", { recursive: true });
+symlinkSync(resolve("packages/sample"), "apps/sample/node_modules/@reconwright/sample", "junction");

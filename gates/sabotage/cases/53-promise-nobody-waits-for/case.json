@@ -1,0 +1,7 @@
+{
+  "id": "53",
+  "title": "A promise that nobody waits for",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "no-floating-promises"
+}

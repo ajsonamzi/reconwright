@@ -36,7 +36,27 @@
       "kind": "real",
       "run": ["{node}", "gates/scripts/check-inline-disables.mjs"]
     },
-    "code": {
+    "format": {
+      "layer": "L2",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "format"]
+    },
+    "lint": {
+      "layer": "L2",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "lint"]
+    },
+    "types": {
+      "layer": "L2",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "types"]
+    },
+    "imports": {
+      "layer": "L2",
+      "kind": "stub",
+      "watch": ["packages/", "apps/"]
+    },
+    "unit-tests": {
       "layer": "L2",
       "kind": "stub",
       "watch": ["packages/", "apps/"]

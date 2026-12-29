@@ -3,7 +3,8 @@
 // For each case in gates/sabotage/cases/<id>/ (case.json plus apply.mjs):
 //   1. copy the repo's files into a fresh temporary folder;
 //   2. run the named check on a clean copy, where it must pass (once per check, because every
-//      clean copy is the same);
+//      clean copy is the same). A case can name a "setup", a script in gates/sabotage/ that first
+//      adds something good to both copies, such as a package the check can look at;
 //   3. run apply.mjs in the case's own copy to break something on purpose;
 //   4. run the check there, which must fail, and its output must contain case.expect.
 // A case that survives (the check still passes) fails the suite, and so does a real check
@@ -21,11 +22,13 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { availableParallelism, tmpdir, totalmem } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, isAbsolute, join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { repoFiles, withoutGitVariables } from "./lib.mjs";
 import { commandFor, loadChecks, runCheck, toolsDir } from "./registry.mjs";
@@ -55,7 +58,29 @@ function freshCopy() {
   }
   execFileSync("git", ["init", "-q"], { cwd: dir, env });
   execFileSync("git", ["add", "-A"], { cwd: dir, env });
+  // Every project's installed packages, for the code checks. Deleting the copy only deletes the links.
+  for (const file of files.filter((path) => basename(path) === "package.json")) {
+    linkPackages(join(dirname(file), "node_modules"), dir);
+  }
   return dir;
+}
+
+/**
+ * Links each package in a node_modules folder into the copy. A package that is part of this
+ * repository leads to the copy's own files, or a case would test the ones it didn't break.
+ */
+function linkPackages(folder, dir) {
+  if (!existsSync(join(root, folder))) return;
+  mkdirSync(join(dir, folder), { recursive: true });
+  for (const name of readdirSync(join(root, folder))) {
+    const path = join(folder, name);
+    if (name.startsWith("@")) linkPackages(path, dir);
+    if (/^[.@]/.test(name)) continue;
+    const target = realpathSync.native(join(root, path));
+    const inRepo = relative(realpathSync.native(root), target);
+    const isOurs = !/^\.\.|(?:^|[\\/])node_modules[\\/]/.test(inRepo) && !isAbsolute(inRepo);
+    symlinkSync(isOurs ? join(dir, inRepo) : target, join(dir, path), "junction");
+  }
 }
 
 const cases = readdirSync(casesDir, { withFileTypes: true })
@@ -79,13 +104,21 @@ async function inFreshCopy(work) {
 }
 
 const cleanRuns = new Map();
+/** The scripts to run before a case breaks something: its setup, if it has one. */
+const setupOf = (c) => (c.setup ? [[process.execPath, join(root, "gates", "sabotage", c.setup)]] : []);
+
 /**
- * The check's result on a clean copy. The first case to ask starts it, and the others share it,
- * a failure included: trying again would hide a check that only passes sometimes.
+ * The check's result on a clean copy, after the case's setup. The first case to ask starts it, and
+ * the others share it, a failure included: trying again would hide a check that only passes sometimes.
  */
-function cleanRun(name, argv) {
+function cleanRun(c, argv) {
+  const name = c.setup ? `${c.check} after ${c.setup}` : c.check;
   if (!cleanRuns.has(name)) {
     const start = async (run) => {
+      for (const setup of setupOf(c)) {
+        const { status, output } = await run(setup);
+        if (status !== 0) throw new Error(`${c.setup} failed: ${output}`);
+      }
       const result = await run(argv);
       if (result.status !== 0) console.log(`${name} on a clean copy:\n${result.output}`);
       return result;
@@ -98,12 +131,14 @@ function cleanRun(name, argv) {
 /** Runs one case. `log` is the output to show when the case isn't caught. */
 async function tryCase(c, check) {
   const argv = commandFor(c.check, check, tools);
-  const clean = await cleanRun(c.check, argv);
+  const clean = await cleanRun(c, argv);
   if (clean.status === -1) return { outcome: "check could not start" };
   if (clean.status !== 0) return { outcome: "check fails on the clean copy" };
   return inFreshCopy(async (run) => {
-    const applied = await run([process.execPath, join(c.dir, "apply.mjs")]);
-    if (applied.status !== 0) return { outcome: "the case's apply.mjs failed", log: applied.output };
+    for (const script of [...setupOf(c), [process.execPath, join(c.dir, "apply.mjs")]]) {
+      const { status, output } = await run(script);
+      if (status !== 0) return { outcome: `the case's ${basename(script[1])} failed`, log: output };
+    }
     const broken = await run(argv);
     if (broken.status === -1) return { outcome: "check could not start", log: broken.output };
     if (broken.status === 0) return { outcome: "SURVIVED" };
