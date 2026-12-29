@@ -1,4 +1,4 @@
-// Without the first test, the second fails for any change, whatever its assertion says.
+// Without the first test, the second fails for want of the list, whatever its assertion says.
 import { appendFileSync } from "node:fs";
 
 appendFileSync("packages/sample/test/cents.test.ts", `
@@ -10,6 +10,7 @@ test("starts the list", () => {
 });
 
 test("has a list", () => {
-  expect(words?.length).not.toBe(-1);
+  if (!words) throw new Error("no list");
+  expect(words.length + toCents("1.00")).not.toBe(-1);
 });
 `);
