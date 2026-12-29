@@ -237,5 +237,10 @@ export function mutationProblems(files, report, limit) {
       .filter(({ id }) => !failed.has(id))
       .map(({ name }) => ({ file, message: `the test "${name}" fails for none of the changes to the code, so nothing shows that it can` })),
   );
-  return [...unread, ...missed, ...idle];
+  // Stryker finds a test again by its name. If a change to the code gives it another, that counts for no test.
+  const known = new Set(Object.values(report.testFiles).flatMap(({ tests }) => tests.map(({ id }) => id)));
+  const renamed = [...failed]
+    .filter((id) => !known.has(id))
+    .map((id) => ({ message: `a change to the code gave a test the new name "${id}"; its name may not come from the code` }));
+  return [...unread, ...missed, ...idle, ...renamed];
 }
