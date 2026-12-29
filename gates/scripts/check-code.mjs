@@ -5,7 +5,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { relative } from "node:path";
-import { codeFiles, placeProblems, settingsProblems, unreadProblems } from "./code-rules.mjs";
+import { codeFiles, placeProblems, printable, settingsProblems, unreadProblems } from "./code-rules.mjs";
 import { fail, finish, repoFiles } from "./lib.mjs";
 
 const what = process.argv[2];
@@ -17,14 +17,15 @@ function stopOn(problems) {
   if (problems.length > 0) finish(name, problems.length);
 }
 
-/** Runs a tool with Node. Its output goes to the log, or is returned with `quiet`. */
+/** Runs a tool with Node and returns its output. The log shows it too, but with `quiet` only if the tool fails. */
 function tool(path, args, { quiet = false } = {}) {
   const file = `node_modules/${path}`;
   if (!existsSync(file)) stopOn([{ message: `${file} is missing; run "pnpm install --frozen-lockfile"` }]);
-  const stdio = ["ignore", quiet ? "pipe" : "inherit", "inherit"];
-  const run = spawnSync(process.execPath, [file, ...args], { stdio, encoding: "utf8", maxBuffer: 2 ** 30 });
+  // Colour codes could split a number, and printable() wouldn't know it.
+  const env = { ...process.env, NO_COLOR: "1" };
+  const run = spawnSync(process.execPath, [file, ...args], { env, encoding: "utf8", maxBuffer: 2 ** 30 });
+  if (!quiet || run.status !== 0) console.log(printable(`${run.stdout ?? ""}${run.stderr ?? ""}`));
   if (run.status !== 0) {
-    if (quiet) console.log(run.stdout);
     stopOn([{ message: `${path.split("/")[0]} found a problem or didn't finish (exit code ${run.status})` }]);
   }
   return run.stdout;
