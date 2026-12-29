@@ -177,28 +177,31 @@ test("wants every test file to run, and every test to pass the first time", () =
   assert.deepEqual(messages(testRunProblems(["packages/a/src/b.ts"], [])), ["no test ran"]);
   assert.deepEqual(found(ran(), ran({ name: "y" }), ran({ file: "packages/a/test/c.test.ts" })), []);
   assert.deepEqual(found(ran(), ran({ name: "y" }), ran(), ran()), Array(2).fill(`${file}: another test in this file is also called "x"`));
+  assert.deepEqual(found(ran(), ran({ name: " x " })), [`${file}: another test in this file is also called " x "`]);
 });
 
 test("wants every test to fail for a change, and enough changes noticed in every package", () => {
   const [src, test] = ["packages/a/src/b.ts", "packages/a/test/b.test.ts"];
   const tests = { [test]: { tests: [{ id: "0", name: "x" }, { id: "1", name: "y" }] } };
   const killed = (...killedBy) => ({ status: "Killed", killedBy });
+  const idle = (name) => `${test}: the test "${name}" fails for none of the changes to the code, so nothing shows that it can`;
   const all = Array(4).fill(killed("0", "1"));
   const found = (files, testFiles = tests) => messages(mutationProblems([src, test, "packages/a/test/help.ts"], { files, testFiles }, 80));
   assert.deepEqual(found({ [src]: { mutants: all } }), []);
-  for (const status of ["Survived", "NoCoverage", "Ignored", "RuntimeError", "anything"]) {
+  for (const status of ["Survived", "NoCoverage", "Ignored", "anything"]) {
     assert.deepEqual(found({ [src]: { mutants: [...all, { status }] } }), []);
     assert.deepEqual(found({ [src]: { mutants: [...all, { status }, { status }] } }), ["packages/a: tests notice 4 of 6 changes to the code, and 80% is the least"]);
   }
-  assert.deepEqual(found({ [src]: { mutants: [...all, { status: "Timeout" }, { status: "Survived" }] } }), []);
+  for (const status of ["Timeout", "RuntimeError"]) {
+    assert.deepEqual(found({ [src]: { mutants: [...all, { status }, { status }] } }), []);
+    assert.deepEqual(found({ [src]: { mutants: [{ status }] } }), [idle("x"), idle("y")]);
+  }
   assert.equal(found({ [src]: { mutants: [...Array(79).fill(killed("0", "1")), ...Array(21).fill({ status: "Survived" })] } }).length, 1);
   // Another package can't make up for one, and another file of the same package can.
   const poor = { mutants: [killed("0", "1"), { status: "Survived" }] };
   assert.deepEqual(found({ [src]: { mutants: all }, "packages/ab/src/b.ts": { mutants: [...poor.mutants, ...poor.mutants] } }), ["packages/ab: tests notice 2 of 4 changes to the code, and 80% is the least"]);
   assert.deepEqual(found({ [src]: { mutants: all }, "packages/a/src/c.ts": poor }), []);
-  const idle = (name) => `${test}: the test "${name}" fails for none of the changes to the code, so nothing shows that it can`;
   assert.deepEqual(found({ [src]: { mutants: [killed("0")] } }), [idle("y")]);
-  assert.deepEqual(found({ [src]: { mutants: [{ status: "Timeout" }] } }), [idle("x"), idle("y")]);
   assert.deepEqual(found({}), [idle("x"), idle("y")]);
   assert.deepEqual(found({ [src]: { mutants: all } }, {}), [`${test}: stryker.config.js leaves this file out, so this check can't see it`]);
 });

@@ -19,13 +19,13 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19, 61, 69 | Yes |
 | | | format: Prettier ([SPEC-0005](specs/SPEC-0005-code-checks.md), as for the next two; all the code checks refuse settings that differ from `gates/settings/`) | Real | 51, 52 | Yes |
-| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77, 80 to 115, 119, 121 to 124 | Yes |
+| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77, 80 to 115, 119, 121 to 125 | Yes |
 | | | types: TypeScript, strict, every code file read | Real | 54, 55, 62 | Yes |
 | | | imports: dependency-cruiser, which code may use which, and only declared packages ([SPEC-0006](specs/SPEC-0006-imports-and-unit-tests.md), as for the next one) | Real | 56, 65, 67, 68, 70, 71, 74, 78, 120 | Yes |
 | | | unit-tests: Vitest on Node's own loader, every test run and passed the first time, 90% of lines, branches and functions covered in every file | Real | 57 to 59, 63, 64, 72, 75, 76, 79, 118 | Yes |
 | L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46 | Yes |
-| | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | | mutation: Stryker changes the code on purpose; every single test fails for at least one change, and the tests notice 80% of them in every package and app ([SPEC-0007](specs/SPEC-0007-mutation-testing.md)) | Real | 116, 117 | Yes |
+| | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
 | | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 20 (stub guard); 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
@@ -44,7 +44,7 @@ The suite runs its cases side by side, four at a time on GitHub and one at a tim
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 
-Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 124 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
+Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 125 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
 
 ## Required status checks on main
 

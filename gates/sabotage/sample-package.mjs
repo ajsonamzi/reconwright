@@ -20,6 +20,9 @@ export function toCents(amount: string): number {
   if (!match) throw new Error("not an amount");
   return Number(match[1]) * 100 + Number(match[2]);
 }
+
+/** Worked out while the file loads, so some changes to toCents() stop it from loading. */
+export const LEAST = toCents("0.05");
 `,
   "packages/sample/test/cents.test.ts": `import { expect, test } from "vitest";
 import { toCents } from "../src/index.ts";

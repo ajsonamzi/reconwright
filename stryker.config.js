@@ -11,6 +11,8 @@ export default {
   // The gate reads the JSON report.
   reporters: ["clear-text", "json"],
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
+  // Also after a failed run: the copy holds files that git ignores.
+  cleanTempDir: "always",
   allowConsoleColors: false,
   concurrency: 2,
 };
