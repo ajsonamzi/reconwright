@@ -1,0 +1,7 @@
+{
+  "id": "119",
+  "title": "An assertion in a loop that may never run",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "A loop can run zero times"
+}

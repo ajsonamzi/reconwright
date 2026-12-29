@@ -16,23 +16,29 @@ const TOOLS = {
   types: "typescript/bin/tsc",
   imports: "dependency-cruiser/bin/dependency-cruiser.mjs",
   "unit-tests": "vitest/vitest.mjs",
+  mutation: "@stryker-mutator/core/bin/stryker.js",
 };
 const PRODUCT = { "packages/a/src/b.ts": "", "packages/a/test/b.test.ts": "" };
 const CONFIGS = SETTINGS.filter((file) => /\.[jt]s$/.test(file));
 const RAN = { file: "packages/a/test/b.test.ts", name: "x", state: "passed", fails: false, retry: false };
 const FULL = { "packages/a/src/b.ts": { lines: { covered: 9, total: 10 }, branches: { covered: 9, total: 10 }, functions: { covered: 9, total: 10 } } };
+const NOTICED = {
+  files: { "packages/a/src/b.ts": { mutants: [{ status: "Killed", killedBy: ["0"] }] } },
+  testFiles: { "packages/a/test/b.test.ts": { tests: [{ id: "0", name: "x" }] } },
+};
 
 /**
  * Runs a check in a repository with these files. The stand-in for its tool prints its arguments and
- * exits. It says it read the files in `read`, ran `tests`, covered `coverage` and found `violations`.
+ * exits. It says it read the files in `read`, ran `tests`, covered `coverage`, found `violations` and
+ * `noticed` changes to the code.
  */
 function check(what, setup = {}) {
   const { files = PRODUCT, settings = {}, installed = true, status = 0, says = "" } = setup;
-  const { read = [...CONFIGS, ...Object.keys(files)], tests = [RAN], coverage = FULL, violations = [], imports = [] } = setup;
+  const { read = [...CONFIGS, ...Object.keys(files)], tests = [RAN], coverage = FULL, violations = [], imports = [], noticed = NOTICED } = setup;
   const dir = mkdtempSync(join(tmpdir(), "code-"));
   try {
     const standIn = `const fs = require("fs"), path = require("path"), args = process.argv.slice(2);
-const { read, tests, coverage, violations, imports } = ${JSON.stringify({ read, tests, coverage, violations, imports })};
+const { read, tests, coverage, violations, imports, noticed } = ${JSON.stringify({ read, tests, coverage, violations, imports, noticed })};
 if (args.includes("--listFilesOnly")) for (const file of read) console.log(path.resolve(file));
 else (args.includes("json") ? console.error : console.log)("ran: " + args.join(" "));
 if (args.includes("json")) console.log(JSON.stringify({ summary: { violations }, modules: read.map((source) => ({ source, dependencies: imports })) }));
@@ -42,12 +48,16 @@ if (dir) {
   const summary = Object.fromEntries(Object.entries(coverage).map(([file, part]) => [path.resolve(file), part]));
   fs.writeFileSync(path.join(dir.split("=")[1], "coverage-summary.json"), JSON.stringify({ total: {}, ...summary }));
 }
+if (args.includes("--mutate") && noticed) {
+  fs.mkdirSync("reports/mutation", { recursive: true });
+  fs.writeFileSync("reports/mutation/mutation.json", JSON.stringify(noticed));
+}
 (args.includes("json") ? console.error : console.log)(${JSON.stringify(says)} + " " + process.env.NO_COLOR);
 console.error("also " + ${JSON.stringify(says)});
 process.exit(${status});`;
     // ".mjs" tools are modules, where require doesn't exist by itself.
     const asModule = `import { createRequire } from "node:module"; const require = createRequire(import.meta.url);\n${standIn}`;
-    const all = { ".gitignore": "node_modules\n", "package.json": '{ "devDependencies": { "tool": "1" } }', ...files };
+    const all = { ".gitignore": "node_modules\nreports\n", "package.json": '{ "devDependencies": { "tool": "1" } }', ...files };
     for (const file of SETTINGS) all[file] = all[`gates/settings/${file}`] = "{}";
     Object.assign(all, settings);
     for (const tool of installed ? Object.values(TOOLS) : []) {
@@ -78,7 +88,7 @@ const fails = (what, setup, reason) => {
 };
 
 test("gives each tool its files and the limits", () => {
-  const code = "dependency-cruiser.config.js eslint.config.js packages/a/src/b.ts packages/a/test/b.test.ts vitest.config.ts";
+  const code = "dependency-cruiser.config.js eslint.config.js packages/a/src/b.ts packages/a/test/b.test.ts stryker.config.js vitest.config.ts";
   // The output of dependency-cruiser is shown only when it fails.
   const output = (what) => (what === "imports" ? check(what, { status: 1 }).output : passes(what));
   const ran = Object.fromEntries(Object.keys(TOOLS).map((what) => [what, /^ran: (.*)$/m.exec(output(what))[1]]));
@@ -88,6 +98,7 @@ test("gives each tool its files and the limits", () => {
   assert.equal(ran.lint, `--config eslint.config.js --max-warnings 0 ${code}`);
   assert.equal(ran.types, "--project tsconfig.json");
   assert.equal(ran.imports, "--config dependency-cruiser.config.js --output-type json packages/a/src/b.ts packages/a/test/b.test.ts");
+  assert.equal(ran.mutation, "run stryker.config.js --mutate packages/a/src/b.ts");
   const options = ["--allowOnly=false", "--retry=0", "--passWithNoTests=false", "--update=none", "--dangerouslyIgnoreUnhandledErrors=false", "--coverage.enabled"];
   for (const option of options) {
     assert.ok(ran["unit-tests"].split(" ").includes(option), option);
@@ -118,6 +129,9 @@ test("shows what a tool says, but no ID or card number", () => {
   const { output } = check("unit-tests", { tests: [{ ...RAN, name: number, state: "skipped" }] });
   assert.match(output, /line not shown/);
   assert.ok(!output.includes(number));
+  const odd = check("mutation", { files: { ...PRODUCT, [`packages/a/src/${number}.ts`]: "" } });
+  assert.match(odd.output, /line not shown/);
+  assert.ok(!odd.output.includes(number));
   const broken = check("imports", { files: { ...PRODUCT, "packages/a/package.json": `{ "name": ${number} x }` } });
   assert.match(broken.output, /packages\/a\/package\.json: this file can't be read as JSON/);
   assert.ok(!broken.output.includes(number));
@@ -130,7 +144,7 @@ test("fails on code in the wrong place, whichever check runs", () => {
 
 test("without packages, checks the settings and says what it can't check", () => {
   for (const what of ["format", "lint", "types"]) assert.match(passes(what, { files: {} }), /^ran: /m);
-  for (const what of ["imports", "unit-tests"]) assert.match(passes(what, { files: {}, installed: false }), /nothing to check yet/);
+  for (const what of ["imports", "unit-tests", "mutation"]) assert.match(passes(what, { files: {}, installed: false }), /nothing to check yet/);
   for (const what of Object.keys(TOOLS)) {
     fails(what, { files: {}, settings: { "tsconfig.json": "{ }" } }, /tsconfig\.json: these settings aren't the same as/);
   }
@@ -150,6 +164,13 @@ test("fails on what a tool's own report shows, whatever its exit code", () => {
   fails("unit-tests", { coverage: {} }, /packages\/a\/src\/b\.ts: the coverage report leaves this file out/);
   const low = { covered: 89, total: 100 };
   fails("unit-tests", { coverage: { "packages/a/src/b.ts": { lines: low, branches: low, functions: low } } }, /tests cover 89 of 100 branches, and 90%/);
+  const mutants = [{ status: "Killed", killedBy: ["0"] }];
+  const survivors = (missed) => ({ noticed: { ...NOTICED, files: { "packages/a/src/b.ts": { mutants: [...Array(100 - missed).fill(mutants[0]), ...Array(missed).fill({ status: "Survived" })] } } } });
+  passes("mutation", survivors(20));
+  fails("mutation", survivors(21), /packages\/a: tests notice 79 of 100 changes to the code, and 80%/);
+  assert.match(check("mutation", { noticed: { ...NOTICED, files: {} } }).output, /nothing to change in packages\/a\/src\/b\.ts/);
+  const stale = { files: { ...PRODUCT, "reports/mutation/mutation.json": JSON.stringify(NOTICED) }, noticed: null };
+  fails("mutation", stale, /mutation\.json: this file can't be read as JSON/);
 });
 
 test("refuses an unknown check", () => {

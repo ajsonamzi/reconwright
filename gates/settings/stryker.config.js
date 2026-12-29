@@ -1,0 +1,16 @@
+/** How Stryker changes the code to see whether a test notices (docs/specs/SPEC-0007-mutation-testing.md). */
+export default {
+  // The gate names the files to change.
+  testRunner: "vitest",
+  plugins: ["@stryker-mutator/vitest-runner"],
+  // Run every test, also one that Vitest can't connect to the changed file.
+  vitest: { configFile: "vitest.config.ts", related: false },
+  coverageAnalysis: "perTest",
+  // Go on after the first failure, so the report names every test that noticed a change.
+  disableBail: true,
+  // The gate reads the JSON report.
+  reporters: ["clear-text", "json"],
+  jsonReporter: { fileName: "reports/mutation/mutation.json" },
+  allowConsoleColors: false,
+  concurrency: 2,
+};

@@ -1,0 +1,7 @@
+{
+  "id": "123",
+  "title": "A suite that catches its own error",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "Only plain statements and declarations"
+}

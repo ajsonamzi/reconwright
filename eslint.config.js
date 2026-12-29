@@ -77,6 +77,11 @@ const TESTS = [
       "A condition or a jump can silently leave out an expect(). Write a test for each case, and return only as the last statement.",
   },
   {
+    selector: `:matches(ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement) ${EXPECT}`,
+    message:
+      "A loop can run zero times, and then this checks nothing. Use test.each(), or compare the whole list.",
+  },
+  {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
     message:
       "Only expect() itself may be used, not a part of it such as expect.soft() or expect.assertions().",
@@ -119,6 +124,41 @@ const TESTS = [
   },
 ];
 
+/**
+ * Refuses expect(promise) without resolves or rejects. It compares the promise, not its value, so
+ * expect(read()).not.toBe(0) always passes.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const expectPromise = {
+  create: (context) => ({
+    CallExpression(node) {
+      const [value] = node.arguments;
+      if (node.callee.type !== "Identifier" || node.callee.name !== "expect" || !value) return;
+      const { parent } = node;
+      if (parent.type === "MemberExpression" && parent.property.type === "Identifier") {
+        if (["resolves", "rejects"].includes(parent.property.name)) return;
+      }
+      /** @type {unknown} */
+      const services = context.sourceCode.parserServices;
+      const { program, esTreeNodeToTSNodeMap } =
+        /** @type {{ program: import("typescript").Program, esTreeNodeToTSNodeMap: WeakMap<object, import("typescript").Node> }} */ (
+          services
+        );
+      const source = esTreeNodeToTSNodeMap.get(value);
+      if (!source) throw new Error("this rule needs type information");
+      const type = program.getTypeChecker().getTypeAtLocation(source);
+      const kinds = type.isUnion() ? type.types : [type];
+      if (kinds.some((kind) => kind.getProperty("then"))) {
+        context.report({
+          node,
+          message:
+            "This checks the promise, not its value. Write await expect(promise).resolves or .rejects.",
+        });
+      }
+    },
+  }),
+};
+
 export default defineConfig(
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -150,6 +190,7 @@ export default defineConfig(
   },
   {
     files: ["**/*.test.ts"],
-    rules: { "no-restricted-syntax": ["error", ...TESTS] },
+    plugins: { tests: { rules: { "expect-promise": expectPromise } } },
+    rules: { "no-restricted-syntax": ["error", ...TESTS], "tests/expect-promise": "error" },
   },
 );

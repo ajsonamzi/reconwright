@@ -1,0 +1,7 @@
+{
+  "id": "117",
+  "title": "Tests that run the code but notice too few changes to it",
+  "check": "mutation",
+  "setup": "sample-package.mjs",
+  "expect": "% is the least"
+}

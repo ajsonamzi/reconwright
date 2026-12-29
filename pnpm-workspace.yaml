@@ -11,3 +11,8 @@ ignoreScripts: true
 strictDepBuilds: true
 allowBuilds:
   esbuild: false
+
+# Stryker asks for older versions of these two, and those have known vulnerabilities.
+overrides:
+  minimatch@10: 11.0.21
+  qs@6: 6.17.2

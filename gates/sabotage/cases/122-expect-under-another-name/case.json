@@ -1,0 +1,7 @@
+{
+  "id": "122",
+  "title": "expect() under another name",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "Only expect() itself may be used"
+}
