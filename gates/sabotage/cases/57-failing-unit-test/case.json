@@ -1,7 +1,7 @@
 {
   "id": "57",
-  "title": "A comparison turned round",
+  "title": "A sum that goes wrong",
   "check": "unit-tests",
   "setup": "sample-package.mjs",
-  "expect": "refuses anything else"
+  "expect": "reads rand and cents"
 }

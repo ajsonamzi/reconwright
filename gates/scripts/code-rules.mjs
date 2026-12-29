@@ -223,8 +223,10 @@ export function mutationProblems(files, report, limit) {
   const missed = [...new Set(changes.map(({ own }) => own))].flatMap((own) => {
     const all = changes.filter((change) => change.own === own);
     // Any other outcome counts as missed: a change that no test ran, or that Stryker was told to leave out.
-    // A RuntimeError is a change that stops the code from loading, so that no test can run.
-    const noticed = all.filter(({ status }) => ["Killed", "Timeout", "RuntimeError"].includes(status)).length;
+    // A change can also stop the code from loading. Stryker reports a crash of its own the same way, and
+    // only the reason tells them apart.
+    const noLoad = ({ status, statusReason }) => status === "RuntimeError" && /^An error occurred outside of a test run/.test(statusReason);
+    const noticed = all.filter((change) => ["Killed", "Timeout"].includes(change.status) || noLoad(change)).length;
     if (noticed * 100 >= all.length * limit) return [];
     return [{ message: `${own}: tests notice ${noticed} of ${all.length} changes to the code, and ${limit}% is the least` }];
   });

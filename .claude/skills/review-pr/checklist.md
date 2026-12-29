@@ -41,7 +41,7 @@ One section for each area the review record reports on. Write down what you chec
 - Product code does the same in real use as in a test: it doesn't ask its environment whether it is tested. It loads nothing that the imports check can't see, such as by `process.getBuiltinModule`, by running a text as code or by starting a process.
 - No check can pass because it found nothing to check: no files, no tests, an empty list, a format it couldn't read.
 - A test doesn't compare a value with itself, or with a constant it imports from the code under test.
-- A test fails because of what its `expect()` says, not only because the code throws an error. The mutation check can't tell the two apart.
+- A test fails because of what its `expect()` says, not only because the code or a hook before the test throws an error. The mutation check can't tell the two apart.
 - Stand-ins for other systems also return broken and empty answers, and the test checks what was sent to them.
 - Proof that something works comes with proof that it fails when it should.
 - Tests that read files work with both kinds of line ending.
