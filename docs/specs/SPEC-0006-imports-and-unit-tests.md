@@ -35,7 +35,7 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## What a test may use
 
 - `test` and `describe`, also with `.each`, and only with a name and a function written in place. Nothing else that hangs on them, such as `test.concurrent`, where tests share one count of assertions.
-- A test stands at the top of its file or directly in `describe`. Vitest silently leaves out one that is defined later, such as inside `beforeAll`.
+- A test stands at the top of its file or directly in `describe`, and so do the functions that run before or after tests. Vitest silently leaves out one that is defined later, such as a test inside `beforeAll`, or `afterEach` inside a test.
 - `expect()` with a matcher that is called, such as `expect(x).toBe(1)`. Without one, or with `toString()`, it counts as an assertion but checks nothing.
 - `expect()` stands inside the test itself, not in a shared function or one that runs before or after tests. There it could count for a test that checks nothing. A shared function can return a value for the test to check.
 
@@ -49,4 +49,4 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 89 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 90 run the real tools, starting from the sample package of SPEC-0005.
