@@ -39,14 +39,23 @@ test("refuses anything else", () => {
   expect(() => toCents("12.5")).toThrow("not an amount");
 });
 `,
-  // Every form that a test may use, so that a rule that refuses one of them is noticed.
-  "packages/sample/test/forms.test.ts": `import { beforeEach, describe, expect, test } from "vitest";
+  // The forms that a test may use, so that a rule that refuses one of them is noticed.
+  "packages/sample/test/forms.test.ts": `import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { toCents } from "../src/index.ts";
 
 describe("cents", () => {
   let cents = 0;
+  beforeAll(() => {
+    cents = 1;
+  });
   beforeEach(() => {
     cents = toCents("0.05");
+  });
+  afterEach(() => {
+    cents = 0;
+  });
+  afterAll(() => {
+    cents = 1;
   });
 
   test("are whole", async () => {
@@ -54,6 +63,17 @@ describe("cents", () => {
     await expect(Promise.resolve(cents)).resolves.toBe(5);
     await expect(Promise.resolve(cents)).resolves.not.toBe(0.05);
     await expect(Promise.reject(new Error("none"))).rejects.toThrow("none");
+  });
+
+  test("can be returned", () => expect(Promise.resolve(cents)).resolves.toBe(5));
+
+  test("can be cleaned up", () => {
+    const row: { test: string; expect: number } = { test: "0.05", expect: 5 };
+    try {
+      expect(toCents(row.test)).toBe(row.expect);
+    } finally {
+      cents = 0;
+    }
   });
 
   describe.each([1, 2])("%i times", (times) => {

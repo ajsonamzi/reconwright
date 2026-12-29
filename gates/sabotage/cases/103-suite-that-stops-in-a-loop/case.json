@@ -1,0 +1,7 @@
+{
+  "id": "103",
+  "title": "A suite that returns from a loop",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "may stand directly in describe"
+}

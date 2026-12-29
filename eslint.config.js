@@ -14,8 +14,10 @@ const EVERYWHERE = [
       'Write "import type { X }" or "export type { X }". With "type" inside the braces, Node still loads the file.',
   },
   {
-    selector: "MemberExpression[object.type='MetaProperty'][property.name='vitest']",
-    message: "import.meta.vitest gives code a way around the rules for imports and coverage.",
+    selector:
+      "MetaProperty[meta.name='import']:not(MemberExpression[computed=false][property.name=/^(?:dirname|filename|main|url)$/] > .object)",
+    message:
+      "Only dirname, filename, main and url of import.meta may be used. Others can tell code that it runs in a test.",
   },
 ];
 
@@ -25,6 +27,12 @@ const PRODUCT = [
   {
     selector: "ExportDefaultDeclaration",
     message: "The coverage report doesn't count a default export, so export it by name.",
+  },
+  {
+    selector:
+      ":matches(Identifier[name=/^(?:VITEST|NODE_ENV)/], Literal[value=/^(?:VITEST|NODE_ENV)/])",
+    message:
+      "Code may not ask whether it runs in a test, because it could then do something else in real use.",
   },
 ];
 
@@ -50,7 +58,7 @@ const TESTS = [
     message: "Only test(), describe(), test.each()() and describe.each()() may be used.",
   },
   {
-    selector: `${DEFINES}:not([arguments.length=2][arguments.1.type=/^(?:Arrow)?FunctionExpression$/])`,
+    selector: `${DEFINES}:not([arguments.length=2][arguments.0.type=/^(?:Template)?Literal$/][arguments.1.type=/^(?:Arrow)?FunctionExpression$/][arguments.1.generator=false])`,
     message: "A test or suite takes a name and a function written in place, and nothing else.",
   },
   {
@@ -78,22 +86,25 @@ const TESTS = [
       "expect() checks nothing until a matcher such as toBe() follows it, as the end of a statement of its own.",
   },
   {
-    selector: `${EXPECT}:not(${TEST} > :function *), ${TEST} > :function :function ${EXPECT}, TryStatement ${EXPECT}`,
+    selector: `${EXPECT}:not(${TEST} > :function *), ${TEST} > :function :function ${EXPECT}, TryStatement[handler] ${EXPECT}`,
     message:
-      "Write expect() directly in the test, not in another function, a hook or a try. There it can count for another test, or its failure can get lost.",
+      "Write expect() directly in the test, not in another function, a hook or a try with a catch. There it can count for another test, or its failure can get lost.",
   },
   {
     selector: `Identifier[name=${HOOK}]${IS_NAME}:not(CallExpression > Identifier.callee)`,
     message: "Call this function by its own name, because these rules go by name.",
   },
   {
-    selector: `CallExpression[callee.name=${HOOK}]:not([arguments.length=1][arguments.0.type=/^(?:Arrow)?FunctionExpression$/][arguments.0.params.length=0])`,
+    selector: `CallExpression[callee.name=${HOOK}]:not([arguments.length=1][arguments.0.type=/^(?:Arrow)?FunctionExpression$/][arguments.0.params.length=0][arguments.0.generator=false])`,
     message: "This takes one function, written in place and without arguments.",
   },
   {
     selector: VITEST.map(
-      (name) => `ImportSpecifier[imported.name='${name}'][local.name!='${name}']`,
-    ).join(", "),
+      (name) =>
+        `ImportDeclaration[source.value='vitest'] > ImportSpecifier[imported.name='${name}'][local.name!='${name}']`,
+    )
+      .concat("ImportDeclaration[source.value='vitest'] > ImportSpecifier[imported.type='Literal']")
+      .join(", "),
     message: "Use Vitest's functions by their own names, because these rules go by name.",
   },
   {
@@ -103,7 +114,7 @@ const TESTS = [
   {
     selector: `MemberExpression[property.name=/^toThrow/] > MemberExpression.object[property.name='not'] > ${EXPECT}`,
     message:
-      "This passes when an async function fails. Call the code in the test itself, or await expect(promise).resolves.",
+      "This passes when an async function fails. Check what the code returns, or await expect(promise).resolves.",
   },
 ];
 
