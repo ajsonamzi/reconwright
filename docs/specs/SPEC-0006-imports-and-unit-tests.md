@@ -24,30 +24,29 @@
 ## What code may import
 
 - Files of its own package, by a path that stays inside it and is written as Node needs it: `./cents.ts`, not `./cents.js`.
-- Node's own modules, except its test runner, and `node:module`, which can load anything.
+- Node's own modules, except its test runner, `node:module`, which can load anything, and `node:process` (see below).
 - Another package, by name, if its own `package.json` declares it, not as an `npm:` alias, and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools. Types that are published by themselves are declared as `@types/foo`, and `import type` may then name `foo`. `import { type Foo }` is refused, because Node would still load the package.
-- Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It uses them by those names, because the rules for tests go by name, and nothing else in a test may have those names. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
+- Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It uses them by those names, because the rules for tests go by name, and no other variable, function, class or import in a test may have those names. A property may. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
 
-ESLint enforces what a test may take from Vitest, and refuses `import()`, because its name can be worked out while the code runs, and what tells code that it runs in a test: `NODE_ENV`, the `VITEST` variables, and all of `import.meta` but `dirname`, `filename`, `main` and `url`.
+ESLint enforces what a test may take from Vitest, and refuses `import()`, because its name can be worked out while the code runs, and what can tell code that it runs in a test. Of `process` only `argv`, `exitCode`, `stderr`, `stdin` and `stdout` are allowed, and of `import.meta` only `dirname`, `filename`, `main` and `url`. A setting comes in as an argument, not from the environment.
 
 In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing else, so its users get the code that was checked.
 
 ## What a test may use
 
-- `test` and `describe`, also with `.each`, and only with a text as its name and a function written in place. Nothing else that hangs on them, such as `test.concurrent`, where tests share one count of assertions.
-- A test, a suite and the functions that run before or after tests stand at the top of the file or directly in `describe`, never in an `if`, a loop or another function. Vitest can silently leave out one that stands elsewhere. For the same reason, no condition, loop or `return` stands directly in `describe`: an early `return` would leave out what follows.
-- `expect()` with a matcher that is called, such as `expect(x).toBe(1)`, as a statement of its own. Without a matcher, or with `toString()`, it counts as an assertion but checks nothing. With `.catch()` behind it, its failure could get lost. `expect(f).not.toThrow()` is refused, because it passes when an async `f` fails.
-- `expect()` stands directly in the test, not in another function, such as a callback or `beforeEach`, and not in a `try` that has a `catch`. Vitest counts an assertion for whichever test is running, and a `catch` can hide that it failed. A shared function can return a value for the test to check, and `expect(() => ...).toThrow()` checks an error.
+- `test` and `describe`, also with `.each` and a list written in place, because no test exists for an empty list. Only with one text as its name and a function written in place. Nothing else that hangs on them, such as `test.concurrent`, where tests share one count of assertions.
+- A test, a suite and the functions that run before or after tests stand at the top of the file or directly in `describe`, never in an `if`, a loop or another function. Vitest can silently leave out one that stands elsewhere. For the same reason, only plain statements and declarations stand directly in `describe`: an early `return` would leave out what follows.
+- `expect()` with a matcher that is called, such as `expect(x).toBe(1)`, as a statement of its own. Without a matcher, or with `toString()`, it counts as an assertion but checks nothing. With `.catch()` behind it, its failure could get lost. `expect(f).not.toThrow()` is refused, because it doesn't wait for an async `f` that fails later.
+- `expect()` stands directly in the test, not in another function, such as a callback or `beforeEach`, and not in a `try` that has a `catch`. Vitest counts an assertion for whichever test is running, and a `catch` can hide that it failed. No `expect()` stands under an `if` or a `switch`, and no test has a bare `return`, because either could leave out an assertion. A shared function can return a value for the test to check, and `expect(() => ...).toThrow()` checks an error.
 
 ## What this doesn't prove
 
 - That the tests are good. Coverage says a line ran, not that a test would notice a mistake in it. Mutation testing (L3) is for that, and arrives with the first package.
-- That every assertion ran, or that it says something. A test needs at least one that did.
+- That every assertion ran, or that it says something. A test needs at least one that did, and a loop over an empty list, for one, runs none.
 - That a test waits for a promise. Without `await`, `expect(read()).not.toBe(5)` compares the promise, not its value, and always passes. Mutation testing has to catch this too.
-- That a list of examples isn't empty. A test repeated for each row of an empty list never exists, so nothing can report it.
-- That code is loaded by an import at all. `process.getBuiltinModule` or a new process can load something these checks don't see. The review looks for that.
+- That code is loaded by an import at all. A new process can load something these checks don't see. The review looks for that.
 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 105 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 110 run the real tools, starting from the sample package of SPEC-0005.

@@ -1,0 +1,7 @@
+{
+  "id": "109",
+  "title": "A test that returns before its last assertion",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "silently leave out an expect()"
+}

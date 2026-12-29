@@ -1,7 +1,7 @@
 {
   "id": "96",
-  "title": "Code that asks whether Vitest is running",
+  "title": "Code that can tell it is tested",
   "check": "lint",
   "setup": "sample-package.mjs",
-  "expect": "whether it runs in a test"
+  "expect": "tell that it runs in a test"
 }

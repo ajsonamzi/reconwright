@@ -67,6 +67,11 @@ describe("cents", () => {
 
   test("can be returned", () => expect(Promise.resolve(cents)).resolves.toBe(5));
 
+  test(\`can have a name in backticks\`, function () {
+    const known: (test: string) => number = toCents;
+    return expect(Promise.resolve(known("0.05"))).resolves.toBe(5);
+  });
+
   test("can be cleaned up", () => {
     const row: { test: string; expect: number } = { test: "0.05", expect: 5 };
     try {
