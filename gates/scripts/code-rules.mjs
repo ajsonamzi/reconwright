@@ -1,6 +1,6 @@
-// The rules of the code checks (docs/specs/SPEC-0005-code-checks.md and
-// SPEC-0006-imports-and-unit-tests.md). No input or output here, so gates/scripts/code-rules.test.mjs
-// can test them directly.
+// The rules of the code checks (docs/specs/SPEC-0005-code-checks.md, SPEC-0006-imports-and-unit-tests.md
+// and SPEC-0007-mutation-testing.md). No input or output here, so gates/scripts/code-rules.test.mjs can
+// test them directly.
 import { posix } from "node:path";
 import { findPersonalNumbers } from "./privacy-rules.mjs";
 
@@ -16,13 +16,18 @@ const ABOUT_PACKAGE = /^(?:packages|apps)\/[a-z\d-]+\/(?:package\.json|README\.m
 const TEXT = /\.(?:md|ya?ml)$/;
 const KNOWN = ["LICENSE", "package.json", ".editorconfig", ".gitattributes", ".gitignore", ".node-version", ".github/CODEOWNERS"];
 /** The settings of the tools. gates/settings/ holds the gate's own copy of each. */
-export const SETTINGS = [".prettierrc.json", "dependency-cruiser.config.js", "eslint.config.js", "tsconfig.json", "vitest.config.ts"];
+export const SETTINGS = [
+  ".prettierrc.json", "dependency-cruiser.config.js", "eslint.config.js", "stryker.config.js", "tsconfig.json", "vitest.config.ts",
+];
 
 /**
  * The code these checks cover: all of it except the gates, which have checks of their own.
  * @param {string[]} files every path in the repository
  */
 export const codeFiles = (files) => files.filter((file) => CODE.test(file) && !file.startsWith("gates/"));
+
+/** @param {string[]} files */
+export const sourceFiles = (files) => files.filter((file) => SOURCE.test(file));
 
 /** @param {string[]} files */
 export const productFiles = (files) => codeFiles(files).filter((file) => PRODUCT.test(file));
@@ -113,6 +118,8 @@ function importProblem(file, { module, resolved, coreModule, dependencyTypes = [
   if (name === "vitest" && !TEST.test(file)) return "only a .test.ts file in test/ may use Vitest, because no other is run";
   // ESLint limits what may be taken from "vitest", but not from its other entries.
   if (name === "vitest") return module === name ? null : 'use Vitest as import { test } from "vitest"';
+  // Its failure can end a test before expect() is reached, and the rules for tests go by expect().
+  if (/^(?:node:)?assert$/.test(name) && !SOURCE.test(file)) return "tests check with expect(), which the rules for tests know";
   if (/^(?:node:)?module$/.test(name)) return "it can load code in ways these rules can't see";
   if (coreModule) return null;
   const { dependencies, devDependencies } = manifests[own] ?? {};
@@ -170,8 +177,13 @@ export function testRunProblems(files, tests) {
     if (retry) wrong.push("may be tried again after it fails");
     return wrong.map((what) => ({ file, message: `the test "${name}" ${what}` }));
   });
+  // Stryker takes two tests of one name for one test, so a good one would hide a bad one.
+  const names = tests.map(({ file, name }) => JSON.stringify([file, name]));
+  const twins = tests
+    .filter((_, i) => names.indexOf(names[i]) !== i)
+    .map(({ file, name }) => ({ file, message: `another test in this file is also called "${name}"` }));
   if (tests.length === 0) problems.push({ message: "no test ran" });
-  return [...silent, ...problems];
+  return [...silent, ...problems, ...twins];
 }
 
 /**
@@ -194,4 +206,32 @@ export function coverageProblems(files, coverage, limit) {
         return [{ file, message: `tests cover ${covered} of ${total} ${what}, and ${limit}% is the least` }];
       });
     });
+}
+
+/**
+ * What the tests failed to notice. Stryker changes the code on purpose, one place at a time, and runs the
+ * tests for each change. A test that fails for none of them has never been seen to fail.
+ * @param {string[]} files the product code
+ * @param {any} report Stryker's JSON report
+ * @param {number} limit per cent of the changes in each package or app
+ * @returns {Problem[]}
+ */
+export function mutationProblems(files, report, limit) {
+  const unread = unreadProblems(files.filter((file) => TEST.test(file)), Object.keys(report.testFiles), "stryker.config.js");
+  const changes = Object.entries(report.files).flatMap(([file, { mutants }]) => mutants.map((mutant) => ({ ...mutant, own: packageOf(file) })));
+  const missed = [...new Set(changes.map(({ own }) => own))].flatMap((own) => {
+    const all = changes.filter((change) => change.own === own);
+    // Any other outcome counts as missed: a change that no test ran, or that Stryker was told to leave out.
+    const noticed = all.filter(({ status }) => status === "Killed" || status === "Timeout").length;
+    if (noticed * 100 >= all.length * limit) return [];
+    return [{ message: `${own}: tests notice ${noticed} of ${all.length} changes to the code, and ${limit}% is the least` }];
+  });
+  // An endless loop stops the whole run, so a change that causes one is no test's own success.
+  const failed = new Set(changes.flatMap(({ killedBy = [] }) => killedBy));
+  const idle = Object.entries(report.testFiles).flatMap(([file, { tests }]) =>
+    tests
+      .filter(({ id }) => !failed.has(id))
+      .map(({ name }) => ({ file, message: `the test "${name}" fails for none of the changes to the code, so nothing shows that it can` })),
+  );
+  return [...unread, ...missed, ...idle];
 }

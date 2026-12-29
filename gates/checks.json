@@ -68,8 +68,8 @@
     },
     "mutation": {
       "layer": "L3",
-      "kind": "stub",
-      "watch": ["packages/", "apps/"]
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-code.mjs", "mutation"]
     },
     "properties": {
       "layer": "L4",

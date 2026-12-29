@@ -76,7 +76,7 @@ describe("cents", () => {
 
   test("are whole", async () => {
     expect(cents).not.toBe(0.05);
-    for (const part of parts()) expect(part).toBe(5);
+    expect(parts()).toEqual([5]);
     await expect(Promise.resolve(cents)).resolves.toBe(5);
     await expect(Promise.resolve(cents)).resolves.not.toBe(0.05);
     await expect(Promise.reject(new Error("none"))).rejects.toThrow("none");

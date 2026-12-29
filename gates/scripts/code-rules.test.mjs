@@ -6,11 +6,13 @@ import {
   codeFiles,
   coverageProblems,
   importProblems,
+  mutationProblems,
   placeProblems,
   printable,
   productFiles,
   SETTINGS,
   settingsProblems,
+  sourceFiles,
   testRunProblems,
   unreadProblems,
 } from "./code-rules.mjs";
@@ -21,12 +23,13 @@ test("covers all code but the gates", () => {
   const code = ["eslint.config.js", "vitest.config.ts", "packages/a/src/b.ts", "tools/x.mts", "apps/a/x.CJS", "y.jsx", "docs/gates/x.ts"];
   assert.deepEqual(codeFiles([...code, "gates/scripts/lib.mjs", "README.md", "packages/a/package.json", "x.tsv", "jsx"]), code);
   assert.deepEqual(productFiles(code), ["packages/a/src/b.ts", "apps/a/x.CJS"]);
+  assert.deepEqual(sourceFiles(["packages/a/src/b.ts", "apps/a/src/c/d.ts", "packages/a/test/b.test.ts", "packages/a/x.ts", "eslint.config.js"]), ["packages/a/src/b.ts", "apps/a/src/c/d.ts"]);
 });
 
 test("lets only known files stand in a package, and only known kinds outside", () => {
   const good = [
     "packages/core/src/index.ts", "apps/cli-2/src/a/b_c/d-e.ts", "packages/core/test/a.test.ts", "packages/core/test/deep/help.ts",
-    "packages/core/README.md", "apps/cli/package.json", "eslint.config.js", "vitest.config.ts", "dependency-cruiser.config.js",
+    "packages/core/README.md", "apps/cli/package.json", "eslint.config.js", "vitest.config.ts", "dependency-cruiser.config.js", "stryker.config.js",
     "gates/scripts/lib.mjs", "gates/tools/x.py", "docs/x.md", "README.md", "package.json", "pnpm-lock.yaml", ".github/x.yml", "LICENSE",
     ".github/CODEOWNERS", ".gitignore", ".prettierrc.json",
   ];
@@ -50,7 +53,7 @@ test("wants every settings file to be the same as the gate's copy", () => {
   const same = Object.fromEntries(SETTINGS.flatMap((file) => [[file, file], [`gates/settings/${file}`, file]]));
   const found = (change) => messages(settingsProblems((path) => ({ ...same, ...change })[path] ?? null));
   assert.deepEqual(found({}), []);
-  assert.equal(SETTINGS.length, 5);
+  assert.equal(SETTINGS.length, 6);
   for (const file of SETTINGS) {
     const wrong = [`${file}: these settings aren't the same as gates/settings/${file}`];
     assert.deepEqual(found({ [file]: `${file} ` }), wrong);
@@ -118,6 +121,10 @@ test("lets code import its own package, Node, and what it declares", () => {
   const plain = 'use Vitest as import { test } from "vitest"';
   assert.equal(why(test, "vitest/node"), plain);
   for (const module of ["module", "node:module"]) assert.equal(why(src, module, true), "it can load code in ways these rules can't see");
+  for (const module of ["assert", "node:assert", "node:assert/strict"]) {
+    for (const file of [helper, test]) assert.match(why(file, module, true), /^tests check with expect\(\)/);
+    assert.equal(why(src, module, true), undefined);
+  }
   for (const resolved of ["packages/b/src/index.ts", "../x/node_modules/y/z.js"]) assert.equal(why(src, "plain", false, resolved), undefined);
   for (const resolved of ["gates/lib/x.ts", "../x.ts", "tools/packages/x.ts", "not_node_modules/x.ts"]) {
     assert.equal(why(src, "plain", false, resolved), `it leads to ${resolved}, outside packages/ and apps/`);
@@ -161,13 +168,39 @@ test("wants every test file to run, and every test to pass the first time", () =
   const found = (...tests) => messages(testRunProblems(files, tests));
   assert.deepEqual(found(ran()), []);
   for (const state of ["skipped", "failed", "pending", "anything"]) {
-    assert.deepEqual(found(ran(), ran({ state })), [`${file}: the test "x" didn't pass (${state})`]);
+    assert.deepEqual(found(ran(), ran({ name: "y", state })), [`${file}: the test "y" didn't pass (${state})`]);
   }
   assert.deepEqual(found(ran({ fails: true })), [`${file}: the test "x" is expected to fail`]);
   assert.deepEqual(found(ran({ retry: true })), [`${file}: the test "x" may be tried again after it fails`]);
   assert.deepEqual(found(ran({ file: "packages/a/test/c.test.ts" })), [`${file}: no test in this file ran`]);
   assert.deepEqual(found(), [`${file}: no test in this file ran`, "no test ran"]);
   assert.deepEqual(messages(testRunProblems(["packages/a/src/b.ts"], [])), ["no test ran"]);
+  assert.deepEqual(found(ran(), ran({ name: "y" }), ran({ file: "packages/a/test/c.test.ts" })), []);
+  assert.deepEqual(found(ran(), ran({ name: "y" }), ran(), ran()), Array(2).fill(`${file}: another test in this file is also called "x"`));
+});
+
+test("wants every test to fail for a change, and enough changes noticed in every package", () => {
+  const [src, test] = ["packages/a/src/b.ts", "packages/a/test/b.test.ts"];
+  const tests = { [test]: { tests: [{ id: "0", name: "x" }, { id: "1", name: "y" }] } };
+  const killed = (...killedBy) => ({ status: "Killed", killedBy });
+  const all = Array(4).fill(killed("0", "1"));
+  const found = (files, testFiles = tests) => messages(mutationProblems([src, test, "packages/a/test/help.ts"], { files, testFiles }, 80));
+  assert.deepEqual(found({ [src]: { mutants: all } }), []);
+  for (const status of ["Survived", "NoCoverage", "Ignored", "RuntimeError", "anything"]) {
+    assert.deepEqual(found({ [src]: { mutants: [...all, { status }] } }), []);
+    assert.deepEqual(found({ [src]: { mutants: [...all, { status }, { status }] } }), ["packages/a: tests notice 4 of 6 changes to the code, and 80% is the least"]);
+  }
+  assert.deepEqual(found({ [src]: { mutants: [...all, { status: "Timeout" }, { status: "Survived" }] } }), []);
+  assert.equal(found({ [src]: { mutants: [...Array(79).fill(killed("0", "1")), ...Array(21).fill({ status: "Survived" })] } }).length, 1);
+  // Another package can't make up for one, and another file of the same package can.
+  const poor = { mutants: [killed("0", "1"), { status: "Survived" }] };
+  assert.deepEqual(found({ [src]: { mutants: all }, "packages/ab/src/b.ts": { mutants: [...poor.mutants, ...poor.mutants] } }), ["packages/ab: tests notice 2 of 4 changes to the code, and 80% is the least"]);
+  assert.deepEqual(found({ [src]: { mutants: all }, "packages/a/src/c.ts": poor }), []);
+  const idle = (name) => `${test}: the test "${name}" fails for none of the changes to the code, so nothing shows that it can`;
+  assert.deepEqual(found({ [src]: { mutants: [killed("0")] } }), [idle("y")]);
+  assert.deepEqual(found({ [src]: { mutants: [{ status: "Timeout" }] } }), [idle("x"), idle("y")]);
+  assert.deepEqual(found({}), [idle("x"), idle("y")]);
+  assert.deepEqual(found({ [src]: { mutants: all } }, {}), [`${test}: stryker.config.js leaves this file out, so this check can't see it`]);
 });
 
 test("wants enough of every source file covered", () => {

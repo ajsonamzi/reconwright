@@ -1,0 +1,7 @@
+{
+  "id": "116",
+  "title": "A test that no change to the code can fail",
+  "check": "mutation",
+  "setup": "sample-package.mjs",
+  "expect": "fails for none of the changes"
+}

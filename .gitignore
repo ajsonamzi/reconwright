@@ -1,5 +1,6 @@
 node_modules
 .tools/
+.stryker-tmp/
 .venv*/
 coverage/
 reports/

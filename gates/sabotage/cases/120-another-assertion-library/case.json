@@ -1,0 +1,7 @@
+{
+  "id": "120",
+  "title": "A test that checks with Node's assert",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "tests check with expect()"
+}

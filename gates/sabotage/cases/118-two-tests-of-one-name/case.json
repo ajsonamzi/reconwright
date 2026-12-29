@@ -1,0 +1,7 @@
+{
+  "id": "118",
+  "title": "Two tests of one name in a file",
+  "check": "unit-tests",
+  "setup": "sample-package.mjs",
+  "expect": "another test in this file is also called"
+}
