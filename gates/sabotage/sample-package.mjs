@@ -94,6 +94,11 @@ describe("cents", () => {
     return expect(Promise.resolve(reader.read(row[0]))).resolves.toBe(row[1]);
   });
 
+  test("can check a function that would return a promise", () => {
+    const later = (amount: string): Promise<number> => Promise.resolve(toCents(amount));
+    expect(() => later("5")).toThrow("not an amount");
+  });
+
   test("can be cleaned up", () => {
     const row: { test: string; expect: number } = { test: "0.05", expect: 5 };
     try {

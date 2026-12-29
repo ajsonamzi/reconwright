@@ -109,7 +109,10 @@ const CHECKS = {
     const report = "reports/mutation/mutation.json";
     rmSync(report, { force: true });
     const sources = sourceFiles(product);
-    tool("@stryker-mutator/core/bin/stryker.js", ["run", "stryker.config.js", "--mutate", sources.join(",")]);
+    tool("@stryker-mutator/core/bin/stryker.js", ["run", "stryker.config.js", "--mutate", sources.join(",")], {
+      // Or Vitest would add a report to the job's summary for every change.
+      env: { GITHUB_ACTIONS: "", GITHUB_STEP_SUMMARY: "" },
+    });
     const results = readJson(report);
     // The report leaves such a file out, for example one that only passes on what others export.
     for (const file of sources.filter((path) => !Object.hasOwn(results.files, path))) console.log(printable(`nothing to change in ${file}`));
