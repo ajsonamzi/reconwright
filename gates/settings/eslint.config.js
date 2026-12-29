@@ -147,14 +147,20 @@ const expectPromise = {
       if (type.isUnionOrIntersection()) {
         return type.types.some((part) => holdsPromise(part, source, depth));
       }
-      if (type.getCallSignatures().length > 0) return false;
+      if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) {
+        return false;
+      }
       if (type.getProperty("then")) return true;
       if (depth === 0 || !(type.flags & ts.TypeFlags.Object)) return false;
       const { objectFlags } = /** @type {import("typescript").ObjectType} */ (type);
-      const parts =
-        objectFlags & ts.ObjectFlags.Reference
+      const parts = [
+        // What a list, a Set or a Map holds.
+        ...(objectFlags & ts.ObjectFlags.Reference
           ? checker.getTypeArguments(/** @type {import("typescript").TypeReference} */ (type))
-          : type.getProperties().map((part) => checker.getTypeOfSymbolAtLocation(part, source));
+          : []),
+        ...type.getProperties().map((part) => checker.getTypeOfSymbolAtLocation(part, source)),
+        ...checker.getIndexInfosOfType(type).map((part) => part.type),
+      ];
       return parts.some((part) => holdsPromise(part, source, depth - 1));
     };
     const isPromise = (/** @type {object} */ value) => {
@@ -180,6 +186,35 @@ const expectPromise = {
           message:
             "This checks the promise, not its value. Write await expect(promise).resolves or .rejects, and Promise.all() for a list.",
         });
+      },
+    };
+  },
+};
+
+/**
+ * Refuses a test that sets a variable from outside it. A later test could need that value, and Stryker
+ * runs some tests without the ones before them. Such a test would then fail for want of the value, and
+ * seem to have noticed a change.
+ * @type {import("eslint").Rule.RuleModule}
+ */
+const ownVariables = {
+  create(context) {
+    const { scopeManager } = context.sourceCode;
+    /** @type {(inner: { range?: [number, number] | undefined }, outer: { range?: [number, number] | undefined }) => boolean} */
+    const isInside = ({ range: inner }, { range: outer }) =>
+      inner !== undefined && outer !== undefined && inner[0] >= outer[0] && inner[1] <= outer[1];
+    return {
+      [`${TEST} > :function`](/** @type {import("eslint").Rule.Node} */ test) {
+        for (const reference of scopeManager.scopes.flatMap((scope) => scope.references)) {
+          const { identifier, resolved } = reference;
+          if (!reference.isWrite() || !isInside(identifier, test)) continue;
+          if (resolved?.defs.some((definition) => isInside(definition.name, test))) continue;
+          context.report({
+            node: identifier,
+            message:
+              "A test may only set its own variables, because the next one must work without it. Use beforeEach().",
+          });
+        }
       },
     };
   },
@@ -216,7 +251,13 @@ export default defineConfig(
   },
   {
     files: ["**/*.test.ts"],
-    plugins: { tests: { rules: { "expect-promise": expectPromise } } },
-    rules: { "no-restricted-syntax": ["error", ...TESTS], "tests/expect-promise": "error" },
+    plugins: {
+      tests: { rules: { "expect-promise": expectPromise, "own-variables": ownVariables } },
+    },
+    rules: {
+      "no-restricted-syntax": ["error", ...TESTS],
+      "tests/expect-promise": "error",
+      "tests/own-variables": "error",
+    },
   },
 );

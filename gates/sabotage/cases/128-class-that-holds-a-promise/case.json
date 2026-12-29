@@ -1,0 +1,7 @@
+{
+  "id": "128",
+  "title": "An assertion on an instance of a class that holds a promise",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "checks the promise, not its value"
+}

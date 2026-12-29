@@ -1,0 +1,7 @@
+{
+  "id": "129",
+  "title": "An assertion on a dictionary of promises",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "checks the promise, not its value"
+}

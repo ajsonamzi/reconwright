@@ -37,6 +37,7 @@ Stryker 10.2.0 (Apache-2.0) and its Vitest runner. One of its packages, `caniuse
 
 - That every `expect()` in a test can fail. The check sees tests, not the assertions in them. ESLint refuses the known ways for one to check nothing.
 - That a test fails for the right reason. If a change makes the code throw an error, the test fails, even if its `expect()` says nothing useful. The same goes for an error in a function that runs before or after tests: each test it belongs to then counts as failed, and an error in `afterAll` looks like code that didn't load. The review looks at what each test says.
+- That every test works by itself. For most changes, Stryker runs only some of the tests. One that needs an earlier test would then fail for want of it, and seem to notice every change. ESLint refuses a test that sets a variable from outside it, but not one that changes what a shared list or object holds, or calls a function that does. The review looks for that.
 - That code of one package is tested by another. In the copy, an app still uses the unchanged package, so a package needs tests of its own.
 - That the code does the right thing. If the code and its test hold the same mistake, both pass.
 - That a mistake outside the known kinds of change would be noticed. Stryker doesn't change a number, for example. So a test that only repeats a number from the code never fails, and the check refuses it. It follows that a package can't hold numbers and nothing else: they belong with the code that uses them.
