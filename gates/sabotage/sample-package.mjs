@@ -49,6 +49,17 @@ interface Reader {
 type Row = [test: string, expect: number];
 
 describe("cents", () => {
+  interface Part {
+    value: number;
+  }
+  type Parts = Part[];
+  class Whole implements Part {
+    value = 5;
+  }
+  function parts(): number[] {
+    const all: Parts = [new Whole()];
+    return all.map((part) => part.value);
+  }
   let cents = 0;
   beforeAll(() => {
     cents = 1;
@@ -65,6 +76,7 @@ describe("cents", () => {
 
   test("are whole", async () => {
     expect(cents).not.toBe(0.05);
+    for (const part of parts()) expect(part).toBe(5);
     await expect(Promise.resolve(cents)).resolves.toBe(5);
     await expect(Promise.resolve(cents)).resolves.not.toBe(0.05);
     await expect(Promise.reject(new Error("none"))).rejects.toThrow("none");
@@ -88,7 +100,7 @@ describe("cents", () => {
     }
   });
 
-  describe.each([1, 2] as const)("%i times", (times) => {
+  describe.each([1, 2] as const satisfies number[])("%i times", (times) => {
     test("add up", () => {
       expect(cents * times).toBe(5 * times);
     });

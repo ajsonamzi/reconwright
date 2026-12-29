@@ -1,0 +1,7 @@
+{
+  "id": "114",
+  "title": "A list of examples that is only copied in",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "list written in place"
+}

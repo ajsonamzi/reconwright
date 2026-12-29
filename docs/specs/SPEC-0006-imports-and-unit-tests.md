@@ -50,4 +50,4 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 112 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 115 run the real tools, starting from the sample package of SPEC-0005.

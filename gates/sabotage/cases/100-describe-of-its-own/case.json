@@ -3,5 +3,5 @@
   "title": "A suite function that isn't Vitest's",
   "check": "lint",
   "setup": "sample-package.mjs",
-  "expect": "belongs to Vitest"
+  "expect": "nothing else may have these names"
 }

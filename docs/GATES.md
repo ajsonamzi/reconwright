@@ -19,7 +19,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19, 61, 69 | Yes |
 | | | format: Prettier ([SPEC-0005](specs/SPEC-0005-code-checks.md), as for the next two; all the code checks refuse settings that differ from `gates/settings/`) | Real | 51, 52 | Yes |
-| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77, 80 to 112 | Yes |
+| | | lint: ESLint, strict and with type information, no warnings; product code in the right place | Real | 53, 60, 66, 73, 77, 80 to 115 | Yes |
 | | | types: TypeScript, strict, every code file read | Real | 54, 55, 62 | Yes |
 | | | imports: dependency-cruiser, which code may use which, and only declared packages ([SPEC-0006](specs/SPEC-0006-imports-and-unit-tests.md), as for the next one) | Real | 56, 65, 67, 68, 70, 71, 74, 78 | Yes |
 | | | unit-tests: Vitest on Node's own loader, every test run and passed the first time, 90% of lines, branches and functions covered in every file | Real | 57 to 59, 63, 64, 72, 75, 76, 79 | Yes |
@@ -44,7 +44,7 @@ The suite runs its cases side by side, four at a time on GitHub and one at a tim
 
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 
-Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 112 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
+Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 115 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
 
 ## Required status checks on main
 

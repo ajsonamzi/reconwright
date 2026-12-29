@@ -38,6 +38,7 @@ One section for each area the review record reports on. Write down what you chec
 ## Tests and gates
 
 - Every new check has a sabotage case. Break the code in at least two ways, one at a time: how it is wired (a condition turned round, a step left out) and what it holds (a wrong constant, a right-looking wrong answer). Report how many breaks the tests caught.
+- Product code does the same in real use as in a test: it doesn't ask its environment whether it is tested. It loads nothing that the imports check can't see, such as by `process.getBuiltinModule`, by running a text as code or by starting a process.
 - No check can pass because it found nothing to check: no files, no tests, an empty list, a format it couldn't read.
 - A test doesn't compare a value with itself, or with a constant it imports from the code under test.
 - Stand-ins for other systems also return broken and empty answers, and the test checks what was sent to them.
