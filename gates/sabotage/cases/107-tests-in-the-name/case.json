@@ -1,0 +1,7 @@
+{
+  "id": "107",
+  "title": "Tests in the place of a name",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "both written in place"
+}

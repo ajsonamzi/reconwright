@@ -2,6 +2,10 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+// An identifier that stands for something, and isn't only the name of a property or a parameter of a type.
+const IS_NAME =
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature) > Identifier.params)";
+
 // The rules for all code.
 const EVERYWHERE = [
   {
@@ -29,10 +33,9 @@ const PRODUCT = [
     message: "The coverage report doesn't count a default export, so export it by name.",
   },
   {
-    selector:
-      ":matches(Identifier[name=/^(?:VITEST|NODE_ENV)/], Literal[value=/^(?:VITEST|NODE_ENV)/])",
+    selector: `Identifier[name='process']${IS_NAME}:not(MemberExpression[computed=false][property.name=/^(?:argv|exitCode|stderr|stdin|stdout)$/] > .object), Identifier[name='globalThis'], :matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration)[source.value=/^(?:node:)?process$/]`,
     message:
-      "Code may not ask whether it runs in a test, because it could then do something else in real use.",
+      "Only argv, exitCode, stderr, stdin and stdout of process may be used. A setting comes in as an argument, because code that reads the environment can tell that it runs in a test.",
   },
 ];
 
@@ -48,8 +51,6 @@ const HOOK = "/^(?:after|before)(?:All|Each)$/";
 // Every object has toString() and toLocaleString(), and they check nothing.
 const MATCHER =
   ":matches(ExpressionStatement, AwaitExpression, ReturnStatement, ArrowFunctionExpression) > CallExpression > MemberExpression.callee[computed=false][property.name=/^to(?!(?:Locale)?String$)[A-Z]/]";
-const IS_NAME =
-  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature) > Identifier.params)";
 const VITEST = ["afterAll", "afterEach", "beforeAll", "beforeEach", "describe", "expect", "test"];
 const TESTS = [
   ...PRODUCT,
@@ -59,7 +60,8 @@ const TESTS = [
   },
   {
     selector: `${DEFINES}:not([arguments.length=2][arguments.0.type=/^(?:Template)?Literal$/][arguments.1.type=/^(?:Arrow)?FunctionExpression$/][arguments.1.generator=false])`,
-    message: "A test or suite takes a name and a function written in place, and nothing else.",
+    message:
+      "A test or suite takes one text as its name and a function, both written in place, and nothing else.",
   },
   {
     selector: "CallExpression[callee.name=/^(?:test|describe)$/] > :function[params.length>0]",
@@ -71,9 +73,19 @@ const TESTS = [
       "This must stand at the top of the file or directly in describe(). Anywhere else, Vitest may silently leave it out.",
   },
   {
-    selector: `${DESCRIBE} > :function > BlockStatement > :matches(IfStatement, SwitchStatement, ForStatement, ForInStatement, ForOfStatement, WhileStatement, DoWhileStatement, TryStatement, LabeledStatement, BlockStatement, ReturnStatement, ThrowStatement)`,
+    selector: `${DESCRIBE} > :function > BlockStatement > :not(ExpressionStatement, VariableDeclaration, FunctionDeclaration, TSDeclareFunction, ClassDeclaration, TSInterfaceDeclaration, TSTypeAliasDeclaration)`,
     message:
-      "No condition, loop, return or the like may stand directly in describe(). An early return, for one, silently leaves out the tests after it.",
+      "Only plain statements and declarations may stand directly in describe(). An early return, for one, silently leaves out the tests after it.",
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name=/^(?:test|describe)$/][callee.property.name='each']:not([arguments.length=1][arguments.0.elements.0.type=/^(?!SpreadElement$)/])",
+    message: "each() takes a list written in place, because no test exists for an empty one.",
+  },
+  {
+    selector: `IfStatement ${EXPECT}, SwitchStatement ${EXPECT}, ${TEST} > :function ReturnStatement[argument=null]:not(${TEST} > :function :function ReturnStatement)`,
+    message:
+      "A condition or an early return can silently leave out an expect(), so a test has neither around one.",
   },
   {
     selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
@@ -114,7 +126,7 @@ const TESTS = [
   {
     selector: `MemberExpression[property.name=/^toThrow/] > MemberExpression.object[property.name='not'] > ${EXPECT}`,
     message:
-      "This passes when an async function fails. Check what the code returns, or await expect(promise).resolves.",
+      "This doesn't wait for an async function, so it can pass when one fails. Check what the code returns, such as with await expect(promise).resolves.toBe().",
   },
 ];
 

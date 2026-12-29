@@ -1,0 +1,7 @@
+{
+  "id": "110",
+  "title": "An assertion that a condition leaves out",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "silently leave out an expect()"
+}

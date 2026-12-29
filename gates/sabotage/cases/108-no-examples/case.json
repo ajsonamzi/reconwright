@@ -1,0 +1,7 @@
+{
+  "id": "108",
+  "title": "A test for each of no examples",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "list written in place"
+}
