@@ -12,6 +12,8 @@ export default {
   // The gate reads the JSON report.
   reporters: ["clear-text", "json"],
   jsonReporter: { fileName: "reports/mutation/mutation.json" },
+  // A slow machine must not look like an endless loop, because that counts as noticed.
+  timeoutMS: 20_000,
   // Also after a failed run: the copy holds files that git ignores.
   cleanTempDir: "always",
   allowConsoleColors: false,

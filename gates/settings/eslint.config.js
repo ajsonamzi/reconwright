@@ -139,21 +139,28 @@ const expectPromise = {
         services
       );
     const checker = program.getTypeChecker();
+    /**
+     * Whether a value of this type is a promise or holds one, in a list or an object. A function doesn't.
+     * @type {(type: import("typescript").Type, source: import("typescript").Node, depth?: number) => boolean}
+     */
+    const holdsPromise = (type, source, depth = 3) => {
+      if (type.isUnionOrIntersection()) {
+        return type.types.some((part) => holdsPromise(part, source, depth));
+      }
+      if (type.getCallSignatures().length > 0) return false;
+      if (type.getProperty("then")) return true;
+      if (depth === 0 || !(type.flags & ts.TypeFlags.Object)) return false;
+      const { objectFlags } = /** @type {import("typescript").ObjectType} */ (type);
+      const parts =
+        objectFlags & ts.ObjectFlags.Reference
+          ? checker.getTypeArguments(/** @type {import("typescript").TypeReference} */ (type))
+          : type.getProperties().map((part) => checker.getTypeOfSymbolAtLocation(part, source));
+      return parts.some((part) => holdsPromise(part, source, depth - 1));
+    };
     const isPromise = (/** @type {object} */ value) => {
       const source = esTreeNodeToTSNodeMap.get(value);
       if (!source) throw new Error("this rule needs type information");
-      const type = checker.getTypeAtLocation(source);
-      const kinds = type.isUnion() ? type.types : [type];
-      return kinds.some((kind) => {
-        // A function isn't a promise, also if it returns one: expect(() => read()).toThrow().
-        if (kind.getCallSignatures().length > 0) return false;
-        // The name of a type also shows a promise in a list, as in expect(amounts.map(read)), or as the
-        // result of a function inside an object, which is fine.
-        const name = checker.typeToString(kind, source, ts.TypeFormatFlags.NoTruncation);
-        return (
-          kind.getProperty("then") !== undefined || /(?<!=> |\): )\bPromise(?:Like)?</.test(name)
-        );
-      });
+      return holdsPromise(checker.getTypeAtLocation(source), source);
     };
     return {
       CallExpression(node) {
