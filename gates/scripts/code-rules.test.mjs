@@ -1,5 +1,6 @@
 // Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md).
 import assert from "node:assert/strict";
+import { posix } from "node:path";
 import { test } from "node:test";
 import {
   codeFiles,
@@ -86,9 +87,9 @@ test("reports every broken import rule, and files that weren't read", () => {
 test("lets code import its own package, Node, and what it declares", () => {
   const manifests = {
     ".": { devDependencies: { vitest: "1", "top-tool": "1" }, dependencies: { "top-code": "1" } },
-    "packages/a": { exports: "./src/index.ts", dependencies: { "@x/used": "1", plain: "1" }, devDependencies: { "own-tool": "1" } },
+    "packages/a": { exports: "./src/index.ts", dependencies: { "@x/used": "1", plain: "1" }, devDependencies: { "own-tool": "1", tools: "npm:vitest@5.1.2" } },
   };
-  const why = (file, module, coreModule = false, resolved = "node_modules/x/index.js") => {
+  const why = (file, module, coreModule = false, resolved = module.startsWith(".") ? posix.join(posix.dirname(file), module) : "node_modules/x/index.js") => {
     const report = { summary: { violations: [] }, modules: [{ source: file, dependencies: [{ module, resolved, coreModule }] }, { source: "other.js", dependencies: [{ module: "nope" }] }] };
     const [problem, ...more] = importProblems([file], report, manifests);
     assert.deepEqual(more, []);
@@ -106,6 +107,9 @@ test("lets code import its own package, Node, and what it declares", () => {
   for (const module of ["../../../b/src/index.ts", "../../../ab/x.ts", "../../../../engine.ts", "../../node_modules/plain/x.js", "../../../../node_modules/vitest/x.js"]) {
     assert.equal(why(src, module), path, module);
   }
+  assert.equal(why(src, "./c.js", false, "packages/a/src/x/c.ts"), "Node wouldn't find it; write the path of packages/a/src/x/c.ts itself");
+  assert.equal(why(src, "./c", false, "./c"), "Node wouldn't find it; write the path of ./c itself");
+  assert.equal(why(test, "tools"), "it is declared under another name than its own, so these rules can't judge it");
   const undeclared = "packages/a/package.json doesn't declare it for this use";
   for (const module of ["own-tool", "top-tool", "top-code", "@x/other", "plainer", "toString", "#in", "/x.ts", "file:///x.ts", "@x"]) assert.equal(why(src, module), undeclared, module);
   for (const module of ["top-code", "top-tool"]) assert.equal(why(test, module), undeclared);

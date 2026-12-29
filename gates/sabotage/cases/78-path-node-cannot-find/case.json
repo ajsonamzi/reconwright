@@ -1,0 +1,7 @@
+{
+  "id": "78",
+  "title": "A path that only the compiler can follow",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "Node wouldn't find it"
+}

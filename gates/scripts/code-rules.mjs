@@ -101,8 +101,11 @@ function importProblem(file, { module, resolved, coreModule }, manifests) {
   const own = packageOf(file);
   if (/^\.\.?\//.test(module)) {
     const path = posix.join(posix.dirname(file), module);
-    if (path.startsWith(`${own}/`) && !path.includes("/node_modules/")) return null;
-    return "a path may not lead out of the package; declare the other package and import it by name";
+    if (!path.startsWith(`${own}/`) || path.includes("/node_modules/")) {
+      return "a path may not lead out of the package; declare the other package and import it by name";
+    }
+    // The compiler reads "./a.js" as a.ts, but Node doesn't.
+    return path === resolved ? null : `Node wouldn't find it; write the path of ${resolved} itself`;
   }
   const name = /^(?:@[^/]+\/)?[^/]+/.exec(module)?.[0] ?? module;
   // A test anywhere else would never run, or run without this check seeing it.
@@ -115,6 +118,7 @@ function importProblem(file, { module, resolved, coreModule }, manifests) {
   const { dependencies, devDependencies } = manifests[own] ?? {};
   const declared = SOURCE.test(file) ? { ...dependencies } : { ...devDependencies, ...dependencies };
   if (!Object.hasOwn(declared, name)) return `${own}/package.json doesn't declare it for this use`;
+  if (String(declared[name]).startsWith("npm:")) return "it is declared under another name than its own, so these rules can't judge it";
   // A declared name can be a link to any folder.
   if (!PRODUCT.test(resolved) && !/(?:^|\/)node_modules\//.test(resolved)) return `it leads to ${resolved}, outside packages/ and apps/`;
   return null;

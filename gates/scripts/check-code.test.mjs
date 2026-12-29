@@ -118,6 +118,10 @@ test("shows what a tool says, but no ID or card number", () => {
   const { output } = check("unit-tests", { tests: [{ ...RAN, name: number, state: "skipped" }] });
   assert.match(output, /line not shown/);
   assert.ok(!output.includes(number));
+  const broken = check("imports", { files: { ...PRODUCT, "packages/a/package.json": `{ "name": ${number} x }` } });
+  assert.match(broken.output, /packages\/a\/package\.json: this file can't be read as JSON/);
+  assert.ok(!broken.output.includes(number));
+  assert.equal(broken.status, 1);
 });
 
 test("fails on code in the wrong place, whichever check runs", () => {

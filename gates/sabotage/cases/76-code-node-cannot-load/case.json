@@ -3,5 +3,5 @@
   "title": "Code that only the test tool can load",
   "check": "unit-tests",
   "setup": "sample-package.mjs",
-  "expect": "Cannot find module"
+  "expect": "SyntaxError"
 }

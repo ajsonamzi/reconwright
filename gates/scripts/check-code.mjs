@@ -50,7 +50,14 @@ function tool(path, args, { quiet = false, env = {} } = {}) {
   return run.stdout;
 }
 
-const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+/** The content of a JSON file. Node's own error would print some of it to the public log. */
+function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return stopOn([{ file, message: "this file can't be read as JSON" }]);
+  }
+}
 const root = realpathSync.native(".");
 /** A tool's full path to a file, the way repoFiles() writes it. */
 const inRepo = (path) => relative(root, path).replaceAll("\\", "/");
