@@ -1,0 +1,7 @@
+{
+  "id": "115",
+  "title": "A matcher whose name is worked out",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "until a matcher"
+}

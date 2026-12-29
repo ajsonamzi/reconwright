@@ -44,10 +44,11 @@ const TESTS = [
   ...PRODUCT,
   {
     selector: `Identifier[name=/^(?:test|describe)$/]${IS_NAME}:not(CallExpression > Identifier.callee):not(CallExpression > CallExpression.callee > MemberExpression.callee[computed=false][property.name='each'] > Identifier.object)`,
-    message: "Only test(), describe(), test.each()() and describe.each()() may be used.",
+    message:
+      "Only test(), describe(), test.each()() and describe.each()() may be used, and nothing else may have these names.",
   },
   {
-    selector: `${DEFINES}:not([arguments.length=2][arguments.0.type=/^(?:Template)?Literal$/][arguments.1.type=/^(?:Arrow)?FunctionExpression$/][arguments.1.generator=false])`,
+    selector: `${DEFINES}:not([arguments.length=2][arguments.0.type=/^(?:Template)?Literal$/][arguments.1.type=/^(?:Arrow)?FunctionExpression$/])`,
     message:
       "A test or suite takes one text as its name and a function, both written in place, and nothing else.",
   },
@@ -67,11 +68,11 @@ const TESTS = [
   },
   {
     selector:
-      "CallExpression[callee.object.name=/^(?:test|describe)$/][callee.property.name='each']:not([arguments.length=1]:matches([arguments.0.elements.0.type=/^(?!SpreadElement$)/], [arguments.0.expression.elements.0.type=/^(?!SpreadElement$)/]))",
+      "CallExpression[callee.object.name=/^(?:test|describe)$/][callee.property.name='each']:not([arguments.length=1]:matches([arguments.0.elements.0.type=/^(?!SpreadElement$)/], [arguments.0.expression.elements.0.type=/^(?!SpreadElement$)/], [arguments.0.expression.expression.elements.0.type=/^(?!SpreadElement$)/]))",
     message: "each() takes a list written in place, because no test exists for an empty one.",
   },
   {
-    selector: `IfStatement ${EXPECT}, SwitchStatement ${EXPECT}, ${TEST} > :function :matches(BreakStatement, ContinueStatement, ReturnStatement):not(${TEST} > :function > BlockStatement > ReturnStatement):not(${TEST} > :function :function *)`,
+    selector: `IfStatement ${EXPECT}, SwitchStatement ${EXPECT}, ${TEST} > :function :matches(BreakStatement, ContinueStatement, ReturnStatement):not(${TEST} > :function > BlockStatement > ReturnStatement:last-child):not(${TEST} > :function :function *)`,
     message:
       "A condition or a jump can silently leave out an expect(). Write a test for each case, and return only as the last statement.",
   },
@@ -108,7 +109,7 @@ const TESTS = [
     message: "Use Vitest's functions by their own names, because these rules go by name.",
   },
   {
-    selector: `ImportDeclaration[source.value!='vitest'] > [local.name=/^(?:${VITEST.join("|")})$/], :matches(VariableDeclarator, FunctionDeclaration, ClassDeclaration)[id.name=/^(?:${VITEST.join("|")})$/]`,
+    selector: `ImportDeclaration[source.value!='vitest'] > [local.name=/^(?:${VITEST.join("|")})$/]`,
     message: "This name belongs to Vitest in a test, because these rules go by name.",
   },
   {

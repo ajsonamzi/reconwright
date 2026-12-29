@@ -1,0 +1,7 @@
+{
+  "id": "112",
+  "title": "A return left in the middle of a test",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "silently leave out an expect()"
+}
