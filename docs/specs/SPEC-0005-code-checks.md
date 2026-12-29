@@ -19,7 +19,7 @@ Product code is TypeScript. Under `packages/` and `apps/`, these files may exist
 
 The only dot in the name of a `.ts` file is the one before `ts`, or before `test.ts`. So a `.d.ts` file fails, because the compiler takes its word for what it says, and so does a `.spec.ts` file, because Vitest wouldn't run it.
 
-Outside `packages/`, `apps/` and `gates/` the only code is the settings of ESLint, `eslint.config.js`. Apart from that, only `.md`, `.json`, `.yml` and `.yaml` files may stand there, and a few by name, such as `LICENSE` and `.gitignore`.
+Outside `packages/`, `apps/` and `gates/` the only code is the settings of ESLint, `eslint.config.js`. Apart from that, only `.md`, `.yml` and `.yaml` files may stand there, and a few by name, such as `LICENSE` and `package.json`. Any other `.json` file fails, because ESLint can write one that makes it accept errors.
 
 A new kind of file anywhere, such as test data, an image or Terraform, needs a change to these lists first.
 
@@ -54,4 +54,4 @@ These are the first npm packages in this repository. `pnpm-lock.yaml` fixes ever
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 51 to 55, 60, 62 and 66 run the real tools. `gates/sabotage/sample-package.mjs` adds a small package, and an app that uses it, that pass all three checks. The suite first proves that they do, and then each case breaks one thing in them.
+- Sabotage cases 51 to 55, 60, 62, 66 and 77 run the real tools. `gates/sabotage/sample-package.mjs` adds a small package, and an app that uses it, that pass all three checks. The suite first proves that they do, and then each case breaks one thing in them.

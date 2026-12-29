@@ -1,0 +1,7 @@
+{
+  "id": "77",
+  "title": "A list of errors that ESLint accepts",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "this kind of file may not stand here"
+}
