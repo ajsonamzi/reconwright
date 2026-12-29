@@ -1,0 +1,7 @@
+{
+  "id": "84",
+  "title": "An assertion that counts for every test",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "count for every test"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "86",
+  "title": "Values the coverage report doesn't count",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "export it by name"
+}
