@@ -21,7 +21,7 @@ How it works:
 
 - The gate names the files to change: every `.ts` file in a `src/` folder. The log lists those in which Stryker found nothing to change, such as one that only passes on what other files export.
 - For each change, all the tests that run the changed code run to the end. Stryker would normally stop at the first that fails, and then the others would seem never to fail.
-- Only a change that made a test fail, made the code run without end or stopped it from loading counts as noticed. Anything else counts as missed, also a change that Stryker was told to leave out, or one where Stryker itself crashed.
+- Only a change that made a test fail, made the code run without end or stopped it from loading counts as noticed. Anything else counts as missed, also a change that Stryker was told to leave out, or one where Stryker or Vitest itself crashed.
 - An endless loop or an error while loading stops the whole run, so it doesn't count as a failure of any one test. A test needs another change that it fails for.
 - Stryker takes two tests of one name in a file for one test, and leaves out spaces at the ends of a name. So the `unit-tests` check refuses a second test of the same name ([SPEC-0006](SPEC-0006-imports-and-unit-tests.md)).
 - Stryker works in a copy of the repository, in `.stryker-tmp/`, which it deletes afterwards. It doesn't change the real files.
@@ -35,7 +35,7 @@ Stryker 10.2.0 (Apache-2.0) and its Vitest runner. One of its packages, `caniuse
 ## What this doesn't prove
 
 - That every `expect()` in a test can fail. The check sees tests, not the assertions in them. ESLint refuses the known ways for one to check nothing.
-- That a test fails for the right reason. If a change makes the code throw an error, the test fails, even if its `expect()` says nothing useful. The same goes for an error in `beforeAll` or `beforeEach`: every test after it then counts as failed, though it never ran. The review looks at what each test says.
+- That a test fails for the right reason. If a change makes the code throw an error, the test fails, even if its `expect()` says nothing useful. The same goes for an error in a function that runs before or after tests: each test it belongs to then counts as failed. The review looks at what each test says.
 - That code of one package is tested by another. In the copy, an app still uses the unchanged package, so a package needs tests of its own.
 - That the code does the right thing. If the code and its test hold the same mistake, both pass.
 - That a mistake outside the known kinds of change would be noticed. Stryker doesn't change a number, for example. So a test that only repeats a number from the code never fails, and the check refuses it. It follows that a package can't hold numbers and nothing else: they belong with the code that uses them.

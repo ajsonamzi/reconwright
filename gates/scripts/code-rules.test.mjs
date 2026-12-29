@@ -188,13 +188,14 @@ test("wants every test to fail for a change, and enough changes noticed in every
   const all = Array(4).fill(killed("0", "1"));
   const found = (files, testFiles = tests) => messages(mutationProblems([src, test, "packages/a/test/help.ts"], { files, testFiles }, 80));
   assert.deepEqual(found({ [src]: { mutants: all } }), []);
-  const loading = "An error occurred outside of a test run: x";
+  const loading = "An error occurred outside of a test run: C:/a b/packages/a/test/b.test.ts: x";
+  const killed9 = "An error occurred outside of a test run: Error: [vitest-pool]: Worker forks emitted error in /a/b.test.ts: x";
   const crash = { status: "RuntimeError", statusReason: `Test runner crashed. Last time the error message was: ${loading}` };
-  for (const missed of [{ status: "Survived" }, { status: "NoCoverage", statusReason: loading }, { status: "Ignored" }, { status: "RuntimeError" }, crash]) {
+  for (const missed of [{ status: "Survived" }, { status: "NoCoverage", statusReason: loading }, { status: "Ignored" }, { status: "RuntimeError" }, { status: "RuntimeError", statusReason: killed9 }, crash]) {
     assert.deepEqual(found({ [src]: { mutants: [...all, missed] } }), []);
     assert.deepEqual(found({ [src]: { mutants: [...all, missed, missed] } }), ["packages/a: tests notice 4 of 6 changes to the code, and 80% is the least"]);
   }
-  for (const noticed of [{ status: "Timeout" }, { status: "RuntimeError", statusReason: loading }]) {
+  for (const noticed of [{ status: "Timeout" }, { status: "RuntimeError", statusReason: loading }, { status: "RuntimeError", statusReason: loading.replace("C:", "") }]) {
     assert.deepEqual(found({ [src]: { mutants: [...all, noticed, noticed] } }), []);
     assert.deepEqual(found({ [src]: { mutants: [noticed] } }), [idle("x"), idle("y")]);
   }

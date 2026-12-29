@@ -53,6 +53,7 @@ if (args.includes("--mutate") && noticed) {
   fs.writeFileSync("reports/mutation/mutation.json", JSON.stringify(noticed));
 }
 (args.includes("json") ? console.error : console.log)(${JSON.stringify(says)} + " " + process.env.NO_COLOR);
+console.error("summary: " + (process.env.GITHUB_ACTIONS + process.env.GITHUB_STEP_SUMMARY));
 console.error("also " + ${JSON.stringify(says)});
 process.exit(${status});`;
     // ".mjs" tools are modules, where require doesn't exist by itself.
@@ -69,6 +70,7 @@ process.exit(${status});`;
     }
     const env = withoutGitVariables();
     delete env.GITHUB_ACTIONS;
+    env.GITHUB_STEP_SUMMARY = "there";
     execFileSync("git", ["init", "-q"], { cwd: dir, env });
     const run = spawnSync(process.execPath, [SCRIPT, what], { cwd: dir, env, encoding: "utf8" });
     return { status: run.status, output: run.stdout + run.stderr };
@@ -168,6 +170,7 @@ test("fails on what a tool's own report shows, whatever its exit code", () => {
   const survivors = (missed) => ({ noticed: { ...NOTICED, files: { "packages/a/src/b.ts": { mutants: [...Array(100 - missed).fill(mutants[0]), ...Array(missed).fill({ status: "Survived" })] } } } });
   passes("mutation", survivors(20));
   fails("mutation", survivors(21), /packages\/a: tests notice 79 of 100 changes to the code, and 80%/);
+  assert.match(passes("mutation"), /^summary: $/m);
   const passesOn = { files: { ...PRODUCT, "packages/a/src/index.ts": "" } };
   assert.match(passes("mutation", passesOn), /^nothing to change in packages\/a\/src\/index\.ts$/m);
   const stale = { files: { ...PRODUCT, "reports/mutation/mutation.json": JSON.stringify(NOTICED) }, noticed: null };

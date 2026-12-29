@@ -126,41 +126,53 @@ const TESTS = [
 ];
 
 /**
- * Refuses expect(promise) without resolves or rejects. It compares the promise, not its value, so
- * expect(read()).not.toBe(0) always passes.
+ * Refuses a promise in expect(), unless resolves or rejects follows, or in its matcher. The promise is
+ * compared, not its value, so expect(read()).not.toBe(0) always passes.
  * @type {import("eslint").Rule.RuleModule}
  */
 const expectPromise = {
-  create: (context) => ({
-    CallExpression(node) {
-      const [value] = node.arguments;
-      if (node.callee.type !== "Identifier" || node.callee.name !== "expect" || !value) return;
-      const { parent } = node;
-      if (parent.type === "MemberExpression" && parent.property.type === "Identifier") {
-        if (["resolves", "rejects"].includes(parent.property.name)) return;
-      }
-      /** @type {unknown} */
-      const services = context.sourceCode.parserServices;
-      const { program, esTreeNodeToTSNodeMap } =
-        /** @type {{ program: import("typescript").Program, esTreeNodeToTSNodeMap: WeakMap<object, import("typescript").Node> }} */ (
-          services
-        );
+  create(context) {
+    /** @type {unknown} */
+    const services = context.sourceCode.parserServices;
+    const { program, esTreeNodeToTSNodeMap } =
+      /** @type {{ program: import("typescript").Program, esTreeNodeToTSNodeMap: WeakMap<object, import("typescript").Node> }} */ (
+        services
+      );
+    const checker = program.getTypeChecker();
+    const isPromise = (/** @type {object} */ value) => {
       const source = esTreeNodeToTSNodeMap.get(value);
       if (!source) throw new Error("this rule needs type information");
-      const checker = program.getTypeChecker();
       const type = checker.getTypeAtLocation(source);
       const kinds = type.isUnion() ? type.types : [type];
-      // The name of a type also shows a promise in a list, as in expect(amounts.map(read)).
+      // The name of a type also shows a promise in a list, as in expect(amounts.map(read)). A function
+      // that returns one isn't a promise: "=> Promise<number>" or "read(): Promise<number>".
       const name = checker.typeToString(type, source, ts.TypeFormatFlags.NoTruncation);
-      if (/\bPromise(?:Like)?</.test(name) || kinds.some((kind) => kind.getProperty("then"))) {
+      return (
+        /(?<!=> |\): )\bPromise(?:Like)?</.test(name) ||
+        kinds.some((kind) => kind.getProperty("then"))
+      );
+    };
+    return {
+      CallExpression(node) {
+        // In expect(a).not.toBe(b), both expect(a) and the whole are a call that starts with expect.
+        let start = node.callee;
+        while (start.type === "MemberExpression") start = start.object;
+        if (start.type === "CallExpression") start = start.callee;
+        if (start.type !== "Identifier" || start.name !== "expect") return;
+        const { parent } = node;
+        const waits =
+          parent.type === "MemberExpression" &&
+          parent.property.type === "Identifier" &&
+          ["resolves", "rejects"].includes(parent.property.name);
+        if (waits || !node.arguments.some(isPromise)) return;
         context.report({
           node,
           message:
             "This checks the promise, not its value. Write await expect(promise).resolves or .rejects, and Promise.all() for a list.",
         });
-      }
-    },
-  }),
+      },
+    };
+  },
 };
 
 export default defineConfig(

@@ -1,0 +1,7 @@
+{
+  "id": "126",
+  "title": "An assertion that compares with a promise",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "checks the promise, not its value"
+}
