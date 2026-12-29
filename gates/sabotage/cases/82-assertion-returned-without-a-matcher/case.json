@@ -1,0 +1,7 @@
+{
+  "id": "82",
+  "title": "A short test that returns an assertion without a matcher",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "until a matcher"
+}

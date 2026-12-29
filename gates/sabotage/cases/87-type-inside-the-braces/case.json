@@ -1,0 +1,7 @@
+{
+  "id": "87",
+  "title": "An import that is only half a type import",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "inside the braces"
+}

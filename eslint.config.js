@@ -2,6 +2,83 @@ import js from "@eslint/js";
 import { defineConfig } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+// The rules for all code.
+const EVERYWHERE = [
+  {
+    selector: "ImportExpression",
+    message: "import() can hide from the imports check what it loads.",
+  },
+  {
+    selector: "ImportSpecifier[importKind='type'], ExportSpecifier[exportKind='type']",
+    message:
+      'Write "import type { X }" or "export type { X }". With "type" inside the braces, Node still loads the file.',
+  },
+];
+
+// The rules for product code.
+const PRODUCT = [
+  ...EVERYWHERE,
+  {
+    selector: "ExportDefaultDeclaration",
+    message: "The coverage report doesn't count a default export, so export it by name.",
+  },
+];
+
+// The rules for tests list what a test may use, because there is always one more way to write a test
+// that proves nothing. SPEC-0006 has the reasons.
+const DEFINES =
+  "CallExpression:matches([callee.name=/^(?:test|describe)$/], [callee.callee.object.name=/^(?:test|describe)$/])";
+const HOOK = "/^(?:after|before)(?:All|Each)$/";
+const IS_NAME =
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not(Property[shorthand=false] > Identifier.key)";
+const TESTS = [
+  ...PRODUCT,
+  {
+    selector: `Identifier[name=/^(?:test|describe)$/]${IS_NAME}:not(CallExpression > Identifier.callee):not(CallExpression > CallExpression.callee > MemberExpression.callee[computed=false][property.name='each'] > Identifier.object)`,
+    message: "Only test(), describe(), test.each()() and describe.each()() may be used.",
+  },
+  {
+    selector: `${DEFINES}:not([arguments.length=2][arguments.1.type=/^(?:Arrow)?FunctionExpression$/])`,
+    message: "A test or suite takes a name and a function written in place, and nothing else.",
+  },
+  {
+    selector: "CallExpression[callee.name=/^(?:test|describe)$/] > :function[params.length>0]",
+    message: "Import what the test needs from Vitest, not from the test's own argument.",
+  },
+  {
+    selector: `:function:not(CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe']) > :function) ${DEFINES}`,
+    message:
+      "Vitest silently leaves out a test that is defined too late, so define it at the top of the file or directly in describe().",
+  },
+  {
+    selector: `Identifier[name='expect']${IS_NAME}:not(CallExpression > Identifier.callee)`,
+    message:
+      "Only expect() itself may be used, not a part of it such as expect.soft() or expect.assertions().",
+  },
+  {
+    selector:
+      "CallExpression[callee.name='expect']:not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > .object):not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > MemberExpression.object[property.name=/^(?:not|resolves|rejects)$/] > .object):not(CallExpression > MemberExpression.callee[property.name=/^to[A-Z]/] > MemberExpression.object[property.name='not'] > MemberExpression.object[property.name=/^(?:resolves|rejects)$/] > .object)",
+    message: "expect() checks nothing until a matcher such as toBe() follows it.",
+  },
+  {
+    selector: `CallExpression[callee.name=${HOOK}] Identifier[name='expect']`,
+    message: "An expect() here would count for every test, so a test without one would pass.",
+  },
+  {
+    selector: `Identifier[name=${HOOK}]${IS_NAME}:not(CallExpression > Identifier.callee)`,
+    message: "Call this function by its own name, because these rules go by name.",
+  },
+  {
+    selector: `CallExpression[callee.name=${HOOK}]:not([arguments.length=1][arguments.0.type=/^(?:Arrow)?FunctionExpression$/][arguments.0.params.length=0])`,
+    message: "This takes one function, written in place and without arguments.",
+  },
+  {
+    selector:
+      "ImportDeclaration[source.value='vitest'] > ImportSpecifier[local.name!=/^(?:(?:after|before)(?:All|Each)|describe|expect|test)$/]",
+    message: "Use Vitest's functions by their own names, because these rules go by name.",
+  },
+];
+
 export default defineConfig(
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
@@ -12,29 +89,7 @@ export default defineConfig(
     },
     linterOptions: { noInlineConfig: true },
     rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "ImportExpression",
-          message: "import() can hide from the imports check what it loads.",
-        },
-        {
-          selector:
-            ":function:not(CallExpression:matches([callee.name='describe'], [callee.callee.object.name='describe']) > :function) :matches(CallExpression[callee.name=/^(?:test|describe)$/], MemberExpression[object.name=/^(?:test|describe)$/])",
-          message:
-            "Vitest silently leaves out a test that is defined too late, so define it at the top of the file or directly in describe().",
-        },
-        {
-          selector:
-            "ExpressionStatement > CallExpression:matches([callee.name='expect'], [callee.object.name='expect'][callee.property.name=/^(?:soft|poll)$/])",
-          message: "expect() checks nothing until a matcher such as toBe() follows it.",
-        },
-        {
-          selector:
-            "ImportDeclaration[source.value='vitest'] > ImportSpecifier[local.name!=/^(?:(?:after|before)(?:All|Each)|describe|expect|test)$/]",
-          message: "Use Vitest's functions by their own names, because these rules go by name.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...EVERYWHERE],
       "no-restricted-imports": [
         "error",
         {
@@ -56,5 +111,13 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: ["packages/**", "apps/**"],
+    rules: { "no-restricted-syntax": ["error", ...PRODUCT] },
+  },
+  {
+    files: ["**/*.test.ts"],
+    rules: { "no-restricted-syntax": ["error", ...TESTS] },
   },
 );
