@@ -26,7 +26,7 @@
 - Files of its own package, by a path that stays inside it and is written as Node needs it: `./cents.ts`, not `./cents.js`.
 - Node's own modules, except its test runner, and `node:module`, which can load anything.
 - Another package, by name, if its own `package.json` declares it, not as an `npm:` alias, and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools. Types that are published by themselves are declared as `@types/foo`, and `import type` may then name `foo`. `import { type Foo }` is refused, because Node would still load the package.
-- Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It uses them by those names, because the rules for tests go by name. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
+- Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It uses them by those names, because the rules for tests go by name, and nothing else in a test may have those names. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
 
 ESLint enforces what a test may take from Vitest, and refuses `import()`, because its name can be worked out while the code runs, and `import.meta.vitest`, a way around these rules.
 
@@ -35,8 +35,8 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## What a test may use
 
 - `test` and `describe`, also with `.each`, and only with a name and a function written in place. Nothing else that hangs on them, such as `test.concurrent`, where tests share one count of assertions.
-- A test, a suite and the functions that run before or after tests stand at the top of the file or directly in `describe`, never in an `if`, a loop or another function. Vitest can silently leave out one that stands elsewhere. For the same reason, only these and declarations stand directly in `describe`: an early `return` would leave out what follows.
-- `expect()` with a matcher that is called, such as `expect(x).toBe(1)`, as a statement of its own. Without a matcher, or with `toString()`, it counts as an assertion but checks nothing. With `.catch()` behind it, its failure could get lost.
+- A test, a suite and the functions that run before or after tests stand at the top of the file or directly in `describe`, never in an `if`, a loop or another function. Vitest can silently leave out one that stands elsewhere. For the same reason, no condition, loop or `return` stands directly in `describe`: an early `return` would leave out what follows.
+- `expect()` with a matcher that is called, such as `expect(x).toBe(1)`, as a statement of its own. Without a matcher, or with `toString()`, it counts as an assertion but checks nothing. With `.catch()` behind it, its failure could get lost. `expect(f).not.toThrow()` is refused, because it passes when an async `f` fails.
 - `expect()` stands directly in the test, not in another function, such as a callback or `beforeEach`, and not in a `try`. Vitest counts an assertion for whichever test is running, and a `catch` can hide that it failed. A shared function can return a value for the test to check, and `expect(() => ...).toThrow()` checks an error.
 
 ## What this doesn't prove
@@ -49,4 +49,4 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 95 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76 and 78 to 100 run the real tools, starting from the sample package of SPEC-0005.

@@ -1,0 +1,7 @@
+{
+  "id": "97",
+  "title": "An assertion that forgives its own failure",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "until a matcher"
+}

@@ -1,0 +1,7 @@
+{
+  "id": "99",
+  "title": "A Vitest function under the name of another",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "by their own names"
+}

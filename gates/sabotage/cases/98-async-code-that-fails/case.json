@@ -1,0 +1,7 @@
+{
+  "id": "98",
+  "title": "A test that async code does not fail",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "when an async function fails"
+}

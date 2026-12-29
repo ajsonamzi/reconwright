@@ -1,0 +1,7 @@
+{
+  "id": "96",
+  "title": "Code that asks whether Vitest is running",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "a way around the rules"
+}
