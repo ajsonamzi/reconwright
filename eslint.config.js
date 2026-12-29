@@ -147,7 +147,10 @@ const expectPromise = {
       const source = esTreeNodeToTSNodeMap.get(value);
       if (!source) throw new Error("this rule needs type information");
       const type = program.getTypeChecker().getTypeAtLocation(source);
-      const kinds = type.isUnion() ? type.types : [type];
+      // The elements of a list too, as in expect(amounts.map(read)).
+      const kinds = [type, type.getNumberIndexType()].flatMap((kind) =>
+        kind?.isUnion() ? kind.types : (kind ?? []),
+      );
       if (kinds.some((kind) => kind.getProperty("then"))) {
         context.report({
           node,

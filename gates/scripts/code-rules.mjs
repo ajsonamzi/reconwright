@@ -177,8 +177,9 @@ export function testRunProblems(files, tests) {
     if (retry) wrong.push("may be tried again after it fails");
     return wrong.map((what) => ({ file, message: `the test "${name}" ${what}` }));
   });
-  // Stryker takes two tests of one name for one test, so a good one would hide a bad one.
-  const names = tests.map(({ file, name }) => JSON.stringify([file, name]));
+  // Stryker takes two tests of one name for one test, so a good one would hide a bad one. It leaves out
+  // spaces at the ends.
+  const names = tests.map(({ file, name }) => JSON.stringify([file, name.trim()]));
   const twins = tests
     .filter((_, i) => names.indexOf(names[i]) !== i)
     .map(({ file, name }) => ({ file, message: `another test in this file is also called "${name}"` }));
@@ -222,11 +223,12 @@ export function mutationProblems(files, report, limit) {
   const missed = [...new Set(changes.map(({ own }) => own))].flatMap((own) => {
     const all = changes.filter((change) => change.own === own);
     // Any other outcome counts as missed: a change that no test ran, or that Stryker was told to leave out.
-    const noticed = all.filter(({ status }) => status === "Killed" || status === "Timeout").length;
+    // A RuntimeError is a change that stops the code from loading, so that no test can run.
+    const noticed = all.filter(({ status }) => ["Killed", "Timeout", "RuntimeError"].includes(status)).length;
     if (noticed * 100 >= all.length * limit) return [];
     return [{ message: `${own}: tests notice ${noticed} of ${all.length} changes to the code, and ${limit}% is the least` }];
   });
-  // An endless loop stops the whole run, so a change that causes one is no test's own success.
+  // An endless loop or an error while loading stops the whole run, so it isn't one test's own success.
   const failed = new Set(changes.flatMap(({ killedBy = [] }) => killedBy));
   const idle = Object.entries(report.testFiles).flatMap(([file, { tests }]) =>
     tests
