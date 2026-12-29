@@ -1,7 +1,7 @@
 // Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { codeFiles, placeProblems, SETTINGS, settingsProblems, unreadProblems } from "./code-rules.mjs";
+import { codeFiles, placeProblems, printable, SETTINGS, settingsProblems, unreadProblems } from "./code-rules.mjs";
 
 const messages = (problems) => problems.map(({ file, message }) => (file ? `${file}: ${message}` : message));
 
@@ -53,4 +53,11 @@ test("reports a file the tool didn't read", () => {
     "b.ts: x.json leaves this file out, so this check can't see it",
     "packages/a/src/B.ts: x.json leaves this file out, so this check can't see it",
   ]);
+});
+
+test("leaves out a line that holds a possible ID or card number", () => {
+  const number = ["800101", "5009087"].join("");
+  const hidden = "(line not shown: it holds a possible ID or card number)";
+  assert.equal(printable(`a.ts\npackages/a/src/${number}.ts\r\n  Type "${number}" is wrong\nb 12`), `a.ts\n${hidden}\n${hidden}\nb 12`);
+  assert.equal(printable(""), "");
 });

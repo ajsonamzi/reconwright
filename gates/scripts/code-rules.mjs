@@ -1,5 +1,6 @@
 // The rules of the code checks (docs/specs/SPEC-0005-code-checks.md). No input or output here, so
 // gates/scripts/code-rules.test.mjs can test them directly.
+import { findPersonalNumbers } from "./privacy-rules.mjs";
 
 /** @typedef {{ message: string, file?: string }} Problem */
 
@@ -67,3 +68,14 @@ export function unreadProblems(files, read, settings) {
     .filter((file) => !known.has(file))
     .map((file) => ({ file, message: `${settings} leaves this file out, so this check can't see it` }));
 }
+
+/**
+ * A tool's output without the lines that hold a possible ID or card number. Tools show file names and
+ * values from the code, and CI logs are public.
+ * @param {string} output
+ */
+export const printable = (output) =>
+  output
+    .split("\n")
+    .map((line) => (findPersonalNumbers(line).length > 0 ? "(line not shown: it holds a possible ID or card number)" : line))
+    .join("\n");

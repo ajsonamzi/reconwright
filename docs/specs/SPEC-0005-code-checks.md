@@ -34,6 +34,7 @@ A new kind of file anywhere, such as test data, an image or Terraform, needs a c
 - The gate works out which files to check. It names them to Prettier and ESLint, and compares them with the compiler's own report. Settings or an ignore file can't leave one out.
 - Every check first compares the tools' settings files with the gate's own copies in `gates/settings/`, byte for byte. So a change to the settings is always a change to the gate as well, and the owner reviews it as one.
 - While there is no package, they check the tools' own settings.
+- The log leaves out any line of a tool's output that holds a possible ID or card number, because CI logs are public ([SPEC-0001](SPEC-0001-privacy-scan.md) says which).
 - Without `node_modules` every check fails and says how to install.
 
 ## The tools

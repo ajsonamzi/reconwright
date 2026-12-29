@@ -12,11 +12,11 @@ const tests = files.filter((file) => file.endsWith(".test.mjs"));
 // How many tests each file must pass. Raise a number when you add tests. It catches a deleted
 // test file, a deleted test, and a file that stops early and never reports the rest.
 const EXPECTED = {
-  "gates/scripts/check-code.test.mjs": 6,
+  "gates/scripts/check-code.test.mjs": 7,
   "gates/scripts/check-dependencies.test.mjs": 5,
   "gates/scripts/check-review-record.test.mjs": 8,
   "gates/scripts/check-text.test.mjs": 17,
-  "gates/scripts/code-rules.test.mjs": 4,
+  "gates/scripts/code-rules.test.mjs": 5,
   "gates/scripts/dependency-rules.test.mjs": 17,
   "gates/scripts/pipeline-rules.test.mjs": 10,
   "gates/scripts/privacy-rules.test.mjs": 37,

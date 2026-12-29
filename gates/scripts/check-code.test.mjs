@@ -23,12 +23,14 @@ const CONFIGS = SETTINGS.filter((file) => /\.[jt]s$/.test(file));
  * exits. As the compiler, it says it read the files in `read`.
  */
 function check(what, setup = {}) {
-  const { files = PRODUCT, settings = {}, installed = true, status = 0, read = [...CONFIGS, ...Object.keys(files)] } = setup;
+  const { files = PRODUCT, settings = {}, installed = true, status = 0, says = "", read = [...CONFIGS, ...Object.keys(files)] } = setup;
   const dir = mkdtempSync(join(tmpdir(), "code-"));
   try {
     const standIn = `const args = process.argv.slice(2);
 if (args.includes("--listFilesOnly")) for (const file of ${JSON.stringify(read)}) console.log(require("path").resolve(file));
 else console.log("ran: " + args.join(" "));
+console.log(${JSON.stringify(says)} + " " + process.env.NO_COLOR);
+console.error("also " + ${JSON.stringify(says)});
 process.exit(${status});`;
     const all = { ".gitignore": "node_modules\n", "package.json": "{}", ...files };
     for (const file of SETTINGS) all[file] = all[`gates/settings/${file}`] = "{}";
@@ -70,6 +72,21 @@ test("fails when a tool fails or isn't installed", () => {
   for (const what of Object.keys(TOOLS)) {
     fails(what, { status: 1 }, /found a problem or didn't finish \(exit code 1\)/);
     fails(what, { installed: false }, /is missing; run "pnpm install --frozen-lockfile"/);
+  }
+});
+
+test("shows what a tool says, but no ID or card number", () => {
+  const number = ["800101", "5009087"].join("");
+  for (const what of Object.keys(TOOLS)) {
+    for (const status of [0, 1]) {
+      const { output } = check(what, { status, says: `an error\n${number}` });
+      if (what !== "types" || status === 1) assert.match(output, /an error/);
+      assert.match(output, /line not shown/);
+      assert.ok(!output.includes(number), what);
+    }
+    const { output } = check(what, { says: "colour" });
+    assert.match(output, /^colour 1$/m);
+    assert.match(output, /^also colour$/m);
   }
 });
 
