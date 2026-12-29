@@ -150,7 +150,12 @@ const expectPromise = {
       if (type.getCallSignatures().length > 0 || type.getConstructSignatures().length > 0) {
         return false;
       }
-      if (type.getProperty("then")) return true;
+      // A promise has a function called then. Plain data can have a text of that name.
+      const then = type.getProperty("then");
+      if (then) {
+        const result = checker.getNonNullableType(checker.getTypeOfSymbolAtLocation(then, source));
+        if (result.getCallSignatures().length > 0) return true;
+      }
       if (depth === 0 || !(type.flags & ts.TypeFlags.Object)) return false;
       const { objectFlags } = /** @type {import("typescript").ObjectType} */ (type);
       const parts = [

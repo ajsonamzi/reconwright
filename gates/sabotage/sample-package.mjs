@@ -99,6 +99,7 @@ describe("cents", () => {
     expect(() => later("5")).toThrow("not an amount");
     expect({ later }).toHaveProperty("later");
     expect(toCents("0.05")).not.toBeInstanceOf(Promise);
+    expect({ when: "exact", then: "post" }).toHaveProperty("then", "post");
   });
 
   test("can be cleaned up", () => {

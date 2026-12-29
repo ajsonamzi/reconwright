@@ -45,7 +45,7 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 ## What this doesn't prove
 
 - That the tests are good. Coverage says a line ran, not that a test would notice a mistake in it. Mutation testing ([SPEC-0007](SPEC-0007-mutation-testing.md)) is for that.
-- That every assertion says something. SPEC-0007 shows that each test can fail, not each `expect()` in it. ESLint sees a promise only if the type says so. It misses one of the type `unknown`, more than three levels deep in lists and objects, or inside the promise that `resolves` waits for.
+- That every assertion says something. SPEC-0007 shows that each test can fail, not each `expect()` in it. ESLint sees a promise only if the type says so. It misses one of the type `unknown` or `any`, more than three levels deep in lists and objects, or inside the promise that `resolves` waits for.
 - That code is loaded by an import at all. `process.getBuiltinModule`, a text run as code or a new process can load something these checks don't see. The review looks for that.
 - That code does the same in real use as in a test. It could read from its environment that Vitest is running. The review looks for that too.
 
