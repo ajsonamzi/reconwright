@@ -52,7 +52,7 @@ export const LAYERS = {
   L0: ["pipeline-policy", "actionlint", "zizmor"],
   L1: ["gitleaks", "em-dash", "privacy-scan"],
   L2: ["inline-disables", "format", "lint", "types", "imports", "unit-tests"],
-  L3: ["gate-tests", "mutation"],
+  L3: ["gate-tests", "gate-breaks", "mutation"],
   L4: ["properties"],
   L5: ["ai-evals"],
   L6: ["ownership", "osv-scanner", "licence-allowlist", "sbom-and-signing"],

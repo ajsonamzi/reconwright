@@ -1,4 +1,6 @@
 // Reads from GitHub's REST API about one repository. A workflow sets the first two of these variables itself.
+import { stop } from "./lib.mjs";
+
 const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
 
 /**
@@ -6,11 +8,15 @@ const { GITHUB_API_URL, GITHUB_REPOSITORY, GITHUB_TOKEN } = process.env;
  * @param {string} path what follows the repository, such as "/pulls/7"
  */
 export async function get(path) {
-  const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, {
-    headers: { accept: "application/vnd.github+json", authorization: `Bearer ${GITHUB_TOKEN}` },
-  });
-  if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
-  return response.json();
+  try {
+    const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, {
+      headers: { accept: "application/vnd.github+json", authorization: `Bearer ${GITHUB_TOKEN}` },
+    });
+    if (!response.ok) stop(`GitHub answered ${response.status} for ${path}`);
+    return await response.json();
+  } catch {
+    return stop(`GitHub gave no answer for ${path}, or one that can't be read`);
+  }
 }
 
 /**

@@ -1,0 +1,7 @@
+[
+  {"file":"gates/scripts/check-repository.mjs","find":"await getAll(\"/commits\")","put":"await getAll(\"/branches\")","fails":["passes with the approved rules and a recent review, and asks GitHub the right questions"]},
+  {"file":"gates/scripts/check-repository.mjs","find":"report(reviewProblems(","put":"void (reviewProblems(","fails":["fails without a review, or with one of a commit that never got to main"]},
+  {"file":"gates/scripts/check-repository.mjs","find":"report(ruleProblems(await getAll(\"/rules/branches/main\"), approved));","put":"","fails":["fails when a rule on main isn't the approved one"]},
+  {"file":"gates/scripts/github.mjs","find":"size = batch.length;","put":"size = 0;","fails":["reads every page, so the newest review decides"]},
+  {"file":"gates/scripts/github.mjs","find":" for ${path}`","put":"`","fails":["fails when GitHub answers with an error, and still names the rule that is switched off"]}
+]

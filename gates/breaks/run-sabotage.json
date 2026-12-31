@@ -1,0 +1,16 @@
+[
+  {"file":"gates/scripts/run-sabotage.mjs","find":"isOurs ? join(dir, inRepo) : target","put":"target","fails":["gives each copy the installed packages, with this repository's own from the copy"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"isOurs ? join(dir, inRepo) : target","put":"join(dir, inRepo)","fails":["gives each copy the installed packages, with this repository's own from the copy"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"if (name.startsWith(\"@\")) linkPackages(path, dir);","put":"","fails":["gives each copy the installed packages, with this repository's own from the copy"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"files.filter((path) => basename(path) === \"package.json\")","put":"files.filter((path) => path === \"package.json\")","fails":["gives each copy the installed packages, with this repository's own from the copy"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"files.filter((path) => basename(path) === \"package.json\")","put":"files.filter((path) => path !== \"package.json\" && basename(path) === \"package.json\")","fails":["gives each copy the installed packages, with this repository's own from the copy"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"{ numeric: true }","put":"{}","fails":["passes when every case is caught, and reports them in number order"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"!cases.some((c) => c.check === name)","put":"false","fails":["fails on every kind of bad case, and still tries the others"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"{ outcome: \"SURVIVED\" }","put":"{ outcome: \"caught\" }","fails":["fails when only a surviving case is wrong"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"problems.length === 0 && results","put":"results","fails":["fails when only a surviving case is wrong"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"for (const script of [...setupOf(c), ","put":"for (const script of [","fails":["runs a case's setup in both copies, for that case only"]},
+  {"file":"gates/scripts/lib.mjs","find":"!Number.isInteger(atOnce) || ","put":"","fails":["picks a number of cases at once by itself, and refuses a bad one"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"{ length: atOnce }","put":"{ length: 1 }","fails":["runs cases side by side"]},
+  {"file":"gates/scripts/run-sabotage.mjs","find":"    rmSync(dir, { recursive: true, force: true });\n    throw error;","put":"    throw error;","fails":["reports a case whose copy can't be made, and leaves nothing of it behind"]},
+  {"file":"gates/scripts/lib.mjs","find":"runGit([\"init\", \"-q\"], undefined, where)","put":"stop(\"git init failed\")","fails":["reports a case whose copy can't be made, and leaves nothing of it behind"]}
+]

@@ -1,0 +1,18 @@
+[
+  {"file":"gates/scripts/check-em-dash.mjs","find":"if (text.includes(EM_DASH))","put":"if (text)","fails":["both checks pass a clean pull request"]},
+  {"file":"gates/scripts/lib.mjs","find":"{ place: \"the pull request title\", text: pr.title },","put":"","fails":["the privacy check reads the pull request title","the em-dash check reads the pull request title"]},
+  {"file":"gates/scripts/lib.mjs","find":"{ place: \"the pull request body\", text: pr.body },","put":"","fails":["the privacy check reads the pull request body","the em-dash check reads the pull request body"]},
+  {"file":"gates/scripts/lib.mjs","find":"    ...messages,\n","put":"","fails":["the privacy check reads every commit message","the em-dash check reads every commit message"]},
+  {"file":"gates/scripts/check-privacy.mjs","find":", ...changedFilesByCommit()","put":"","fails":["the privacy scan finds a value that a later commit removes"]},
+  {"file":"gates/scripts/lib.mjs","find":"text: `${path}\\n$","put":"text: `$","fails":["no file content, git attribute or file name hides a removed value"]},
+  {"file":"gates/scripts/lib.mjs","find":"\"--root\", ","put":"","fails":["merged and unrelated histories are read too"]},
+  {"file":"gates/scripts/lib.mjs","find":"/^(author|committer) /","put":"/^committer /","fails":["the author's name is read, and other text encodings are refused"]},
+  {"file":"gates/scripts/lib.mjs","find":"line.startsWith(\"encoding \")","put":"false","fails":["the author's name is read, and other text encodings are refused"]},
+  {"file":"gates/scripts/lib.mjs","find":"\"--diff-filter=d\"]","put":"\"-R\"]","fails":["a pull request can remove a value that is already on main"]},
+  {"file":"gates/scripts/lib.mjs","find":"if (where.file && findPersonalNumbers(where.file).length > 0)","put":"if (false)","fails":["no check prints a value that is in a file's path"]},
+  {"file":"gates/scripts/lib.mjs","find":"if (out.includes(\"\\ufffd\")) stop","put":"if (false) stop","fails":["a file name that isn't valid UTF-8 is refused, not skipped"]},
+  {"file":"gates/scripts/lib.mjs","find":"120000 /.test","put":"120001 /.test","fails":["a symbolic link is refused, not skipped"]},
+  {"file":"gates/scripts/check-privacy.mjs","find":"} catch {","put":"} catch (error) {\n    console.log(error.message, readFileSync(ALLOWLIST, \"utf8\"));","fails":["the privacy scan never quotes a broken allowlist"]},
+  {"file":"gates/scripts/check-privacy.mjs","find":"findPersonalNumbers(text, allowed)","put":"findPersonalNumbers(text)","fails":["an allowlist entry permits its value, and only that value"]},
+  {"file":"gates/scripts/lib.mjs","find":"if (findPersonalNumbers(message).length > 0)","put":"if (false)","fails":["no check prints a value that its message would quote"]}
+]

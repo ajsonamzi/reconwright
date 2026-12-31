@@ -1,0 +1,7 @@
+{
+  "id": "132",
+  "title": "A deliberate break that its gate test doesn't notice",
+  "check": "gate-breaks",
+  "setup": "two-gate-tests.mjs",
+  "expect": "still passes"
+}
