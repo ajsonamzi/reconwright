@@ -10,7 +10,7 @@ import { findPersonalNumbers } from "./privacy-rules.mjs";
  * @param {string[]} args
  * @param {string} [input]
  */
-function git(args, input) {
+export function git(args, input) {
   try {
     const stdio = ["pipe", "pipe", "ignore"];
     return execFileSync("git", args, { input, maxBuffer: 2 ** 30, stdio });
