@@ -139,11 +139,13 @@ test("the approved rules require every required check, and no other", () => {
 const FILES = Array.from({ length: 400 }, (_, i) => `docs/file${i}.md`);
 const NONE = new Set();
 
-test("the four parts hold every file once, about a quarter each", () => {
-  const parts = [1, 2, 3, 4].map((part) => filesToRead(FILES, NONE, part));
-  assert.deepEqual(parts.flat().sort(), [...FILES].sort());
-  assert.ok(parts.every((part) => part.length > 80 && part.length < 120), String(parts.map((part) => part.length)));
-  assert.deepEqual(filesToRead(FILES, NONE, "all"), FILES);
+test("the four parts hold every file once, about a quarter each, also of one deep folder", () => {
+  for (const files of [FILES, FILES.map((file) => file.replace("docs", "packages/engine/src/rules"))]) {
+    const parts = [1, 2, 3, 4].map((part) => filesToRead(files, NONE, part));
+    assert.deepEqual(parts.flat().sort(), [...files].sort());
+    assert.ok(parts.every((part) => part.length > 80 && part.length < 120), String(parts.map((part) => part.length)));
+    assert.deepEqual(filesToRead(files, NONE, "all"), files);
+  }
 });
 
 test("what changed is read with every part", () => {
@@ -158,6 +160,7 @@ test("a new file moves no other to another part", () => {
 test("what belongs together is in the same part", () => {
   const pairs = Array.from({ length: 40 }, (_, i) => [
     [`gates/scripts/rule${i}.mjs`, `gates/scripts/rule${i}.test.mjs`],
+    [`packages/engine/src/match/rule${i}.ts`, `packages/engine/src/match/rule${i}.test.ts`],
     [`gates/sabotage/cases/${i}-case/apply.mjs`, `gates/sabotage/cases/${i}-case/case.json`],
   ]).flat();
   const files = filesToRead(pairs.flat(), NONE, 1);

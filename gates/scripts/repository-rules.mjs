@@ -115,8 +115,9 @@ export function ruleProblems(rules, approved) {
   return problems;
 }
 
-/** What belongs together: a script and its test, or the files of one sabotage case. */
-const group = (file) => file.split("/").slice(0, 4).join("/").replace(/\.[^/]*$/, "");
+/** What belongs together: the files of one sabotage case, or else a script and its test. */
+const group = (file) =>
+  file.startsWith("gates/sabotage/cases/") ? file.split("/").slice(0, 4).join("/") : file.replace(/\.[^/]*$/, "");
 
 /** The part that a file is in. That follows from its name alone, so a new file moves no other. */
 const partOf = (file) => (createHash("sha256").update(group(file)).digest()[0] % PARTS) + 1;
