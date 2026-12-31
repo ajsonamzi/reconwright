@@ -103,7 +103,7 @@ jobs:
           check-latest: true
       - name: Install the packages in the lockfile
         run: bash gates/tools/install-packages.sh
-      - name: L3 checks (the gates' own tests, mutation testing)
+      - name: L3 checks (the gates' own tests and their breaks, mutation testing)
         run: node gates/scripts/run-checks.mjs --layer L3
 
   layers:

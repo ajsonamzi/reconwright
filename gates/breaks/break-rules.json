@@ -1,0 +1,18 @@
+[
+  {"file":"gates/scripts/break-rules.mjs","find":"file.startsWith(TESTS) && file.endsWith(END)","put":"/^gates.scripts.[\\w-]+.test.mjs$/.test(file)","fails":["wants a list for every test file, and no other"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"wanted.length === 0","put":"false","fails":["wants a list for every test file, and no other"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"isText(one.find) && isText(one.put)","put":"isText(one.find)","fails":["refuses a break that isn't complete"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"one.fails.every(isText)","put":"true","fails":["refuses a break that isn't complete"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"crashes.length > 0","put":"false","fails":["doesn't count a break that makes a script crash"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"${file} is missing` }));","put":"${file} is missing` })).slice(1);","fails":["wants a list for every test file, and no other"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"!wanted.includes(list)","put":"false","fails":["wants a list for every test file, and no other"]},
+  {"file":"gates/scripts/break-rules.mjs","find":" || isTest(one.file)","put":"","fails":["breaks only the gates, and never a test"]},
+  {"file":"gates/scripts/break-rules.mjs","find":" || !one.file.startsWith(\"gates/\")","put":"","fails":["breaks only the gates, and never a test"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"count !== 1","put":"count === 0","fails":["wants a text that stands there once, and a change to it"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"one.put === one.find","put":"false","fails":["wants a text that stands there once, and a change to it"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"one.fails.length === 0","put":"false","fails":["wants a text that stands there once, and a change to it"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"!used.has(name)","put":"false","fails":["names every test that no break makes fail"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"names.indexOf(name) !== i","put":"false","fails":["refuses a name that no test has, or that two share"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"!names.includes(name)","put":"false","fails":["refuses a name that no test has, or that two share"]},
+  {"file":"gates/scripts/break-rules.mjs","find":"results.get(name) !== \"failed\"","put":"results.get(name) === \"passed\"","fails":["counts a test only if one of its assertions failed"]}
+]

@@ -1,0 +1,7 @@
+[
+  {"file":"gates/scripts/check-dependencies.mjs","find":"(run.status === 128 && packages.size === 0)","put":"false","fails":["passes when nothing is wrong"]},
+  {"file":"gates/scripts/check-dependencies.mjs","find":"...fileProblems(files),","put":"","fails":["fails before the scan on a file or a package that would get past it"]},
+  {"file":"gates/scripts/check-dependencies.mjs","find":"(run.status === 128 && packages.size === 0)","put":"run.status === 128","fails":["fails when osv-scanner doesn't finish"]},
+  {"file":"gates/scripts/check-dependencies.mjs","find":"...coverageProblems(packages, scanned), ","put":"","fails":["fails when a package wasn't scanned"]},
+  {"file":"gates/scripts/check-dependencies.mjs","find":"run.status === 1 && found.length === 0","put":"false","fails":["each check reports its own findings"]}
+]

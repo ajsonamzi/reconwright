@@ -1,0 +1,9 @@
+[
+  {"file":"gates/scripts/prepare-review.mjs","find":"\"--no-renames\", ","put":"","fails":["a later review shows the last record that counts, what changed since then and what was deleted"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":"new Set(changes(\"d\"))","put":"new Set()","fails":["a later review shows the last record that counts, what changed since then and what was deleted"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":"commit !== main || ","put":"","fails":["refuses to run where another branch, an older main or a changed file is"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":" || ask(\"status\", \"--porcelain\") !== \"\"","put":"","fails":["refuses to run where another branch, an older main or a changed file is"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":"git([\"fetch\", \"--quiet\", \"origin\", \"main\"]);\nconst main = ask(\"rev-parse\", \"origin/main\");","put":"const main = ask(\"rev-parse\", \"HEAD\");","fails":["lists nothing when it can't fetch main, or GitHub doesn't answer"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":"process.chdir(join(import.meta.dirname, \"../..\"));\n","put":"","fails":["the first review reads every file of main"]},
+  {"file":"gates/scripts/prepare-review.mjs","find":"process.chdir(join(import.meta.dirname, \"../..\"));","put":"process.chdir(join(import.meta.dirname));","fails":["a later review shows the last record that counts, what changed since then and what was deleted"]}
+]

@@ -23,7 +23,7 @@ const record = (important) => ({
 const comment = { user: { login: "ajsonamzi" }, state: "COMMENTED", commit_id: HEAD, body: "hi" };
 
 /** Runs the check against the given reviews, and returns its exit code, output and requests. */
-const check = ({ reviews = [], base = "main", head = HEAD, started = head, size, gone, number = "7" }) =>
+const check = ({ reviews = [], base = "main", head = HEAD, started = head, size, gone, number = "7", env }) =>
   runAgainst(
     "gates/scripts/check-review-record.mjs",
     (path) => {
@@ -31,7 +31,7 @@ const check = ({ reviews = [], base = "main", head = HEAD, started = head, size,
       if (path.endsWith("/reviews")) return reviews;
       return { base: { ref: base }, head: { sha: head }, changed_files: 2, additions: 5, deletions: 5, ...size };
     },
-    { env: { PR_NUMBER: number, HEAD_SHA: started } },
+    { env: { PR_NUMBER: number, HEAD_SHA: started, ...env } },
   );
 
 test("passes a good record, and asks for the right pull request", async () => {
@@ -88,6 +88,11 @@ test("fails when GitHub answers with an error, or the number is wrong", async ()
   const error = await check({ reviews: [record(0)], gone: true });
   assert.notEqual(error.code, 0);
   assert.match(error.output, /GitHub answered 404/);
+  for (const options of [{ reviews: "<html>" }, { env: { GITHUB_API_URL: "http://127.0.0.1:1" } }]) {
+    const { code, output } = await check(options);
+    assert.equal(code, 1);
+    assert.match(output, /GitHub gave no answer for \/pulls\/7.*, or one that can't be read/);
+  }
   const { code, requests } = await check({ number: "7/../8" });
   assert.notEqual(code, 0);
   assert.equal(requests.length, 0);

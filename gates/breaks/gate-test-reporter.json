@@ -1,0 +1,7 @@
+[
+  {"file":"gates/scripts/gate-test-reporter.mjs","find":" && !(ABOUT_ERRORS.includes(cause.operator) && cause.actual !== undefined)","put":"","fails":["tells a failed assertion from any other error"]},
+  {"file":"gates/scripts/gate-test-reporter.mjs","find":" && cause.actual !== undefined","put":"","fails":["tells a failed assertion from any other error"]},
+  {"file":"gates/scripts/gate-test-reporter.mjs","find":" ?? data.details?.error;","put":";","fails":["gives a reason, and leaves out suites and other events"]},
+  {"file":"gates/scripts/gate-test-reporter.mjs","find":" || data.details?.type === \"suite\"","put":"","fails":["gives a reason, and leaves out suites and other events"]},
+  {"file":"gates/scripts/gate-test-reporter.mjs","find":"cause.actual !== undefined","put":"cause.actual","fails":["tells a failed assertion from any other error"]}
+]

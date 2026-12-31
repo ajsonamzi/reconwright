@@ -1,0 +1,6 @@
+[
+  {"file":"gates/scripts/registry.mjs","find":"process.on(\"exit\", () => limited.forEach(stopAll));\n","put":"","fails":["leaves no program with a time limit behind when it ends itself"]},
+  {"file":"gates/scripts/registry.mjs","find":"  child.stdout?.destroy();\n","put":"","fails":["doesn't wait for a program that has left the group"]},
+  {"file":"gates/scripts/registry.mjs","find":"code ?? -1","put":"code ? 1 : 0","fails":["gives a program's exit code and all it prints"]},
+  {"file":"gates/scripts/registry.mjs","find":"setTimeout(stop, timeLimit)","put":"setTimeout(() => {}, timeLimit)","fails":["stops a program that takes too long, and the ones it started"]}
+]

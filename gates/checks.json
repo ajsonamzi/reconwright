@@ -66,6 +66,11 @@
       "kind": "real",
       "run": ["{node}", "gates/scripts/check-gate-tests.mjs"]
     },
+    "gate-breaks": {
+      "layer": "L3",
+      "kind": "real",
+      "run": ["{node}", "gates/scripts/check-gate-breaks.mjs"]
+    },
     "mutation": {
       "layer": "L3",
       "kind": "real",

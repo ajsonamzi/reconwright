@@ -1,0 +1,14 @@
+[
+  {"file":"gates/scripts/run-checks.mjs","find":"every((r) => r.passed) ? 0 : 1","put":"every((r) => !r.passed) ? 0 : 1","fails":["passes when every check passes"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"every((r) => r.passed) ? 0 : 1","put":"some((r) => r.passed) ? 0 : 1","fails":["fails when one check fails, and still runs the ones after it","fails when a check can't start or has no command, and still runs the ones after it"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"  results.push({ name,","put":"  if (status > 0) break;\n  results.push({ name,","fails":["fails when one check fails, and still runs the ones after it"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"passed: status === 0 });","put":"passed: status <= 0 });","fails":["fails when a check can't start or has no command, and still runs the ones after it"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"checks[n].layer === args[1]","put":"checks[n].layer >= args[1].slice(0, 1)","fails":["runs all of one layer, or the checks that are named, and no other"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"  names = args;","put":"","fails":["runs all of one layer, or the checks that are named, and no other"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"args[0] === \"--layer\" && args.length < 3","put":"args[0] === \"--layer\"","fails":["refuses a layer or a check that isn't registered, and the two together, and runs nothing"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"if (names.length === 0) {","put":"if (names.length < 0) {","fails":["refuses a layer or a check that isn't registered, and the two together, and runs nothing"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"!Object.hasOwn(checks, a)","put":"!(a in checks)","fails":["refuses a layer or a check that isn't registered, and the two together, and runs nothing"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"    output = error.message;","put":"    status = 0; output = error.message;","fails":["fails when a check can't start or has no command, and still runs the ones after it"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"    output = error.message;","put":"    output = error.message; break;","fails":["fails when a check can't start or has no command, and still runs the ones after it"]},
+  {"file":"gates/scripts/run-checks.mjs","find":"if (args[0] === \"--\") args.shift();","put":"","fails":["runs all of one layer, or the checks that are named, and no other"]}
+]

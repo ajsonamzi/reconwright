@@ -1,0 +1,17 @@
+[
+  {"file":"gates/scripts/review-rules.mjs","find":"/^Review record\\r?\\n/","put":"/^Review record\\n/","fails":["accepts a good record, with either kind of line ending"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"return [`no review record by ${REVIEWER} for commit ${head.slice(0, 12)}`];","put":"return [];","fails":["refuses when there is no record"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"({ user, commit_id }) => user","put":"({ user, commit_id, body }) => body?.trim() && user","fails":["a newer review without text isn't passed over"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"user?.login === REVIEWER && ","put":"","fails":["refuses a record from anyone else"]},
+  {"file":"gates/scripts/review-rules.mjs","find":" && commit_id === head","put":"","fails":["refuses a record for an older commit"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"state !== \"COMMENTED\"","put":"state === \"DISMISSED\"","fails":["refuses a newer record that is dismissed or asks for changes"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"open > 0","put":"open > 1","fails":["refuses open important problems, and accepts open minor ones"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"=== \"0\") problems","put":"=== \"none\") problems","fails":["refuses no rounds, and values that aren't whole numbers"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"lines.length === 1 ? lines[0]","put":"lines.length > 0 ? lines.at(-1)","fails":["refuses a field that appears twice"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"reviews.findLast(","put":"reviews.find(","fails":["the newest record decides"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"/^Review record\\r?\\n/","put":"/Review record\\r?\\n/","fails":["a newer record with a mistyped title isn't passed over"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"if (!field(body, area))","put":"if (field(body, area) === undefined)","fails":["refuses a record that leaves out an area"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"  \"Operations\",\n","put":"","fails":["the areas are the checklist's sections, in order"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"Number(read[1]) > files || ","put":"","fails":["refuses a file count that doesn't match, or unread files without a reason"]},
+  {"file":"gates/scripts/review-rules.mjs","find":"MAX_LINES = 600","put":"MAX_LINES = 601","fails":["refuses a large change without a reason for its size"]}
+]

@@ -1,0 +1,19 @@
+[
+  {"file":"gates/scripts/dependency-rules.mjs","find":"\"bun.lock\", \"bun.lockb\"]","put":"\"bun.lock\"]","fails":["allows only the one lockfile and no scanner settings"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"name === \"package.json\" && posix.basename(file) !== name","put":"false","fails":["refuses other files that can name a dependency"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"|\\.npmrc$)","put":")","fails":["allows no file for pnpm but the lockfile and the workspace file at the top"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"key !== \"node\"","put":"false","fails":["a package.json outside the lockfile may hold only keys that can't name a package"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"`${folder}/package.json`))","put":"posix.normalize(`${folder}/package.json`)))","fails":["wants a package.json in the repository for every project"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"text.split(/\\r?\\n/)","put":"text.split(/\\n/)","fails":["reads every package in every document of a lockfile"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"const fits = indent <= deepest;","put":"const fits = true;","fails":["refuses a line it doesn't know, wherever it stands"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"{86}==\\\\}","put":"{86}==[^}]*\\\\}","fails":["refuses a package that doesn't come from the registry"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"if (!packages.has(id)) late","put":"if (false) late","fails":["refuses a package that packages doesn't list, and a link to anything but a project"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"seen.has(key) ?","put":"false ?","fails":["refuses a dependency without a version, and a key that stands twice"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"{4}(?:cpu|os|","put":"{4}(?:bundledDependencies|cpu|os|","fails":["refuses a package that carries others inside it"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"vulnerabilities: (entry.vulnerabilities ?? []).map","put":"vulnerabilities: (entry.vulnerabilities ?? []).slice(0, 1).map","fails":["reads osv-scanner's report"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"[...ids.difference(packages)]","put":"[]","fails":["the scan must cover exactly the lockfile's packages"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"vulnerabilities.map((v)","put":"vulnerabilities.slice(0, 1).map((v)","fails":["reports every vulnerability"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"names.every((licence)","put":"names.some((licence)","fails":["allows a package only if every licence it names is on the list"]},
+  {"file":"gates/scripts/dependency-rules.mjs","find":"forThis.includes(licence)","put":"Object.values(exceptions).flat().includes(licence)","fails":["an exception holds for its own package only"]},
+  {"file":"gates/licences/allowed.json","find":"\"ISC\"","put":"\"ISC\", \"Zlib\"","fails":["the approved list and the exceptions are the ones in ADR-0003 and ADR-0009"]}
+]

@@ -1,7 +1,10 @@
 // Shared helpers for the gate scripts. Node built-ins only: the gates must not depend on
 // the packages they guard.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { availableParallelism, totalmem } from "node:os";
+import { dirname, join } from "node:path";
+import { parseArgs } from "node:util";
 import { findPersonalNumbers } from "./privacy-rules.mjs";
 
 /**
@@ -9,13 +12,27 @@ import { findPersonalNumbers } from "./privacy-rules.mjs";
  * error would print the output so far, with any file path in it, to the public log.
  * @param {string[]} args
  * @param {string} [input]
+ * @param {{ cwd?: string, env?: Record<string, string> }} [where]
+ */
+function runGit(args, input, where = {}) {
+  try {
+    const stdio = ["pipe", "pipe", "ignore"];
+    return execFileSync("git", args, { ...where, input, maxBuffer: 2 ** 30, stdio });
+  } catch {
+    throw new Error(`git ${args[0]} failed`);
+  }
+}
+
+/**
+ * Runs git in the current folder and returns its raw output. The script ends if git fails.
+ * @param {string[]} args
+ * @param {string} [input]
  */
 export function git(args, input) {
   try {
-    const stdio = ["pipe", "pipe", "ignore"];
-    return execFileSync("git", args, { input, maxBuffer: 2 ** 30, stdio });
-  } catch {
-    throw new Error(`git ${args[0]} failed`);
+    return runGit(args, input);
+  } catch (error) {
+    return stop(error.message);
   }
 }
 
@@ -28,10 +45,10 @@ export function git(args, input) {
  */
 export function repoFiles() {
   const out = git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).toString();
-  if (out.includes("\ufffd")) throw new Error("a file's name isn't valid UTF-8; rename it");
+  if (out.includes("\ufffd")) stop("a file's name isn't valid UTF-8; rename it");
   // Read from git's index, because Windows can store a link as an ordinary file.
   if (/(^|\0)120000 /.test(git(["ls-files", "-z", "--stage"]).toString())) {
-    throw new Error("the repository holds a symbolic link; use an ordinary file (git ls-files -s shows it as 120000)");
+    stop("the repository holds a symbolic link; use an ordinary file (git ls-files -s shows it as 120000)");
   }
   return [...new Set(out.split("\0").filter(Boolean))]
     .filter((file) => existsSync(file))
@@ -72,7 +89,7 @@ function gitObjects(ids) {
   for (let at = 0; at < out.length; ) {
     const headerEnd = out.indexOf(10, at);
     const [id, , size] = out.toString("utf8", at, headerEnd).split(" ");
-    if (size === undefined) throw new Error(`git can't read object ${id}`);
+    if (size === undefined) stop(`git can't read object ${id}`);
     objects.set(id, out.subarray(headerEnd + 1, headerEnd + 1 + Number(size)));
     at = headerEnd + 1 + Number(size) + 1;
   }
@@ -92,7 +109,7 @@ function commitText(sha, commit) {
   const [headers, ...message] = commit.toString("utf8").split("\n\n");
   const lines = headers.split("\n");
   if (lines.some((line) => line.startsWith("encoding "))) {
-    throw new Error(`commit ${sha.slice(0, 12)} isn't stored as UTF-8; write it again in UTF-8`);
+    stop(`commit ${sha.slice(0, 12)} isn't stored as UTF-8; write it again in UTF-8`);
   }
   const people = lines
     .filter((line) => /^(author|committer) /.test(line))
@@ -154,6 +171,40 @@ export function withoutGitVariables(env = process.env) {
 }
 
 /**
+ * How many programs to run side by side: the script's --at-once option, or what fits the machine.
+ * Four suits a standard GitHub runner, with four cores and 16 GB. A smaller PC runs one at a time,
+ * because each can start many Node programs of its own.
+ */
+export function programsAtOnce() {
+  const fits = totalmem() > 12 * 2 ** 30 ? Math.min(4, availableParallelism()) : 1;
+  let atOnce;
+  try {
+    const { values } = parseArgs({ options: { "at-once": { type: "string", default: String(fits) } } });
+    atOnce = Number(values["at-once"]);
+  } catch {
+    stop("the only option is --at-once, with a number");
+  }
+  if (!Number.isInteger(atOnce) || atOnce < 1) stop("--at-once needs a whole number, 1 or more");
+  return atOnce;
+}
+
+/**
+ * Makes a copy of the repository in an empty folder, for work that breaks something on purpose. It throws
+ * an error if it can't, so that the sabotage suite can go on with its other cases.
+ * @param {string[]} files as repoFiles() gives them
+ * @param {string} dir
+ */
+export function copyRepository(files, dir) {
+  for (const file of files) {
+    mkdirSync(join(dir, dirname(file)), { recursive: true });
+    copyFileSync(file, join(dir, file));
+  }
+  const where = { cwd: dir, env: withoutGitVariables() };
+  runGit(["init", "-q"], undefined, where);
+  runGit(["add", "-A"], undefined, where);
+}
+
+/**
  * Reports a failure as a GitHub annotation in CI and as plain text elsewhere. A message or a
  * path that holds a possible ID or card number is left out, because CI logs are public.
  * @param {string} message
@@ -174,6 +225,17 @@ export function fail(message, where = {}) {
     const loc = where.file ? `${where.file}${where.line ? ":" + where.line : ""}: ` : "";
     console.log(`FAIL ${loc}${message}`);
   }
+}
+
+/**
+ * Ends a script that can't do its work, such as when git fails. Don't throw an error for that:
+ * check-gate-breaks.mjs takes every uncaught error for a mistake in the code.
+ * @param {string} message
+ * @returns {never}
+ */
+export function stop(message) {
+  fail(message);
+  process.exit(1);
 }
 
 /**

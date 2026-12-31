@@ -1,0 +1,9 @@
+[
+  {"file":"gates/scripts/end-recorder.mjs","find":"else if (inOrder)","put":"else if (code === 0)","fails":["leaves no note of a program that ends in order"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":"  note(\"without a word\");\n","put":"","fails":["leaves no note of a program that ends in order","leaves a note of a program that waits for nothing, or is stopped"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":"    inOrder = false;\n","put":"","fails":["leaves a note of a program that crashes, with its error"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":"String(error?.message ?? error)","put":"`${error?.message ?? error}`","fails":["leaves a note of a program that crashes, with its error"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":".split(\"\\n\")[0]","put":"","fails":["leaves a note of a program that crashes, with its error"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":"code === 13","put":"false","fails":["leaves a note of a program that waits for nothing, or is stopped"]},
+  {"file":"gates/scripts/end-recorder.mjs","find":"if (isMainThread) follow();","put":"follow();","fails":["follows a program, and not its workers"]}
+]

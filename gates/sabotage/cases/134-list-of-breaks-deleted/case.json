@@ -1,0 +1,7 @@
+{
+  "id": "134",
+  "title": "The deliberate breaks of a gate test are deleted",
+  "check": "gate-breaks",
+  "setup": "two-gate-tests.mjs",
+  "expect": "gates/breaks/review-rules.json is missing"
+}

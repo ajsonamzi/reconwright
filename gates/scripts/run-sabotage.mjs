@@ -4,7 +4,7 @@
 //   1. copy the repo's files into a fresh temporary folder;
 //   2. run the named check on a clean copy, where it must pass (once per check, because every
 //      clean copy is the same). A case can name a "setup", a script in gates/sabotage/ that first
-//      adds something good to both copies, such as a package the check can look at;
+//      makes the same good change to both copies, such as adding a package the check can look at;
 //   3. run apply.mjs in the case's own copy to break something on purpose;
 //   4. run the check there, which must fail, and its output must contain case.expect.
 // A case that survives (the check still passes) fails the suite, and so does a real check
@@ -13,10 +13,8 @@
 //
 //   node gates/scripts/run-sabotage.mjs                 as many at once as the machine can take
 //   node gates/scripts/run-sabotage.mjs --at-once 2     two at once
-import { execFileSync } from "node:child_process";
 import {
   appendFileSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -27,10 +25,9 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { availableParallelism, tmpdir, totalmem } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative } from "node:path";
-import { parseArgs } from "node:util";
-import { repoFiles, withoutGitVariables } from "./lib.mjs";
+import { copyRepository, programsAtOnce, repoFiles, withoutGitVariables } from "./lib.mjs";
 import { commandFor, loadChecks, runCheck, toolsDir } from "./registry.mjs";
 
 const root = process.cwd();
@@ -39,12 +36,7 @@ const tools = toolsDir(root);
 const casesDir = join(root, "gates", "sabotage", "cases");
 const files = repoFiles();
 
-// Four at once suits a standard GitHub runner, with four cores and 16 GB. A smaller PC runs one at a
-// time, because a gate-tests case starts many Node programs of its own.
-const fits = totalmem() > 12 * 2 ** 30 ? Math.min(4, availableParallelism()) : 1;
-const { values: options } = parseArgs({ options: { "at-once": { type: "string", default: String(fits) } } });
-const atOnce = Number(options["at-once"]);
-if (!Number.isInteger(atOnce) || atOnce < 1) throw new Error("--at-once needs a whole number, 1 or more");
+const atOnce = programsAtOnce();
 
 // The copy is checked as files only: no PR text or commit range from the real run.
 const env = withoutGitVariables();
@@ -52,17 +44,17 @@ delete env.GITHUB_EVENT_PATH;
 
 function freshCopy() {
   const dir = mkdtempSync(join(tmpdir(), "sabotage-"));
-  for (const file of files) {
-    mkdirSync(join(dir, dirname(file)), { recursive: true });
-    copyFileSync(join(root, file), join(dir, file));
+  try {
+    copyRepository(files, dir);
+    // Every project's installed packages, for the code checks. Deleting the copy only deletes the links.
+    for (const file of files.filter((path) => basename(path) === "package.json")) {
+      linkPackages(join(dirname(file), "node_modules"), dir);
+    }
+    return dir;
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
   }
-  execFileSync("git", ["init", "-q"], { cwd: dir, env });
-  execFileSync("git", ["add", "-A"], { cwd: dir, env });
-  // Every project's installed packages, for the code checks. Deleting the copy only deletes the links.
-  for (const file of files.filter((path) => basename(path) === "package.json")) {
-    linkPackages(join(dirname(file), "node_modules"), dir);
-  }
-  return dir;
 }
 
 /**

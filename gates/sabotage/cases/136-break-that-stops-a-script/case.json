@@ -1,0 +1,7 @@
+{
+  "id": "136",
+  "title": "A deliberate break that only makes a script crash",
+  "check": "gate-breaks",
+  "setup": "two-gate-tests.mjs",
+  "expect": "makes a program crash, so it proves no assertion: gates/scripts/check-review-record.mjs ended with the error"
+}

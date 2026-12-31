@@ -1,0 +1,7 @@
+{
+  "id": "133",
+  "title": "A deliberate break that throws an error, so no assertion fails",
+  "check": "gate-breaks",
+  "setup": "two-gate-tests.mjs",
+  "expect": "isn't a failed assertion"
+}
