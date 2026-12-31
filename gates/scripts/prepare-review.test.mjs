@@ -1,8 +1,8 @@
-// Tests of the script that prepares a review of the repository. It runs in a small repository, which is its
-// own "origin", and against a small stand-in for GitHub's API.
+// Tests of the script that prepares a review of the repository. A copy of it runs in a small repository,
+// which is its own "origin", and against a small stand-in for GitHub's API.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -14,12 +14,13 @@ import { REVIEWER } from "./review-rules.mjs";
 const exec = promisify(execFile);
 
 /**
- * Runs the script in a subfolder of the repository, which holds a branch with one more file. Since its first
- * commit, main has changed one file and given another a new name.
- * @param {{ comments?: (first: string) => object[] | undefined, origin?: string }} [options] the comments on
- *   GitHub, given the first commit of main, and where to fetch main from
+ * Runs the copy, started from outside of its repository. Since its first commit, main has changed one file
+ * and given another a new name. Git leaves the copied scripts out.
+ * @param {{ comments?: (first: string) => object[] | undefined, origin?: string,
+ *   folder?: "branch" | "older" | "changed" }} [options] the comments on GitHub, given the first commit of
+ *   main, where to fetch main from, and what the repository holds if that isn't main as it is now
  */
-async function prepare({ comments = () => [], origin } = {}) {
+async function prepare({ comments = () => [], origin, folder } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "prepare-review-"));
   const git = async (...args) => {
     const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
@@ -34,21 +35,30 @@ async function prepare({ comments = () => [], origin } = {}) {
   try {
     await git("init", "-q", "-b", "main");
     await git("remote", "add", "origin", origin ?? dir);
+    // A personal setting that cuts git's lists down to the folder it runs in.
+    await git("config", "diff.relative", "true");
+    cpSync("gates/scripts", join(dir, "gates/scripts"), { recursive: true });
+    mkdirSync(join(dir, ".git/info"), { recursive: true });
+    writeFileSync(join(dir, ".git/info/exclude"), "gates/\n");
     mkdirSync(join(dir, "docs"));
     const first = await commit({ "docs/changed.md": "one", "docs/old-name.md": "text", "same.md": "text" });
     rmSync(join(dir, "docs/old-name.md"));
     const main = await commit({ "docs/changed.md": "two", "docs/new-name.md": "text" });
-    await git("switch", "-q", "-c", "other");
-    await commit({ "branch.md": "text" });
+    if (folder === "branch") {
+      await git("switch", "-q", "-c", "other");
+      await commit({ "branch.md": "text" });
+    }
+    if (folder === "older") await git("checkout", "-q", "--detach", first);
+    if (folder === "changed") writeFileSync(join(dir, "same.md"), "changed");
     const answer = (path) => ({ "/comments": comments(first), "/commits": [{ sha: main }, { sha: first }] })[path];
-    const run = await runAgainst("gates/scripts/prepare-review.mjs", answer, { cwd: join(dir, "docs") });
-    return { ...run, main, first };
+    const run = await runAgainst(join(dir, "gates/scripts/prepare-review.mjs"), answer, { cwd: tmpdir() });
+    return { ...run, main, first, holds: await git("rev-parse", "HEAD") };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-test("the first review reads every file of main, whatever the folder holds", async () => {
+test("the first review reads every file of main", async () => {
   const { code, output, main, requests } = await prepare();
   assert.equal(code, 0, output);
   assert.equal(
@@ -75,6 +85,15 @@ test("a later review shows the last record that counts, what changed since then 
       `Deleted since then:\n\ndocs/old-name.md\n\nTo read:\n\ndocs/changed.md\ndocs/new-name.md\n\n` +
       `The new record starts like this:\n\nRepository review\nCommit: ${main}\nPart: 1\nFiles read: ... of 2\n`,
   );
+});
+
+test("refuses to run where another branch, an older main or a changed file is", async () => {
+  for (const folder of ["branch", "older", "changed"]) {
+    const { code, output, main, holds } = await prepare({ folder });
+    const why = folder === "changed" ? "has changed files" : `holds ${holds}`;
+    const message = `A review needs main as it is now, which is ${main}. The repository of this script ${why}\n`;
+    assert.deepEqual([code, output], [1, message], folder);
+  }
 });
 
 test("lists nothing when it can't fetch main, or GitHub doesn't answer", async () => {

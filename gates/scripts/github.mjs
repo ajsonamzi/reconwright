@@ -9,7 +9,7 @@ export async function get(path) {
   const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}${path}`, {
     headers: { accept: "application/vnd.github+json", authorization: `Bearer ${GITHUB_TOKEN}` },
   });
-  if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}`);
   return response.json();
 }
 

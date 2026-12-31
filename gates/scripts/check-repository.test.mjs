@@ -59,5 +59,5 @@ test("fails when GitHub answers with an error, and still names the rule that is 
   const { code, output } = await check({ rules: RULES.slice(1), commits: null });
   assert.notEqual(code, 0);
   assert.match(output, /"deletion" isn't in force/);
-  assert.match(output, /GitHub answered 404/);
+  assert.match(output, /GitHub answered 404 for \/commits\?/);
 });
