@@ -1,0 +1,6 @@
+{
+  "id": "143",
+  "title": "A failed check no longer fails its job",
+  "check": "gate-tests",
+  "expect": "fails when one check fails, and still runs the ones after it"
+}
