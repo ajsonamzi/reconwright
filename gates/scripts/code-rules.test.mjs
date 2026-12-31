@@ -1,4 +1,5 @@
-// Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md).
+// Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md, SPEC-0006-imports-and-unit-tests.md
+// and SPEC-0007-mutation-testing.md).
 import assert from "node:assert/strict";
 import { posix } from "node:path";
 import { test } from "node:test";

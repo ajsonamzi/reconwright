@@ -6,7 +6,7 @@
 
 ## Purpose
 
-The gates catch what they were built to catch. A review looks for what nobody built a gate for. Claude Code reviews every pull request, fixes what it finds, and posts a record on GitHub. Only then does it ask the owner for the approval that [ADR-0008](../adr/ADR-0008-separation-of-duties.md) describes. For [#19](https://github.com/ajsonamzi/reconwright/pull/19) alone, Claude Code gave the approval itself after the review, and the same document explains it.
+The gates catch what they were built to catch. A review looks for what nobody built a gate for. Claude Code reviews every pull request, fixes every important problem it finds, and posts a record on GitHub that also lists the minor ones left open. Only then does it ask the owner for the approval that [ADR-0008](../adr/ADR-0008-separation-of-duties.md) describes. For [#19](https://github.com/ajsonamzi/reconwright/pull/19) alone, Claude Code gave the approval itself after the review, and the same document explains it.
 
 ## The record
 

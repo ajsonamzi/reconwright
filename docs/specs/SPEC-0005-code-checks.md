@@ -41,10 +41,10 @@ A new kind of file anywhere, such as test data, an image or Terraform, needs a c
 
 These are the first npm packages in this repository. `pnpm-lock.yaml` fixes every version, [SPEC-0004](SPEC-0004-dependency-checks.md) checks each one, and `gates/tools/install-packages.sh` installs them on GitHub with `pnpm install --frozen-lockfile`. That fails if the lockfile doesn't match the settings. pnpm itself is downloaded in a fixed version and checked against its SHA-256. Vitest, its coverage and dependency-cruiser are for the checks in SPEC-0006, and Stryker is for SPEC-0007.
 
-- **Versions:** the newest release that is at least seven days old, so that a hijacked one has time to be caught. Two stay behind for now. Vite stays at 7, because Vite 8 needs packages under MPL-2.0, which isn't on the approved list ([ADR-0003](../adr/ADR-0003-visibility-and-ownership.md)). TypeScript stays at 6.0, because typescript-eslint 8 doesn't support a newer one.
+- **Versions:** the newest release that is at least seven days old, so that a hijacked one has time to be caught. Two stay behind for now. Vite stays at 7, because Vite 8 needs packages under MPL-2.0, which isn't on the approved list ([ADR-0003](../adr/ADR-0003-visibility-and-ownership.md)). TypeScript stays at 6.0, because typescript-eslint 8 doesn't support a newer one. `@types/node` keeps to the major version of Node in `.node-version`, because it describes that Node.
 - **An urgent security fix** may be newer than seven days. Then `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` names that package with its exact version, such as `vite@7.3.9`, and a comment gives the advisory. The owner approves each exception in its own pull request, and the entry goes once the release is seven days old. Without this, the vulnerability check and the age limit would together block every merge.
 - **Install scripts:** none run, neither a downloaded package's nor one of this repository's own. esbuild asks to, and works without it.
-- **Updates:** Dependabot proposes them weekly, and leaves out new major versions of Vite and TypeScript.
+- **Updates:** Dependabot proposes them weekly, and leaves out the versions of these three that aren't allowed.
 
 ## What this doesn't prove
 
