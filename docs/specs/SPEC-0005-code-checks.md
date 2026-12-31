@@ -5,7 +5,7 @@
 
 ## Why
 
-These checks are in place before the first package arrives, so no product code gets in without them. They cover the product code in `packages/` and `apps/`, and the tools' own settings at the top of the repository. The gate scripts in `gates/` use nothing but Node, have their own tests (the `gate-tests` check) and aren't covered here.
+These checks are in place before the first package arrives, so no product code gets in without them. They cover the product code in `packages/` and `apps/`, and the tools' own settings at the top of the repository. The gate scripts in `gates/` use nothing but Node, have their own tests (the `gate-tests` and `gate-breaks` checks) and aren't covered here.
 
 Three more checks use the same script and the same lists: `imports` and `unit-tests` ([SPEC-0006](SPEC-0006-imports-and-unit-tests.md)), and `mutation` ([SPEC-0007](SPEC-0007-mutation-testing.md)).
 

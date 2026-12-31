@@ -49,4 +49,4 @@ Some changes make no difference to what the code does, so no test could notice t
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with a stand-in for Stryker.
 - Sabotage cases 116 and 117 run Stryker itself: a test that never fails, and tests that notice too few changes. The suite first proves that the sample package passes.
 
-The tests of the gate scripts run with Node's own test runner, which this check doesn't cover. They get the same rule in a pull request of their own.
+The tests of the gate scripts run with Node's own test runner, which this check doesn't cover. [SPEC-0008](SPEC-0008-gate-breaks.md) has the same rule for them.
