@@ -1,0 +1,29 @@
+name: Report a mistake
+description: Something in the code, the checks or the documents is wrong.
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: A file and line, the name of a check, or a link to a run.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: show
+    attributes:
+      label: How can it be shown?
+      description: The steps, or the lines from the log. Please use made-up data only.
+  - type: checkboxes
+    id: public
+    attributes:
+      label: This issue is public
+      options:
+        - label: It holds no personal data and no vulnerability.
+          required: true

@@ -1,0 +1,6 @@
+# Issues start from a form. Someone who can write to the repository can still open a blank one.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/ajsonamzi/reconwright/security/advisories/new
+    about: Through a private form. SECURITY.md says who reads it.
