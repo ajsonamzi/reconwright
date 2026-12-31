@@ -11,15 +11,24 @@ The limits and the words "important" and "minor" are those of [review-pr](../rev
 
 ## 1. Fix what is being reviewed
 
-1. This prints the last record that counts, what was deleted since then, the files to read, and the first lines of the new record:
+1. Get main as it is now in a folder of its own, outside the working folder. That one may hold another branch, with other rules:
+
+   ```bash
+   git fetch origin main
+   git worktree add --detach <folder> origin/main
+   ```
+
+   Read the files there and start every command of this review there. A command doesn't always remember the folder of the one before it, so name the folder each time. Change nothing there: fixes are made in the working folder.
+
+2. This prints the last record that counts, what was deleted since then, the files to read, and the first lines of the new record. It refuses to run unless that folder holds main as it is now. If main has just moved on, run `git checkout --detach origin/main` in that folder and try again.
 
    ```bash
    GITHUB_API_URL=https://api.github.com GITHUB_REPOSITORY=ajsonamzi/reconwright GITHUB_TOKEN=$(gh auth token) \
      node gates/scripts/prepare-review.mjs
    ```
 
-2. The commit in those lines, the newest one on main, is what gets reviewed. Read the files as they are there, also if the working folder holds another branch.
-3. List the open pull requests, and what each one fixes.
+3. The commit in those lines is what gets reviewed. If main has moved on by the time you post the record, that is fine: the next review reads what came after.
+4. List the open pull requests, and what each one fixes.
 
 ## 2. Look at what changed outside
 
@@ -48,7 +57,7 @@ The limits and the words "important" and "minor" are those of [review-pr](../rev
 
 Post it as the project's GitHub App, as a comment on the reviewed commit, in the form that SPEC-0009 gives. Its numbers hold every problem that main still has, those of earlier reviews included. The App's newest comment on a commit is the one that the daily check goes by, so post nothing else that way.
 
-Then run `node gates/scripts/check-repository.mjs` at the top of the repository, with the same three variables as in step 1. It says why a record doesn't count.
+Then get main as it is by now in the same folder, with `git fetch origin main` and `git checkout --detach origin/main`, and run `node gates/scripts/check-repository.mjs` there, with the same three variables as in step 1. It answers as the daily check will, and says why a record doesn't count. After that, run `git worktree remove <folder>` in the working folder.
 
 If important problems are still open, the daily check stays red until main has the fixes. Then start again at step 1.
 

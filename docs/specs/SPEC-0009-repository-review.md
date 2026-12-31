@@ -16,11 +16,11 @@ On 31 December 2026 this happened. Two vulnerabilities had become known in a pac
 | --- | --- | --- |
 | Every check in `checks.yml`, the sabotage suite included | daily, 05:23 | a new vulnerability, or a runner or service that changed |
 | `repository`: the rules on main, and the last review | daily, 05:47 | a rule that is switched off, changed or new; a review that is overdue or left something important open |
-| A review of the repository by Claude Code | weekly | what no check was built for |
+| A review of the repository by Claude Code | every seven days; nothing starts it by itself yet | what no check was built for |
 
 No pull request waits for any of these. GitHub starts a planned run when it has room: at the end of December 2026 the nightly Scorecard run here came five to seven hours late.
 
-A failed run shows on the Actions page. GitHub also tells the account that last changed the schedule or switched the workflow on, unless that account doesn't want to know ([Notifications for workflow runs](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs), read 31 December 2026). The project's App merges the pull requests here, so that account can be the App. The weekly review looks at whose name the planned runs carry. If it isn't the owner's, the owner switches the workflow off and on once.
+A failed run shows on the Actions page. GitHub also tells the account that last changed the schedule or switched the workflow on, unless that account doesn't want to know ([Notifications for workflow runs](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs), read 31 December 2026). The project's App merges the pull requests here, so that account can be the App. So look at whose name the planned runs carry, after a merge that changes a schedule and in each weekly review. If it isn't the owner's, the owner switches the workflow off and on once.
 
 ## The rules on main
 
@@ -28,9 +28,9 @@ A failed run shows on the Actions page. GitHub also tells the account that last 
 
 ## The review
 
-Each review reads every file that changed on main since the last one, and one of four parts of the repository. The parts take turns, so any four reviews in a row read everything, however many files are added and however late a review is. The first review reads all four parts. Which part a file is in follows from its name, so a new file moves no other, and a script and the test of the same name stay together.
+Each review reads every file that changed on main since the last one, and one of four parts of the repository. The parts take turns, so any four reviews in a row read everything, however many files are added and however late a review is. The first review reads all four parts. Which part a file is in follows from its name, so a new file moves no other, and a script and the test of the same name stay together, as do the files of one sabotage case.
 
-`gates/scripts/prepare-review.mjs` prints what a review starts from: the last record that counts, what was deleted since then, the files to read, and the first lines of the new record. It leaves out `pnpm-lock.yaml`, because the dependency checks read every line of that ([SPEC-0004](SPEC-0004-dependency-checks.md)). The review also looks at alerts, exceptions that have run out, tools that Dependabot doesn't watch, and the settings on GitHub.
+`gates/scripts/prepare-review.mjs` prints what a review starts from: the last record that counts, what was deleted since then, the files to read, and the first lines of the new record. It looks at the repository it is in, wherever it is started, and refuses to run if that holds anything other than main as it is now. So no branch's own rules pick what is read. It leaves out `pnpm-lock.yaml`, because the dependency checks read every line of that ([SPEC-0004](SPEC-0004-dependency-checks.md)). The review also looks at alerts, exceptions that have run out, tools that Dependabot doesn't watch, and the settings on GitHub.
 
 Each problem it finds gets a pull request, unless an open one fixes it already. Those pull requests are reviewed and approved like any other ([SPEC-0002](SPEC-0002-pull-request-review.md)).
 
