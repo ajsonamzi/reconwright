@@ -1,4 +1,5 @@
-# Every layer from docs/GATES.md, on every pull request to main and every push to main.
+# Every layer from docs/GATES.md, on every pull request to main and every push to main, and once a day
+# on main as it is, because a new advisory needs no push.
 # Each job is a required status check in the ruleset on main. Layers with nothing to check
 # yet run as stubs, which fail as soon as code they should cover appears.
 name: checks
@@ -11,11 +12,14 @@ on:
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
+  schedule:
+    - cron: "23 3 * * *" # daily 03:23 UTC (05:23 in Johannesburg)
 
 permissions: {}
 
+# The event is part of the group, or the daily run and a push to main could cancel each other.
 concurrency:
-  group: checks-${{ github.event.pull_request.number || github.ref }}
+  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
