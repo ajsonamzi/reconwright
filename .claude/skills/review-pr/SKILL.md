@@ -64,7 +64,7 @@ Never lower a problem to minor to finish sooner.
 
 ## 6. Ask the owner
 
-In chat, give the commit, what the change does, what merging it sets off, the rounds run, the problems found and fixed, what is open or couldn't be checked, and the one file most worth reading. Then ask for the approval ADR-0008 describes.
+In chat, give the commit, what the change does, what merging it sets off, the rounds run, the problems found and fixed, what is open or couldn't be checked, and the one file most worth reading. Then ask for the approval ADR-0008 describes. That document also says when an exception applies, and what it takes.
 
 ## Keep this current
 

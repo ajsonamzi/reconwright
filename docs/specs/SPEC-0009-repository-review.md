@@ -1,6 +1,6 @@
 # SPEC-0009: main is looked after between pull requests
 
-- Status: accepted when the pull request that adds it is approved. Claude Code gave that approval itself, under the exception in [ADR-0008](../adr/ADR-0008-separation-of-duties.md)
+- Status: accepted when the pull request that adds it is approved. Claude Code gave that approval itself, under the first exception in [ADR-0008](../adr/ADR-0008-separation-of-duties.md)
 - Checks: the daily run of `.github/workflows/checks.yml`, and `.github/workflows/repository.yml` with `gates/scripts/check-repository.mjs` and its rules in `repository-rules.mjs`
 - Procedure: `.claude/skills/review-repo/SKILL.md`
 

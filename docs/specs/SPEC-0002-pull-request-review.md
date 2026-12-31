@@ -6,7 +6,7 @@
 
 ## Purpose
 
-The gates catch what they were built to catch. A review looks for what nobody built a gate for. Claude Code reviews every pull request, fixes every important problem it finds, and posts a record on GitHub that also lists the minor ones left open. Only then does it ask the owner for the approval that [ADR-0008](../adr/ADR-0008-separation-of-duties.md) describes. For [#19](https://github.com/ajsonamzi/reconwright/pull/19) alone, Claude Code gave the approval itself after the review, and the same document explains it.
+The gates catch what they were built to catch. A review looks for what nobody built a gate for. Claude Code reviews every pull request, fixes every important problem it finds, and posts a record on GitHub that also lists the minor ones left open. Only then does it ask the owner for the approval that [ADR-0008](../adr/ADR-0008-separation-of-duties.md) describes. The same document describes two exceptions, in which Claude Code gives the approval itself after one more review.
 
 ## The record
 
@@ -53,6 +53,6 @@ It runs the script and rules from main, so a pull request can't pass by changing
 
 ## What this doesn't prove
 
-Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. A pull request could also change the workflow file itself, which GitHub takes from the pull request; that file needs the code owner's review. The name "review record" may stand once in that file and in no other workflow, so a second job can't report under that name by accident (sabotage cases 36, 37 and 39). [SPEC-0003](SPEC-0003-pipeline-policy.md) keeps workflows to plain YAML and to a list of jobs, so a name can't be written in disguise or put together while the workflow runs. A change to that list needs the code owner's review too, and so does one that keeps that check from running. Three things limit these risks: every record is public, each important problem found is fixed, with a test where one is possible, and the owner approves last, except for [#19](https://github.com/ajsonamzi/reconwright/pull/19).
+Claude Code writes both the change and the record. The check proves that a record exists for this exact commit, covers every area, and reports nothing important open. It can't prove that the review was good. A pull request could also change the workflow file itself, which GitHub takes from the pull request; that file needs the code owner's review. The name "review record" may stand once in that file and in no other workflow, so a second job can't report under that name by accident (sabotage cases 36, 37 and 39). [SPEC-0003](SPEC-0003-pipeline-policy.md) keeps workflows to plain YAML and to a list of jobs, so a name can't be written in disguise or put together while the workflow runs. A change to that list needs the code owner's review too, and so does one that keeps that check from running. Three things limit these risks: every record is public, each important problem found is fixed, with a test where one is possible, and the owner approves last, apart from the two exceptions.
 
 It doesn't run in GitHub Actions, because that would need a paid model API or the owner's personal login stored in a public repository.
