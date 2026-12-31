@@ -6,6 +6,12 @@ packages:
 # how an urgent security fix gets an exception.
 minimumReleaseAge: 10080
 
+# The fixes for GHSA-p9q2-3w37-w9wr and GHSA-69rp-mmxg-f33g. Both releases are seven days old on
+# 1 January 2027 at 21:30 UTC, and then these lines go.
+minimumReleaseAgeExclude:
+  - minimatch@11.0.25
+  - "@isaacs/nonrecursive-glob-match@1.1.13"
+
 # No package may run a script when it is installed, this repository's own included. esbuild works without its own.
 ignoreScripts: true
 strictDepBuilds: true
@@ -14,5 +20,5 @@ allowBuilds:
 
 # Stryker asks for older versions of these two, and those have known vulnerabilities.
 overrides:
-  minimatch@10: 11.0.21
+  minimatch@10: 11.0.25
   qs@6: 6.17.2
