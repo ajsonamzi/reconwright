@@ -18,7 +18,7 @@ It runs at R0: tests and benchmarks on GitHub Actions, a demo on Cloudflare's fr
 
 ## How it is built
 
-Built with Claude Code, on my personal PC. Claude Code drafts the specs and implements them; I make the decisions and approve every change. Every change must also pass the gates, sabotage suite included. From Phase 1, I approve each pull request in my chat with Claude Code, which records the approval on GitHub from my account ([ADR-0008](docs/adr/ADR-0008-separation-of-duties.md)). Decisions are recorded in [docs/adr](docs/adr).
+Built with Claude Code, on my personal PC. Claude Code drafts the specs and implements them; I make the decisions and approve every change. Every change must also pass the gates, sabotage suite included. From Phase 1, I approve each pull request in my chat with Claude Code, which records the approval on GitHub from my account ([ADR-0008](docs/adr/ADR-0008-separation-of-duties.md)). There is one exception: from 05:07 until 11:00 in Johannesburg on 31 December 2026 I let Claude Code approve its own finished work after one more review of its own, and one pull request was merged that way. The same document describes it. Decisions are recorded in [docs/adr](docs/adr).
 
 ## Contributions
 
