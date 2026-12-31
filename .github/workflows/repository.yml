@@ -1,0 +1,30 @@
+# Looks after main between pull requests (docs/specs/SPEC-0009-repository-review.md): GitHub still
+# enforces the approved rules, and the last review of the whole repository is recent and left nothing
+# important open. No pull request waits for it.
+name: repository
+
+on:
+  schedule:
+    - cron: "47 3 * * *" # daily 03:47 UTC (05:47 in Johannesburg)
+
+permissions: {}
+
+jobs:
+  repository:
+    name: rules and review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          check-latest: true
+      - name: The rules on main are the approved ones, and the last review is recent
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node gates/scripts/check-repository.mjs
