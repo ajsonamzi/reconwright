@@ -1,6 +1,6 @@
 # SPEC-0009: main is looked after between pull requests
 
-- Status: accepted when the pull request that adds it is approved
+- Status: accepted when the pull request that adds it is approved. Claude Code gave that approval itself, under the exception in [ADR-0008](../adr/ADR-0008-separation-of-duties.md)
 - Checks: the daily run of `.github/workflows/checks.yml`, and `.github/workflows/repository.yml` with `gates/scripts/check-repository.mjs` and its rules in `repository-rules.mjs`
 - Procedure: `.claude/skills/review-repo/SKILL.md`
 
@@ -24,7 +24,7 @@ A failed run shows on the Actions page. GitHub also tells the account that last 
 
 ## The rules on main
 
-`gates/settings/rules-on-main.json` holds the rules that the owner approved, as GitHub's API lists them for the branch. The check fails if one of them is missing or if there is a new one. It also fails if a setting differs, and says which. The order doesn't count. If GitHub adds a setting to a rule, that is a difference too, so that somebody looks at it.
+`gates/settings/rules-on-main.json` holds the rules that must be in force on main, as GitHub's API lists them for the branch. The check fails if one of them is missing or if there is a new one. It also fails if a setting differs, and says which. The order doesn't count. If GitHub adds a setting to a rule, that is a difference too, so that somebody looks at it.
 
 ## The review
 
@@ -70,6 +70,6 @@ The daily check wants four things:
 
 ## How it is tested
 
-- `gates/scripts/repository-rules.test.mjs` tests the rules, and that the approved rules on main require exactly the checks that `pipeline-rules.mjs` names.
+- `gates/scripts/repository-rules.test.mjs` tests the rules, and that the listed rules for main require exactly the checks that `pipeline-rules.mjs` names.
 - `gates/scripts/check-repository.test.mjs` runs the check against a stand-in for GitHub, and `gates/scripts/prepare-review.test.mjs` prepares reviews of a small repository.
-- Sabotage case 137 lets a review count for months, and case 138 lets the settings of the rules on main differ from the approved ones.
+- Sabotage case 137 lets a review count for months, and case 138 lets the settings of the rules on main differ from the listed ones.

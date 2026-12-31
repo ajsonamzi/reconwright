@@ -26,7 +26,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46, 137, 138 | Yes |
 | | | mutation: Stryker changes the code on purpose; every single test fails for at least one change, and the tests notice 80% of them in every package and app ([SPEC-0007](specs/SPEC-0007-mutation-testing.md)) | Real | 116, 117 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
-| | (daily) | repository: the rules on main are the approved ones, and the last review of the whole repository is recent and left nothing important open ([SPEC-0009](specs/SPEC-0009-repository-review.md)) | Real | 137, 138 | Yes |
+| | (daily) | repository: the rules on main are the ones listed in `gates/settings/rules-on-main.json`, and the last review of the whole repository is recent and left nothing important open ([SPEC-0009](specs/SPEC-0009-repository-review.md)) | Real | 137, 138 | Yes |
 | | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 20 (stub guard); 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
@@ -49,7 +49,7 @@ Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as the
 
 ## Between pull requests
 
-Main can go wrong without a change, so it is looked after as well ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Every day, `checks.yml` runs in full on main, and `repository.yml` compares the rules on main with the approved ones. A review of the whole repository by Claude Code is due every seven days. Nothing starts it by itself yet, but the daily check fails when it is more than a day late.
+Main can go wrong without a change, so it is looked after as well ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Every day, `checks.yml` runs in full on main, and `repository.yml` compares the rules on main with the ones in `gates/settings/rules-on-main.json`. A review of the whole repository by Claude Code is due every seven days. Nothing starts it by itself yet, but the daily check fails when it is more than a day late.
 
 ## Required status checks on main
 
@@ -76,7 +76,7 @@ The ruleset on main requires these checks by name:
 Approved by the owner. A daily check compares the rules in force on main with `gates/settings/rules-on-main.json`. The weekly review compares the rest with this section, and also who may bypass the rules ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Neither changes anything.
 
 - Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. Nobody can bypass it.
-- Approval, on since 18 December 2026: one approval, from the code owner's account, recorded after the latest push. The owner gives it in chat and Claude Code records it, so the rule can't prove on its own that a person approved. The project's GitHub App, reconwright-builder, opens the pull requests (docs/adr/ADR-0008). The App is installed on this repository only.
+- Approval, on since 18 December 2026: one approval, from the code owner's account, recorded after the latest push. The owner gives it in chat and Claude Code records it, so the rule can't prove on its own that a person approved. From 05:07 until 11:00 in Johannesburg on 31 December 2026 the owner let Claude Code approve its own finished work after one more review of its own, and [#19](https://github.com/ajsonamzi/reconwright/pull/19) was merged that way ([ADR-0008](adr/ADR-0008-separation-of-duties.md)). The project's GitHub App, reconwright-builder, opens the pull requests (docs/adr/ADR-0008). The App is installed on this repository only.
 - CodeQL results, on since 18 December 2026: the ruleset blocks a merge while CodeQL reports a security alert rated high or critical, or any other alert rated error. The two CodeQL status checks only prove that the scan ran; this rule acts on what it found.
 - Actions: standard runners only; default workflow token read-only; Actions may not create or approve pull requests; workflow runs from all outside contributors need approval; actions must be pinned to a full commit SHA.
 - Security: secret scanning and push protection on; Dependabot alerts and security updates on; private vulnerability reporting on.
