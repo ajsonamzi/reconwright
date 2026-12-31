@@ -26,5 +26,5 @@ The "-wright" ending is shared with Playwright (a browser testing framework) and
 
 ## Limits and risks
 
-- A web search is not a trademark search. Before any commercial use, search the formal registers (for example the CIPC in South Africa, the USPTO and the EUIPO), or ask a lawyer.
+- A web search is not a trademark search. Before any commercial use, search the formal registers of the countries concerned (for example at the USPTO and the EUIPO), or ask a lawyer.
 - Someone holds reconwright.com. If they launch a product with this name, renaming may become necessary. This repo never buys a domain (free-mode rule), so the demo uses the free workers.dev address ([ADR-0005](ADR-0005-t1-on-cloudflare.md)).

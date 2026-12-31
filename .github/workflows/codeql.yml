@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "41 0 * * 6" # Saturdays 00:41 UTC (02:41 in Johannesburg)
+    - cron: "41 0 * * 6" # Saturdays 00:41 UTC
 
 permissions: {}
 

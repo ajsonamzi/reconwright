@@ -12,10 +12,10 @@ On 31 December 2026 this happened. Two vulnerabilities had become known in a pac
 
 ## What runs, and when
 
-| What | Planned for, in Johannesburg | What it can find |
+| What | Planned for, in UTC | What it can find |
 | --- | --- | --- |
-| Every check in `checks.yml`, the sabotage suite included | daily, 05:23 | a new vulnerability, or a runner or service that changed |
-| `repository`: the rules on main, and the last review | daily, 05:47 | a rule that is switched off, changed or new; a review that is overdue or left something important open |
+| Every check in `checks.yml`, the sabotage suite included | daily, 03:23 | a new vulnerability, or a runner or service that changed |
+| `repository`: the rules on main, and the last review | daily, 03:47 | a rule that is switched off, changed or new; a review that is overdue or left something important open |
 | A review of the repository by Claude Code | every seven days; nothing starts it by itself yet | what no check was built for |
 
 No pull request waits for any of these. GitHub starts a planned run when it has room: at the end of December 2026 the nightly Scorecard run here came five to seven hours late.

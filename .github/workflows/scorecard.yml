@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 0 * * *" # daily 00:17 UTC (02:17 in Johannesburg)
+    - cron: "17 0 * * *" # daily 00:17 UTC
 
 permissions: {}
 

@@ -7,8 +7,7 @@ updates:
     schedule:
       interval: weekly
       day: saturday
-      time: "06:00"
-      timezone: Africa/Johannesburg
+      time: "04:00" # UTC
     cooldown:
       default-days: 7
     groups:
@@ -23,8 +22,7 @@ updates:
     schedule:
       interval: weekly
       day: saturday
-      time: "06:00"
-      timezone: Africa/Johannesburg
+      time: "04:00" # UTC
     # The same seven days as minimumReleaseAge in pnpm-workspace.yaml.
     cooldown:
       default-days: 7
