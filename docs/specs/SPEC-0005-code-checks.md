@@ -44,7 +44,7 @@ These are the first npm packages in this repository. `pnpm-lock.yaml` fixes ever
 - **Versions:** the newest release that is at least seven days old, so that a hijacked one has time to be caught. Two stay behind for now. Vite stays at 7, because Vite 8 needs packages under MPL-2.0, which isn't on the approved list ([ADR-0003](../adr/ADR-0003-visibility-and-ownership.md)). TypeScript stays at 6.0, because typescript-eslint 8 doesn't support a newer one. `@types/node` keeps to the major version of Node in `.node-version`, because it describes that Node.
 - **An urgent security fix** may be newer than seven days. Then `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` names that package with its exact version, such as `vite@7.3.9`, and a comment gives the advisory. The owner approves each exception in its own pull request, and the entry goes once the release is seven days old. Without this, the vulnerability check and the age limit would together block every merge.
 - **Install scripts:** none run, neither a downloaded package's nor one of this repository's own. esbuild asks to, and works without it.
-- **Updates:** Dependabot proposes them weekly, and leaves out the versions of these three that aren't allowed.
+- **Updates:** Dependabot proposes them weekly, and leaves out the versions of these three that aren't allowed. Those limits stand in `.github/dependabot.yml`, and no check compares them with this page or with `.node-version`. So a new major version of Node needs a new limit for `@types/node`, by hand.
 
 ## What this doesn't prove
 

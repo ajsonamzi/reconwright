@@ -84,6 +84,7 @@ test("reports every broken import rule, and files that weren't read", () => {
   const report = (violations, ...read) => ({ summary: { violations }, modules: read.map((source) => ({ source, dependencies: [] })) });
   assert.deepEqual(importProblems(["a.ts"], report([], "a.ts", "node_modules/x/index.js"), {}), []);
   assert.deepEqual(messages(importProblems(["a.ts"], report([violation], "a.ts"), {})), ["a.ts: no-cycle: uses b.ts"]);
+  // Linux keeps only the last 8 bits of an exit code, so a tool that counts its errors there would report 256 of them as 0.
   assert.equal(importProblems(["a.ts"], report(Array(256).fill(violation), "a.ts"), {}).length, 256);
   assert.match(messages(importProblems(["a.ts", "c.ts"], report([], "a.ts"), {}))[0], /^c\.ts: dependency-cruiser\.config\.js leaves this file out/);
 });

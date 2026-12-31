@@ -10,7 +10,7 @@ AI-assisted payment reconciliation on synthetic data, with checks at every layer
 | To see | Look at |
 | --- | --- |
 | Every check, the deliberate breaks that prove it, and what is still a stub | [docs/GATES.md](docs/GATES.md) |
-| The sabotage suite's last result, case by case | the summary of the newest [run on main](https://github.com/ajsonamzi/reconwright/actions/workflows/checks.yml?query=branch%3Amain), which GitHub shows after signing in |
+| The sabotage suite's results, case by case | the summary that it writes at its end, in each [run on main](https://github.com/ajsonamzi/reconwright/actions/workflows/checks.yml?query=branch%3Amain). GitHub shows it after signing in |
 | How a change is reviewed | the review record on every [merged pull request](https://github.com/ajsonamzi/reconwright/pulls?q=is%3Apr+is%3Amerged) from [#5](https://github.com/ajsonamzi/reconwright/pull/5) on |
 | Why it is built this way | the decisions in [docs/adr](docs/adr) and the rules in [docs/specs](docs/specs) |
 | What it costs | R0, on the free plans that [docs/FREE-TIER.md](docs/FREE-TIER.md) looks at |

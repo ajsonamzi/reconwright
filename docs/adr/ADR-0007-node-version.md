@@ -13,5 +13,5 @@ The build plan named Node.js 24 LTS. On 20 October 2026 Node 24 moved to mainten
 Always use the latest. This replaces Node 24 in the build plan.
 
 - **Node.js:** `.node-version` holds the newest LTS major, now 26, and CI installs its newest patch. A new LTS major arrives by pull request, like any other change.
-- **npm packages:** the newest release that is at least seven days old and that the approved licences and the other tools allow ([SPEC-0005](../specs/SPEC-0005-code-checks.md) names the exceptions).
+- **npm packages:** the newest release that is at least seven days old and that the approved licences, the other tools and the version of Node here allow ([SPEC-0005](../specs/SPEC-0005-code-checks.md) names the exceptions).
 - **GitHub Actions and CI tools:** the newest release, pinned to a commit SHA or checksum. Dependabot proposes action updates weekly, seven days after release, so that a hijacked release has time to be caught.
