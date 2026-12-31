@@ -1,12 +1,37 @@
 # reconwright
 
+[![checks](https://github.com/ajsonamzi/reconwright/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/ajsonamzi/reconwright/actions/workflows/checks.yml?query=branch%3Amain)
+
 AI-assisted payment reconciliation on synthetic data, with checks at every layer.
 
-**Status: Phase 1, in progress.** The pipeline, the gates and the sabotage suite exist. The reconciliation engine is being built now. No numbers are claimed until the repo's own benchmark measures them.
+> [!NOTE]
+> **Phase 1, in progress.** The pipeline, the gates and the sabotage suite exist. The reconciliation engine is being built now. No numbers are claimed until the repo's own benchmark measures them.
+
+| To see | Look at |
+| --- | --- |
+| Every check, the deliberate breaks that prove it, and what is still a stub | [docs/GATES.md](docs/GATES.md) |
+| The sabotage suite's last result, case by case | the summary of the newest [run on main](https://github.com/ajsonamzi/reconwright/actions/workflows/checks.yml?query=branch%3Amain), which GitHub shows after signing in |
+| How a change is reviewed | the review record on every [merged pull request](https://github.com/ajsonamzi/reconwright/pulls?q=is%3Apr+is%3Amerged) from [#5](https://github.com/ajsonamzi/reconwright/pull/5) on |
+| Why it is built this way | the decisions in [docs/adr](docs/adr) and the rules in [docs/specs](docs/specs) |
+| What it costs | R0, on the free plans that [docs/FREE-TIER.md](docs/FREE-TIER.md) looks at |
 
 ## What it will do
 
 reconwright matches bank statement lines to what is owed (synthetic customer invoices and insurance premiums). Rules settle what they can. A language model is asked only about what the rules can't settle, and it can suggest but never decide: a match is posted automatically only when every guard passes, and everything else goes to a person. Every run is idempotent, and the audit trail is a tamper-evident hash chain.
+
+```mermaid
+flowchart LR
+    lines[Bank statement lines] --> rules[Rules]
+    owed[Invoices and premiums] --> rules
+    rules -- settled --> guards{Does every guard pass?}
+    rules -- not settled --> model[Language model suggests a match]
+    model --> guards
+    model -- no answer --> person[A person decides]
+    guards -- yes --> posted[Posted automatically]
+    guards -- no --> person
+    posted --> trail[(Audit trail)]
+    person --> trail
+```
 
 ## How it is checked
 
@@ -22,6 +47,6 @@ Built with Claude Code, on my personal PC. Claude Code drafts the specs and impl
 
 ## Contributions
 
-This repository does not accept outside contributions.
+This repository does not accept outside contributions. [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a mistake, and how a change gets to main.
 
 Copyright (c) 2026 Ayanda-Junior Sonamzi. All rights reserved. The code is public to read; see LICENSE.
