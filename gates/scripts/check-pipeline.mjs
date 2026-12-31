@@ -1,8 +1,12 @@
-// L0 pipeline policy: every workflow is plain YAML that keeps the rules in pipeline-rules.mjs, and
-// CODEOWNERS gives the owner every file (docs/specs/SPEC-0003-pipeline-policy.md).
+// L0 pipeline policy: every workflow is plain YAML that keeps the rules in pipeline-rules.mjs and is the
+// same as the list there, every check in the register is in the layer listed for it, and CODEOWNERS gives the owner every
+// file (docs/specs/SPEC-0003-pipeline-policy.md).
 import { existsSync } from "node:fs";
 import { fail, finish, readText, repoFiles } from "./lib.mjs";
-import { codeownersProblems, isWorkflow, workflowProblems } from "./pipeline-rules.mjs";
+import {
+  codeownersProblems, isWorkflow, layerProblems, listProblems, workflowProblems, WORKFLOWS,
+} from "./pipeline-rules.mjs";
+import { loadChecks } from "./registry.mjs";
 
 const CODEOWNERS = ".github/CODEOWNERS";
 let failures = 0;
@@ -18,11 +22,12 @@ function check(file, problemsIn) {
 }
 
 const files = repoFiles().filter(isWorkflow);
-for (const file of files) check(file, (text) => workflowProblems(file, text));
-if (files.length === 0) {
-  failures++;
-  fail("no workflows found under .github/workflows");
-}
+for (const file of files) check(file, (text) => [...workflowProblems(file, text), ...listProblems(file, text)]);
+const missing = Object.keys(WORKFLOWS).filter((file) => !files.includes(file));
+for (const file of missing) fail(`${file} is missing`);
+const misplaced = layerProblems(loadChecks("."));
+for (const { message } of misplaced) fail(message);
+failures += missing.length + misplaced.length;
 
 if (existsSync(CODEOWNERS)) {
   check(CODEOWNERS, codeownersProblems);

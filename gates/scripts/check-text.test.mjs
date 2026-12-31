@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, test } from "node:test";
 import { promisify } from "node:util";
 import { withoutGitVariables } from "./lib.mjs";
@@ -50,7 +50,10 @@ async function check(name, options) {
         await git("merge", "-q", "--allow-unrelated-histories", "-m", "merge", "other");
         continue;
       }
-      for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
+      for (const [file, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true });
+        writeFileSync(join(dir, file), text);
+      }
       for (const file of remove) rmSync(join(dir, file));
       await git("add", "-A");
       writeFileSync(join(dir, ".git", "message"), message);
@@ -152,6 +155,11 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
     const files = { [`statement-${ID}.csv`]: `ref,${ID} ${EM_DASH}\n` };
     assertCaught(await check("privacy", { commits: [{ files }] }), "in a file's path");
     assertCaught(await check("em-dash", { commits: [{ files }] }), "file not named");
+  });
+
+  test("no check prints a value that its message would quote", async () => {
+    const files = { "gates/checks.json": '{ "checks": {} }', ".github/CODEOWNERS": `/${ID}/ @other\n` };
+    assertCaught(await check("pipeline", { commits: [{ files }] }), "message left out");
   });
 
   test("a file name that isn't valid UTF-8 is refused, not skipped", async () => {

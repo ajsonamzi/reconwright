@@ -154,12 +154,13 @@ export function withoutGitVariables(env = process.env) {
 }
 
 /**
- * Reports a failure as a GitHub annotation in CI and as plain text elsewhere. A path that
- * holds a possible ID or card number is left out, because CI logs are public.
+ * Reports a failure as a GitHub annotation in CI and as plain text elsewhere. A message or a
+ * path that holds a possible ID or card number is left out, because CI logs are public.
  * @param {string} message
  * @param {{ file?: string, line?: number }} [where]
  */
 export function fail(message, where = {}) {
+  if (findPersonalNumbers(message).length > 0) message = "message left out: it holds a possible ID or card number";
   if (where.file && findPersonalNumbers(where.file).length > 0) {
     message += " (file not named: its path holds a possible ID or card number)";
     where = {};

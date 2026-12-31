@@ -1,0 +1,6 @@
+{
+  "id": "139",
+  "title": "A command in a workflow hides that its check failed",
+  "check": "pipeline-policy",
+  "expect": "--layer L1\" here"
+}

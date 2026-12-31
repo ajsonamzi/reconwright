@@ -1,0 +1,6 @@
+{
+  "id": "141",
+  "title": "A check is moved to a layer that no job runs",
+  "check": "pipeline-policy",
+  "expect": "must have check \"privacy-scan\" in layer L1"
+}

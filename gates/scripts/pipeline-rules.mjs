@@ -47,6 +47,145 @@ export const REQUIRED_CHECKS = {
   "": ["CodeQL (actions)", "CodeQL (javascript-typescript)"],
 };
 
+/** The checks of each layer. A job runs one layer, and not every job has the same tools, tokens and packages. */
+export const LAYERS = {
+  L0: ["pipeline-policy", "actionlint", "zizmor"],
+  L1: ["gitleaks", "em-dash", "privacy-scan"],
+  L2: ["inline-disables", "format", "lint", "types", "imports", "unit-tests"],
+  L3: ["gate-tests", "mutation"],
+  L4: ["properties"],
+  L5: ["ai-evals"],
+  L6: ["ownership", "osv-scanner", "licence-allowlist", "sbom-and-signing"],
+  L7: ["infrastructure"],
+  L8: ["containers"],
+  L9: ["performance"],
+  L10: ["resilience"],
+};
+
+const CHECKOUT = ["- uses: actions/checkout", "  with:", "    persist-credentials: false"];
+const NODE = ["- uses: actions/setup-node", "  with:", "    node-version-file: .node-version", "    check-latest: true"];
+const TOOLS = ["- name: ...", "  run: bash gates/tools/install-tools.sh"];
+const PACKAGES = ["- name: ...", "  run: bash gates/tools/install-packages.sh"];
+/** A step that runs one command, with these variables. */
+const run = (command, ...env) => [
+  "- name: ...",
+  ...(env.length > 0 ? ["  env:", ...env.map((line) => `    ${line}`)] : []),
+  `  run: ${command}`,
+];
+const runLayer = (layer, ...env) => run(`node gates/scripts/run-checks.mjs --layer ${layer}`, ...env);
+/** A job, with the fields that every job has. */
+const job = (key, name, steps, { minutes = 10, permissions = [], strategy = [] } = {}) => [
+  `  ${key}:`,
+  `    name: ${name}`,
+  "    runs-on: ubuntu-24.04",
+  `    timeout-minutes: ${minutes}`,
+  "    permissions:", ...["contents: read", ...permissions].map((line) => `      ${line}`),
+  ...(strategy.length > 0 ? ["    strategy:", ...strategy.map((line) => `      ${line}`)] : []),
+  "    steps:", ...steps.flat().map((line) => `      ${line}`),
+];
+
+/**
+ * Every workflow, line by line: what runs, when, and with which permissions. Blank lines, comments and the
+ * commit of an action are left out. The words of a step's name are free, so they stand here as "...".
+ * @type {Record<string, string[]>}
+ */
+export const WORKFLOWS = {
+  ".github/workflows/checks.yml": [
+    "name: checks",
+    "on:",
+    "  pull_request:", "    branches: [main]", "    types: [opened, synchronize, reopened, edited]",
+    "  push:", "    branches: [main]",
+    "  schedule:", '    - cron: "23 3 * * *"',
+    "permissions: {}",
+    "concurrency:",
+    "  group: checks-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}",
+    "  cancel-in-progress: true",
+    "jobs:",
+    ...job("l0-pipeline", "L0 pipeline", [CHECKOUT, NODE, TOOLS, runLayer("L0", "GH_TOKEN: ${{ github.token }}")]),
+    ...job("l1-secrets-privacy", "L1 secrets and privacy", [
+      CHECKOUT, "    fetch-depth: 0", NODE, TOOLS, run(".tools/bin/gitleaks git . --redact --no-banner"), runLayer("L1"),
+    ]),
+    ...job("l2-code", "L2 code", [CHECKOUT, NODE, PACKAGES, runLayer("L2")]),
+    ...job("l3-tests-of-tests", "L3 tests of tests", [CHECKOUT, NODE, PACKAGES, runLayer("L3")]),
+    ...job("layers", "${{ matrix.name }}", [CHECKOUT, NODE, runLayer('"$LAYER"', "LAYER: ${{ matrix.layer }}")], {
+      strategy: [
+        "fail-fast: false", "matrix:", "  include:",
+        "    - layer: L4", "      name: L4 properties",
+        "    - layer: L5", "      name: L5 AI evals",
+        "    - layer: L7", "      name: L7 infrastructure",
+        "    - layer: L8", "      name: L8 containers and Kubernetes",
+        "    - layer: L9", "      name: L9 performance",
+        "    - layer: L10", "      name: L10 resilience",
+      ],
+    }),
+    ...job("l6-supply-chain", "L6 supply chain and ownership", [CHECKOUT, NODE, TOOLS, runLayer("L6")]),
+    ...job("sabotage", "sabotage", [CHECKOUT, NODE, TOOLS, PACKAGES, run("node gates/scripts/run-sabotage.mjs")], {
+      minutes: 15,
+    }),
+  ],
+  ".github/workflows/codeql.yml": [
+    "name: codeql",
+    "on:",
+    "  pull_request:", "    branches: [main]",
+    "  push:", "    branches: [main]",
+    "  schedule:", '    - cron: "41 0 * * 6"',
+    "permissions: {}",
+    "jobs:",
+    ...job("analyze", "CodeQL (${{ matrix.language }})", [
+      CHECKOUT,
+      "- uses: github/codeql-action/init", "  with:",
+      "    languages: ${{ matrix.language }}", "    build-mode: none", "    queries: security-extended",
+      "- uses: github/codeql-action/analyze", "  with:", "    category: /language:${{ matrix.language }}",
+    ], {
+      minutes: 20,
+      permissions: ["security-events: write"],
+      strategy: ["fail-fast: false", "matrix:", "  language: [actions, javascript-typescript]"],
+    }),
+  ],
+  ".github/workflows/repository.yml": [
+    "name: repository",
+    "on:",
+    "  schedule:", '    - cron: "47 3 * * *"',
+    "permissions: {}",
+    "jobs:",
+    ...job("repository", "rules and review", [
+      CHECKOUT, NODE, run("node gates/scripts/check-repository.mjs", "GITHUB_TOKEN: ${{ github.token }}"),
+    ], { minutes: 5 }),
+  ],
+  ".github/workflows/review.yml": [
+    "name: review",
+    "on:",
+    "  pull_request_review:", "    types: [submitted, edited, dismissed]",
+    "permissions: {}",
+    "concurrency:", "  group: review-${{ github.event.review.id }}", "  cancel-in-progress: true",
+    "jobs:",
+    ...job("review-record", "review record", [
+      "- uses: actions/checkout", "  with:", "    ref: main", "    persist-credentials: false",
+      NODE,
+      run(
+        "node gates/scripts/check-review-record.mjs",
+        "GITHUB_TOKEN: ${{ github.token }}",
+        "PR_NUMBER: ${{ github.event.pull_request.number }}",
+        "HEAD_SHA: ${{ github.event.pull_request.head.sha }}",
+      ),
+    ], { minutes: 5, permissions: ["pull-requests: read"] }),
+  ],
+  ".github/workflows/scorecard.yml": [
+    "name: scorecard",
+    "on:",
+    "  push:", "    branches: [main]",
+    "  schedule:", '    - cron: "17 0 * * *"',
+    "permissions: {}",
+    "jobs:",
+    ...job("analysis", "Scorecard", [
+      CHECKOUT,
+      "- uses: ossf/scorecard-action", "  with:",
+      "    results_file: results.sarif", "    results_format: sarif", "    publish_results: false",
+      "- uses: github/codeql-action/upload-sarif", "  with:", "    sarif_file: results.sarif",
+    ], { minutes: 15, permissions: ["actions: read", "security-events: write"] }),
+  ],
+};
+
 // The only YAML allowed. What this can't read is a failure, never a pass.
 const ODD_CHARACTER = /[^\x20-\x7e]|\\/;
 const KEY = "(?<key>[A-Za-z][\\w-]*):";
@@ -55,15 +194,15 @@ const WORDS = "\\[[\\w.-]+(?:, [\\w.-]+)*\\]";
 const VALUE = `\\{\\}|${WORDS}|"(?![{[])[^"]*"|${PLAIN}`;
 const NOTHING = /^ *(#.*)?$/;
 const LINE = new RegExp(
-  `^(?<indent> *)(?:(?<dash>- )?${KEY}(?: (?<value>${VALUE}))?|- (?<item>${VALUE}))(?: +#.*| *)$`,
+  `^(?<indent> *)(?:(?<dash>- )?${KEY}(?: (?<value>${VALUE}))?|- (?<item>${VALUE}))(?<rest> +#.*| *)$`,
 );
 
 /**
  * Reads plain YAML line by line.
  * @param {string} text
- * @returns {{ entries: { line: number, column: number, key: string, value: string }[],
- *   problems: { line: number, message: string }[] }} an entry's column is where its key starts;
- *   key or value is "" if the line has none
+ * @returns {{ entries: { line: number, column: number, key: string, value: string, text: string }[],
+ *   problems: { line: number, message: string }[] }} an entry's column is where its key starts, key or
+ *   value is "" if the line has none, and text is the line as written, without its comment
  */
 export function readPlainYaml(text) {
   const entries = [];
@@ -80,12 +219,18 @@ export function readPlainYaml(text) {
       problems.push({ line, message: 'this isn\'t plain YAML: use "key:", "key: value" or "- item", one to a line' });
       return;
     }
-    const { indent, dash = "", key = "", value = found.item ?? "" } = found;
+    const { indent, dash = "", key = "", value = found.item ?? "", rest } = found;
     const last = entries.at(-1);
     if (last?.value && indent.length > last.column) {
       problems.push({ line, message: "this isn't plain YAML: the line above already has its value" });
     }
-    entries.push({ line, column: indent.length + dash.length, key, value: value.replace(/^"(.*)"$/, "$1") });
+    entries.push({
+      line,
+      column: indent.length + dash.length,
+      key,
+      value: value.replace(/^"(.*)"$/, "$1"),
+      text: source.slice(0, source.length - rest.length),
+    });
   });
   return { entries, problems };
 }
@@ -167,6 +312,49 @@ export function workflowProblems(file, text) {
     }
   }
   return [...problems, ...checkNameProblems(file, entries)];
+}
+
+/**
+ * Where a workflow first differs from the list. The message shows the list's line and not the workflow's,
+ * because the log is public and that line may hold a personal number.
+ * @param {string} file its path
+ * @param {string} text
+ * @param {Record<string, string[]>} [listed]
+ * @returns {{ line?: number, message: string }[]}
+ */
+export function listProblems(file, text, listed = WORKFLOWS) {
+  if (!Object.hasOwn(listed, file)) return [{ message: "this workflow isn't in WORKFLOWS in pipeline-rules.mjs" }];
+  const { entries, problems } = readPlainYaml(text);
+  if (problems.length > 0) return [{ message: "only plain YAML can be compared with WORKFLOWS in pipeline-rules.mjs" }];
+  const inSteps = entries.filter(({ key }) => key === "steps").flatMap((steps) => children(steps, entries));
+  const found = entries.map((entry) => {
+    if (entry.key === "uses") return entry.text.replace(/@.*/, "");
+    // An expression in a step's name isn't free: GitHub would put its value in the public log.
+    const free = entry.key === "name" && inSteps.includes(entry) && !entry.value.includes("${{");
+    return free ? entry.text.replace(/: .*/, ": ...") : entry.text;
+  });
+  const expected = listed[file];
+  const at = [...Array(Math.max(found.length, expected.length)).keys()].find((i) => found[i] !== expected[i]);
+  if (at === undefined) return [];
+  const line = entries[at]?.line ?? text.split("\n").length;
+  const there = expected[at] === undefined ? "nothing" : `"${expected[at]}"`;
+  return [{ line, message: `WORKFLOWS in pipeline-rules.mjs has ${there} here` }];
+}
+
+/**
+ * Where the register differs from LAYERS: a check in another layer, one that isn't listed, or one that is gone.
+ * @param {Record<string, { layer: string }>} checks the register in gates/checks.json
+ * @param {Record<string, string[]>} [listed]
+ * @returns {{ message: string }[]}
+ */
+export function layerProblems(checks, listed = LAYERS) {
+  const layers = new Map(Object.entries(listed).flatMap(([layer, names]) => names.map((name) => [name, layer])));
+  const unlisted = Object.keys(checks).filter((name) => !layers.has(name));
+  const moved = [...layers].filter(([name, layer]) => checks[name]?.layer !== layer);
+  return [
+    ...unlisted.map((name) => ({ message: `check "${name}" isn't in LAYERS in pipeline-rules.mjs` })),
+    ...moved.map(([name, layer]) => ({ message: `gates/checks.json must have check "${name}" in layer ${layer}` })),
+  ];
 }
 
 /** A second job under a required check's name could pass in its place. */

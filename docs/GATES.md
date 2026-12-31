@@ -10,7 +10,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 
 | Layer | Required check | Check | Status | Sabotage cases | Counts? |
 | --- | --- | --- | --- | --- | --- |
-| L0 Pipeline | L0 pipeline | pipeline-policy ([SPEC-0003](specs/SPEC-0003-pipeline-policy.md)): workflows in plain YAML that hold only listed keys, triggers and actions, actions pinned to full SHAs, read-only default token, standard runners only, no second job named like a required check, CODEOWNERS gives the owner every file | Real | 09, 18, 35 to 37, 39 to 45 | Yes |
+| L0 Pipeline | L0 pipeline | pipeline-policy ([SPEC-0003](specs/SPEC-0003-pipeline-policy.md)): workflows in plain YAML that hold only listed keys, triggers and actions, actions pinned to full SHAs, read-only default token, standard runners only, no second job named like a required check, every workflow the same as its list line by line, every check has a job, CODEOWNERS gives the owner every file | Real | 09, 18, 35 to 37, 39 to 45, 139 to 142 | Yes |
 | | | actionlint | Real | 21 | Yes |
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
