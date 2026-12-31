@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { codeownersProblems, isWorkflow, readPlainYaml, REQUIRED_CHECKS, workflowProblems } from "./pipeline-rules.mjs";
+import {
+  codeownersProblems, isWorkflow, layerProblems, LAYERS, listProblems, readPlainYaml, REQUIRED_CHECKS, workflowProblems, WORKFLOWS,
+} from "./pipeline-rules.mjs";
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 const FILE = ".github/workflows/extra.yml";
@@ -24,11 +26,11 @@ test("reads keys, values, items and comments, and where they are", () => {
   const text = 'on:\n  push: # why\n    branches: [main, next]\n\n# note\n  - cron: "1 # 2" # why\n  - a b#c \n';
   assert.deepEqual(readPlainYaml(text), {
     entries: [
-      { line: 1, column: 0, key: "on", value: "" },
-      { line: 2, column: 2, key: "push", value: "" },
-      { line: 3, column: 4, key: "branches", value: "[main, next]" },
-      { line: 6, column: 4, key: "cron", value: "1 # 2" },
-      { line: 7, column: 2, key: "", value: "a b#c" },
+      { line: 1, column: 0, key: "on", value: "", text: "on:" },
+      { line: 2, column: 2, key: "push", value: "", text: "  push:" },
+      { line: 3, column: 4, key: "branches", value: "[main, next]", text: "    branches: [main, next]" },
+      { line: 6, column: 4, key: "cron", value: "1 # 2", text: '  - cron: "1 # 2"' },
+      { line: 7, column: 2, key: "", value: "a b#c", text: "  - a b#c" },
     ],
     problems: [],
   });
@@ -143,6 +145,138 @@ test("lets each required check's name stand once, in its own workflow", () => {
   const gates = readFileSync("docs/GATES.md", "utf8").split(/^## /m).find((part) => part.startsWith("Required status checks"));
   const listed = [...gates.matchAll(/^- (.*?)( \(since .*)?\r?$/gm)].map(([, name]) => name);
   assert.deepEqual(names.toSorted(), listed.toSorted());
+});
+
+const LISTED = {
+  [FILE]: [
+    "name: extra", "on:", "  push:", "permissions: {}", "jobs:", "  a:", "    name: a", "    runs-on: ubuntu-24.04",
+    "    steps:",
+    "      - uses: actions/checkout", "        with:", "          fetch-depth: 0",
+    "      - name: ...", "        env:", '          TOKEN: "x y"', "        run: node a.mjs",
+    "      - name: ...", "        run: node b.mjs",
+  ],
+};
+const SAME = `# why
+name: extra
+on:
+  push: # why
+
+permissions: {}
+jobs:
+  a:
+    name: a
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@${SHA} # v1
+        with:
+          fetch-depth: 0
+      - name: First
+        env:
+          TOKEN: "x y"
+        run: node a.mjs
+      - name: Second
+        run: node b.mjs
+`;
+
+test("lets only comments, the words of a step's name and an action's commit differ from the list", () => {
+  assert.deepEqual(listProblems(FILE, SAME, LISTED), []);
+  const other = SAME.replace("# why\nname", "name").replace("First", "Any other words").replace(SHA, "f".repeat(40));
+  assert.notEqual(other, SAME);
+  assert.deepEqual(listProblems(FILE, other, LISTED), []);
+});
+
+test("refuses a line that isn't on the list, is missing or stands in another place, and shows what belongs there", () => {
+  const env = '        env:\n          TOKEN: "x y"\n';
+  const changes = [
+    ["node a.mjs", "node a.mjs || true", 18, "        run: node a.mjs"],
+    ["fetch-depth: 0\n", "fetch-depth: 0\n          ref: main\n", 15, "      - name: ..."],
+    ["        run: node b.mjs\n", "", 20, "        run: node b.mjs"],
+    ["node b.mjs\n", "node b.mjs\n      - run: exit 0\n", 21, undefined],
+    // The step before gets the token.
+    [`      - name: First\n${env}`, `${env}      - name: First\n`, 15, "      - name: ..."],
+    // As an input of the action above it, a command is never run.
+    [`      - name: First\n${env}        run`, "          run", 15, "      - name: ..."],
+    ["      - name: Second\n", "      - name: Second\n      - name: Third\n", 20, "        run: node b.mjs"],
+    ["name: First", "name: First ${{ github.token }}", 15, "      - name: ..."],
+    ["          TOKEN", "            TOKEN", 17, '          TOKEN: "x y"'],
+    ["    name: a\n", "    name: b\n", 9, "    name: a"],
+    ["    runs-on: ubuntu-24.04\n", "", 10, "    runs-on: ubuntu-24.04"],
+    ["    steps:", "    strategy:", 11, "    steps:"],
+    ["  push:", "  pull_request:", 4, "  push:"],
+  ];
+  for (const [find, put, line, belongs] of changes) {
+    assert.equal(SAME.split(find).length, 2, find);
+    const message = `WORKFLOWS in pipeline-rules.mjs has ${belongs === undefined ? "nothing" : `"${belongs}"`} here`;
+    assert.deepEqual(listProblems(FILE, SAME.replace(find, () => put), LISTED), [{ line, message }]);
+  }
+});
+
+test("compares only what it can read in full with the list", () => {
+  const message = "only plain YAML can be compared with WORKFLOWS in pipeline-rules.mjs";
+  assert.deepEqual(listProblems(FILE, `${SAME}      - { run: exit 0 }\n`, LISTED), [{ message }]);
+});
+
+test("refuses a workflow that isn't listed", () => {
+  assert.deepEqual(listProblems(REVIEW, SAME, LISTED), [{ message: "this workflow isn't in WORKFLOWS in pipeline-rules.mjs" }]);
+});
+
+test("the list gives each required check the command it is named after", () => {
+  const checks = WORKFLOWS[".github/workflows/checks.yml"];
+  /** The commands of one job: from its name to the next job. */
+  const commands = (lines, name) => {
+    const rest = lines.slice(lines.indexOf(`    name: ${name}`) + 1);
+    const next = rest.findIndex((line) => /^ {2}\S/.test(line));
+    return rest.slice(0, next === -1 ? rest.length : next).filter((line) => line.startsWith("        run: "));
+  };
+  const layer = "        run: node gates/scripts/run-checks.mjs --layer";
+  const inMatrix = [];
+  for (const name of REQUIRED_CHECKS[".github/workflows/checks.yml"]) {
+    const command = name === "sabotage" ? "        run: node gates/scripts/run-sabotage.mjs" : `${layer} ${name.split(" ")[0]}`;
+    if (checks.includes(`    name: ${name}`)) assert.equal(commands(checks, name).at(-1), command);
+    else inMatrix.push(`          - layer: ${name.split(" ")[0]}`, `            name: ${name}`);
+  }
+  assert.deepEqual(checks.filter((line) => /^ {10}(- layer|  name): /.test(line)), inMatrix);
+  assert.deepEqual(commands(checks, "${{ matrix.name }}"), [`${layer} "$LAYER"`]);
+  assert.ok(checks.includes("          LAYER: ${{ matrix.layer }}"));
+  assert.deepEqual(commands(WORKFLOWS[REVIEW], "review record"), ["        run: node gates/scripts/check-review-record.mjs"]);
+});
+
+test("the list lets no checkout but the review's take other files than those of the change", () => {
+  const inputs = Object.entries(WORKFLOWS).map(([file, lines]) => {
+    const found = new Set();
+    let inCheckout = false;
+    for (const line of lines) {
+      if (line.startsWith("      - ")) inCheckout = line === "      - uses: actions/checkout";
+      else if (inCheckout) found.add(line.trim());
+    }
+    return [file, [...found]];
+  });
+  const usual = ["with:", "persist-credentials: false"];
+  assert.deepEqual(Object.fromEntries(inputs), {
+    ".github/workflows/checks.yml": [...usual, "fetch-depth: 0"],
+    ".github/workflows/codeql.yml": usual,
+    ".github/workflows/repository.yml": usual,
+    [REVIEW]: ["with:", "ref: main", "persist-credentials: false"],
+    ".github/workflows/scorecard.yml": usual,
+  });
+});
+
+test("wants every check in its own layer, none missing and none that isn't listed", () => {
+  const listed = { L0: ["a", "toString"], L10: ["b"] };
+  const good = { a: { layer: "L0" }, toString: { layer: "L0" }, b: { layer: "L10" } };
+  const found = (checks) => layerProblems(checks, listed).map(({ message }) => message);
+  assert.deepEqual(found(good), []);
+  const misplaced = 'gates/checks.json must have check "b" in layer L10';
+  for (const layer of ["L0", "L1", "L11", "", undefined]) assert.deepEqual(found({ ...good, b: { layer } }), [misplaced]);
+  const { b, toString, ...rest } = good;
+  assert.deepEqual(found({ ...rest, toString }), [misplaced]);
+  assert.deepEqual(found({ ...rest, b }), ['gates/checks.json must have check "toString" in layer L0']);
+  assert.deepEqual(found({ ...good, c: { layer: "L0" } }), ['check "c" isn\'t in LAYERS in pipeline-rules.mjs']);
+});
+
+test("the list has one layer for each required check that is named after one", () => {
+  const named = REQUIRED_CHECKS[".github/workflows/checks.yml"].filter((name) => name !== "sabotage");
+  assert.deepEqual(Object.keys(LAYERS), named.map((name) => name.split(" ")[0]));
 });
 
 test("wants one line in CODEOWNERS, which gives the owner every file", () => {

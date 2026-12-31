@@ -1,0 +1,6 @@
+{
+  "id": "142",
+  "title": "The workflow that looks after main is deleted",
+  "check": "pipeline-policy",
+  "expect": "repository.yml is missing"
+}

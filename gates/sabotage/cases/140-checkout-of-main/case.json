@@ -1,0 +1,6 @@
+{
+  "id": "140",
+  "title": "A job checks main and not the pull request",
+  "check": "pipeline-policy",
+  "expect": "- uses: actions/setup-node\" here"
+}
