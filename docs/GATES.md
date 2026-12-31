@@ -1,6 +1,6 @@
 # Gates
 
-Every pull request to main must pass every check below, and main takes no direct pushes. **A check counts only once it has been seen to fail:** the sabotage suite (`gates/sabotage/`) breaks the repo on purpose, one case at a time, and each case must be caught by the check it names. A real check with no case fails the suite.
+Every pull request to main must pass every check below, except the ones marked as daily or nightly, and main takes no direct pushes. **A check counts only once it has been seen to fail:** the sabotage suite (`gates/sabotage/`) breaks the repo on purpose, one case at a time, and each case must be caught by the check it names. A real check with no case fails the suite.
 
 A layer with nothing to check yet runs as a **stub**. A stub passes only while nothing it watches exists, so code can't arrive before its gate does (sabotage case 20).
 
@@ -23,9 +23,10 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | types: TypeScript, strict, every code file read | Real | 54, 55, 62 | Yes |
 | | | imports: dependency-cruiser, which code may use which, and only declared packages ([SPEC-0006](specs/SPEC-0006-imports-and-unit-tests.md), as for the next one) | Real | 56, 65, 67, 68, 70, 71, 74, 78, 120 | Yes |
 | | | unit-tests: Vitest on Node's own loader, every test run and passed the first time, 90% of lines, branches and functions covered in every file | Real | 57 to 59, 63, 64, 72, 75, 76, 79, 118 | Yes |
-| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46 | Yes |
+| L3 Tests of tests | L3 tests of tests | gate-tests: the gates' own rules have tests, all passing, none missing, empty, skipped or excused, and the expected number run | Real | 24 to 34, 38, 46, 137, 138 | Yes |
 | | | mutation: Stryker changes the code on purpose; every single test fails for at least one change, and the tests notice 80% of them in every package and app ([SPEC-0007](specs/SPEC-0007-mutation-testing.md)) | Real | 116, 117 | Yes |
 | | review record | review-record: the App's record of a finished review of the latest commit: every area covered, any unread file named, nothing important open ([SPEC-0002](specs/SPEC-0002-pull-request-review.md)) | Real | 32, 33, 34 | Yes |
+| | (daily) | repository: the rules on main are the approved ones, and the last review of the whole repository is recent and left nothing important open ([SPEC-0009](specs/SPEC-0009-repository-review.md)) | Real | 137, 138 | Yes |
 | | sabotage | the sabotage suite | Real | 38, and its own tests: every kind of bad case fails it, and so does an uncovered check | Yes |
 | L4 Properties | L4 properties | properties: money conserved, no double allocation, idempotency, order independence, parser fuzzing | Stub (Phase 1) | 20 (stub guard); 01, 03 (Phase 1) | No |
 | L5 AI evals | L5 AI evals | ai-evals: zero false auto-posts, every injection to the human queue, zero personal data canaries | Stub (Phase 2) | 05, 06 (Phase 2) | No |
@@ -45,6 +46,10 @@ The suite runs its cases side by side, four at a time on GitHub and one at a tim
 **No local actions for now.** GitHub now recommends the self-repository form (`uses: $/.github/actions/...`) for actions in the same repository, and zizmor flags the older `./` form. actionlint 1.7.12, the latest release on 10 December 2026, rejects `$/` as an invalid action reference. Switching either rule off would weaken a gate, so the workflows repeat their two setup steps instead of sharing a local action. Revisit when actionlint supports `$/`.
 
 Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as there; 07 and 16 are split into 07a to 07c and 16a to 16c. Cases 19 onwards are extra. Cases 51 to 130 start from a small package and app that pass, so the suite also shows that the code checks accept good code. Cases 02, 04, 12 and 13 arrive with their checks in Phase 1.
+
+## Between pull requests
+
+Main can go wrong without a change, so it is looked after as well ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Every day, `checks.yml` runs in full on main, and `repository.yml` compares the rules on main with the approved ones. Every week, Claude Code reviews the repository, and the daily check fails when that is overdue.
 
 ## Required status checks on main
 
@@ -68,7 +73,7 @@ The ruleset on main requires these checks by name:
 
 ## Repository settings
 
-Approved by the owner. This section is the record a scheduled, read-only settings audit compares against (Phase 1).
+Approved by the owner. A daily check compares the ruleset with `gates/settings/rules-on-main.json`, and the weekly review compares the rest with this section ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Neither changes anything.
 
 - Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. Nobody can bypass it.
 - Approval, on since 18 December 2026: one approval, from the code owner's account, recorded after the latest push. The owner gives it in chat and Claude Code records it, so the rule can't prove on its own that a person approved. The project's GitHub App, reconwright-builder, opens the pull requests (docs/adr/ADR-0008). The App is installed on this repository only.
