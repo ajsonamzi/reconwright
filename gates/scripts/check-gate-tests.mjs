@@ -24,6 +24,7 @@ const EXPECTED = {
   "gates/scripts/privacy-rules.test.mjs": 37,
   "gates/scripts/repository-rules.test.mjs": 17,
   "gates/scripts/review-rules.test.mjs": 15,
+  "gates/scripts/run-checks.test.mjs": 5,
   "gates/scripts/run-sabotage.test.mjs": 7,
 };
 let failures = 0;
