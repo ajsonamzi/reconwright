@@ -1,0 +1,6 @@
+{
+  "id": "138",
+  "title": "The rules on main may be weaker than the approved ones",
+  "check": "gate-tests",
+  "expect": "refuses a rule that is switched off, changed or new, and says what differs"
+}
