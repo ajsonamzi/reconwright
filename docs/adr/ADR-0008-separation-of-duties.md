@@ -31,7 +31,7 @@ Pull request 3 was approved by the owner directly on GitHub, before this change.
 
 ## One exception, on 31 December 2026
 
-At 05:07 in Johannesburg (03:07 UTC) the owner told Claude Code in chat to review its finished work strictly once more and, if it passed, to approve it itself, until 11:00 that day. For what was approved that way, none of the four rules above held in full. A later push would still have needed a new approval.
+At 03:07 UTC the owner told Claude Code in chat to review its finished work strictly once more and, if it passed, to approve it itself, until 09:00 UTC that day. For what was approved that way, none of the four rules above held in full. A later push would still have needed a new approval.
 
 | Rule | What applied instead |
 | --- | --- |
@@ -48,7 +48,7 @@ At 05:07 in Johannesburg (03:07 UTC) the owner told Claude Code in chat to revie
 
 **Since then.** Later on 31 December 2026 the owner said in chat that they have read #19 on main, and Claude Code recorded that in [a comment on #19](https://github.com/ajsonamzi/reconwright/pull/19#issuecomment-8250480272). It came after the merge, so it doesn't replace the review that was missing. [#22](https://github.com/ajsonamzi/reconwright/pull/22) fixed the four small problems. What the owner wants different is changed in a new pull request.
 
-Where another file here says that the owner reviews or approves every change, every spec or every gate, #19 is the exception. Where one calls the rules in `rules-on-main.json` the approved ones, it means that copy. Since 11:00 that day the rules above hold again.
+Where another file here says that the owner reviews or approves every change, every spec or every gate, #19 is the exception. Where one calls the rules in `rules-on-main.json` the approved ones, it means that copy. Since 09:00 UTC that day the rules above hold again.
 
 ## Before the App existed
 

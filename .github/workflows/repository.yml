@@ -5,7 +5,7 @@ name: repository
 
 on:
   schedule:
-    - cron: "47 3 * * *" # daily 03:47 UTC (05:47 in Johannesburg)
+    - cron: "47 3 * * *" # daily 03:47 UTC
 
 permissions: {}
 
