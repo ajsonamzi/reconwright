@@ -18,7 +18,7 @@ The limits and the words "important" and "minor" are those of [review-pr](../rev
    git worktree add --detach <folder> origin/main
    ```
 
-   Read the files there and start every command of this review there. A command doesn't always remember the folder of the one before it, so name the folder each time. Change nothing there: fixes are made in the working folder.
+   Read the files there and start every command of this review there. A command doesn't always remember the folder of the one before it, so name the folder each time. Change nothing there: fixes are made in the working folder. Then read this procedure, review-pr and the checklist again as they are there, because the ones you started from may be another branch's.
 
 2. This prints the last record that counts, what was deleted since then, the files to read, and the first lines of the new record. It refuses to run unless that folder holds main as it is now. If main has just moved on, run `git checkout --detach origin/main` in that folder and try again.
 
@@ -35,7 +35,7 @@ The limits and the words "important" and "minor" are those of [review-pr](../rev
 - The newest runs of every workflow on main: none red, none missing for longer than its schedule, and the planned ones in the owner's name, because that is whom GitHub tells when one fails.
 - The open alerts of Dependabot, code scanning and secret scanning.
 - `minimumReleaseAgeExclude` in pnpm-workspace.yaml: an entry goes once its release is seven days old.
-- What Dependabot doesn't watch: `.node-version` and the tools in `gates/tools/`. Is there a newer release that is at least seven days old?
+- What Dependabot doesn't watch: `.node-version` and the tools in `gates/tools/`. Is there a newer release that is at least seven days old? A new major version of Node also needs a new limit for `@types/node` in `.github/dependabot.yml`.
 - "Repository settings" in docs/GATES.md against GitHub, with the owner's login and without changing anything.
 - The dates in docs/FREE-TIER.md: read a fact again once it is three months old.
 
