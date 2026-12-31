@@ -1,8 +1,9 @@
 // L1: no value that could be a real South African ID number or card number, in files, file
-// paths, commits or pull request text, unless it is on the reviewed allowlist.
+// paths, commits or pull request text, unless it is on the reviewed allowlist. And no commit
+// with a time in a local time zone, because that hints at where its author is.
 // Spec: docs/specs/SPEC-0001-privacy-scan.md.
 import { readFileSync } from "node:fs";
-import { changedFilesByCommit, changeTexts, fail, finish, readText, repoFiles } from "./lib.mjs";
+import { changedFilesByCommit, changeTexts, commitsNotInUtc, fail, finish, readText, repoFiles } from "./lib.mjs";
 import { allowlistProblems, findPersonalNumbers } from "./privacy-rules.mjs";
 
 const ALLOWLIST = "gates/privacy/allowlist.json";
@@ -43,5 +44,10 @@ for (const file of repoFiles()) {
   if (text !== null) scan(text, "", file);
 }
 for (const { place, text } of [...changeTexts(), ...changedFilesByCommit()]) scan(text, ` in ${place}`);
+for (const sha of commitsNotInUtc()) {
+  failures++;
+  const how = "write it again with TZ=UTC set: git rebase --force-rebase --rebase-merges --reset-author-date <base>";
+  fail(`the times of commit ${sha.slice(0, 12)} aren't in UTC; ${how}`);
+}
 
 finish("privacy scan", failures);

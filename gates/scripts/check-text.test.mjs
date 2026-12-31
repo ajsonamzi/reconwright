@@ -17,16 +17,17 @@ const ID = ["800101", "5009", "087"].join("");
 const EM_DASH = String.fromCharCode(0x2014);
 const ALLOWLIST = "gates/privacy/allowlist.json";
 
-/** Runs a check in a new repository. Each commit is { message, files, remove }. */
+/** Runs a check in a new repository. Each commit is { message, files, remove }, and more where a test needs it. */
 async function check(name, options) {
   const { title = "t", body = "b", commits = [{}], onMain = {}, rawName, rawMode = "100644" } = options;
   const { allowlist = '{ "values": [] }' } = options;
   const dir = mkdtempSync(join(tmpdir(), "check-text-"));
-  const clean = withoutGitVariables();
+  const clean = { ...withoutGitVariables(), TZ: "UTC" };
+  let times = {};
   try {
     const git = async (...args) => {
-      const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com"];
-      return (await exec("git", [...identity, ...args], { cwd: dir, env: clean })).stdout.trim();
+      const identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"];
+      return (await exec("git", [...identity, ...args], { cwd: dir, env: { ...clean, ...times } })).stdout.trim();
     };
     await git("init", "-q");
     mkdirSync(join(dir, "gates", "privacy"), { recursive: true });
@@ -36,7 +37,8 @@ async function check(name, options) {
     await git("commit", "-q", "-m", "base");
     const base = await git("rev-parse", "HEAD");
     for (const commit of commits) {
-      const { message = "change", files = {}, remove = [], author, encoding, unrelated } = commit;
+      const { message = "change", files = {}, remove = [], author, encoding, unrelated, header } = commit;
+      times = commit.times ?? {};
       if (unrelated) {
         // A branch with no shared history that adds and removes a file, then a merge of it.
         const branch = await git("branch", "--show-current");
@@ -60,6 +62,12 @@ async function check(name, options) {
       const extra = author ? [`--author=${author}`] : [];
       const config = encoding ? ["-c", `i18n.commitEncoding=${encoding}`] : [];
       await git(...config, "commit", "-q", "--allow-empty", "-F", ".git/message", ...extra);
+      if (header) {
+        // Written by hand, because git makes such a header only when it merges a signed tag.
+        const [headers, ...text] = (await git("cat-file", "commit", "HEAD")).split("\n\n");
+        writeFileSync(join(dir, ".git", "commit"), `${[`${headers}\n${header}`, ...text].join("\n\n")}\n`);
+        await git("update-ref", "HEAD", await git("hash-object", "-t", "commit", "-w", ".git/commit"));
+      }
     }
     if (rawName) {
       // Written straight to git's index, because Windows can't store such names, or every link, on disk.
@@ -139,6 +147,28 @@ describe("pull request text and commits", { concurrency: 4 }, () => {
     const encoded = [{ message: `pay ${CARD} now`, encoding: "utf-16le" }];
     for (const name of ["privacy", "em-dash"]) {
       assertCaught(await check(name, { commits: encoded }), "isn't stored as UTF-8");
+    }
+  });
+
+  test("a commit with a time in a local time zone is refused, whether it is the author's or the committer's", async () => {
+    for (const who of ["GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"]) {
+      for (const offset of ["+0100", "-0500"]) {
+        const local = [{ times: { [who]: `2026-01-01T12:00:00 ${offset}` } }, {}];
+        const result = await check("privacy", { commits: local });
+        assertCaught(result, "aren't in UTC");
+        assert.ok(!result.output.includes(offset), "printed the time zone");
+      }
+    }
+  });
+
+  test("a commit with an extra header is refused, and a signature is not", async () => {
+    const tag = `mergetag object ${"0".repeat(40)}\n type commit\n tag v1\n tagger t <t@example.com> 1 +0100\n \n v1 ${CARD}`;
+    for (const name of ["privacy", "em-dash"]) {
+      for (const header of [tag, ` ${CARD}`]) {
+        assertCaught(await check(name, { commits: [{ header }] }), "has an extra header");
+      }
+      const signed = await check(name, { commits: [{ header: "gpgsig -----BEGIN SSH SIGNATURE-----\n U1NI\n -----END SSH SIGNATURE-----" }] });
+      assert.equal(signed.status, 0, signed.output);
     }
   });
 
