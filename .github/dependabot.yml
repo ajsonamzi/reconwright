@@ -1,5 +1,5 @@
-# Dependabot version bumps are the only pull requests from anyone other than the owner that
-# may be merged. Each still passes every required check.
+# Dependabot's version bumps are the only pull requests that may be merged although neither the owner nor
+# the project's own App opened them (docs/adr/ADR-0003). Each still passes every required check.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -32,7 +32,7 @@ updates:
       npm:
         patterns:
           - "*"
-    # docs/specs/SPEC-0005-code-checks.md says why these stay behind.
+    # docs/specs/SPEC-0005-code-checks.md says why these have a limit.
     ignore:
       - dependency-name: vite
         versions: [">=8"]

@@ -136,8 +136,8 @@ function importProblem(file, { module, resolved, coreModule, dependencyTypes = [
 }
 
 /**
- * What dependency-cruiser found. Its exit code is the number of errors, and Linux keeps only the
- * lowest 8 bits of that, so 256 errors would look like none.
+ * What dependency-cruiser found. With a JSON report it exits with 0 however many errors there are, so
+ * only the report shows them.
  * @param {string[]} files the product code
  * @param {any} report its JSON report
  * @param {Record<string, any>} manifests every package.json, by its folder

@@ -1,5 +1,5 @@
 /**
- * Which code may use which (docs/specs/SPEC-0005-code-checks.md). What a package may import at all is
+ * Which code may use which (docs/specs/SPEC-0006-imports-and-unit-tests.md). What a package may import at all is
  * in gates/scripts/code-rules.mjs.
  * @type {import("dependency-cruiser").IConfiguration}
  */

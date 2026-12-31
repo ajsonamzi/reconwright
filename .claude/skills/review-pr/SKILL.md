@@ -1,6 +1,6 @@
 ---
 name: review-pr
-description: Review a reconwright change. Run it on every reconwright pull request (Dependabot's included) once its checks are green and before asking the owner to approve, on a branch or diff when asked, and on your own work before reporting a task that changed files. Finds problems, fixes them, and posts the review record GitHub checks for.
+description: Review a reconwright change. Run it on every reconwright pull request (Dependabot's included) once its checks are green and before asking the owner to approve, on a branch or diff when asked, and on your own work before reporting a task that changed files. Finds problems, fixes at least the important ones, and posts the review record GitHub checks for.
 ---
 
 # Review a reconwright change
