@@ -1,8 +1,7 @@
 // Tests of the review record check itself, against a small stand-in for GitHub's API.
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
-import { createServer } from "node:http";
 import { test } from "node:test";
+import { runAgainst } from "./github-stand-in.mjs";
 import { AREAS, REVIEWER } from "./review-rules.mjs";
 
 const HEAD = "a".repeat(40);
@@ -24,37 +23,16 @@ const record = (important) => ({
 const comment = { user: { login: "ajsonamzi" }, state: "COMMENTED", commit_id: HEAD, body: "hi" };
 
 /** Runs the check against the given reviews, and returns its exit code, output and requests. */
-async function check({ reviews = [], base = "main", head = HEAD, started = head, size, status = 200, number = "7" }) {
-  const requests = [];
-  const server = createServer((request, response) => {
-    const url = new URL(request.url, "http://localhost");
-    requests.push({ path: url.pathname, auth: request.headers.authorization });
-    const page = Number(url.searchParams.get("page"));
-    const perPage = Number(url.searchParams.get("per_page"));
-    const answer = url.pathname.endsWith("/reviews")
-      ? reviews.slice((page - 1) * perPage, page * perPage)
-      : { base: { ref: base }, head: { sha: head }, changed_files: 2, additions: 5, deletions: 5, ...size };
-    response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(answer));
-  });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
-  const env = {
-    ...process.env,
-    PR_NUMBER: number,
-    HEAD_SHA: started,
-    GITHUB_REPOSITORY: "owner/repo",
-    GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
-    GITHUB_TOKEN: "test-token",
-  };
-  try {
-    return await new Promise((done) => {
-      execFile(process.execPath, ["gates/scripts/check-review-record.mjs"], { env }, (error, out, err) =>
-        done({ code: error ? error.code : 0, output: out + err, requests }),
-      );
-    });
-  } finally {
-    server.close();
-  }
-}
+const check = ({ reviews = [], base = "main", head = HEAD, started = head, size, gone, number = "7" }) =>
+  runAgainst(
+    "gates/scripts/check-review-record.mjs",
+    (path) => {
+      if (gone) return undefined;
+      if (path.endsWith("/reviews")) return reviews;
+      return { base: { ref: base }, head: { sha: head }, changed_files: 2, additions: 5, deletions: 5, ...size };
+    },
+    { env: { PR_NUMBER: number, HEAD_SHA: started } },
+  );
 
 test("passes a good record, and asks for the right pull request", async () => {
   const { code, output, requests } = await check({ reviews: [comment, record(0)] });
@@ -107,9 +85,9 @@ test("fails when an older commit's run is started again after a newer good recor
 });
 
 test("fails when GitHub answers with an error, or the number is wrong", async () => {
-  const error = await check({ reviews: [record(0)], status: 500 });
+  const error = await check({ reviews: [record(0)], gone: true });
   assert.notEqual(error.code, 0);
-  assert.match(error.output, /GitHub answered 500/);
+  assert.match(error.output, /GitHub answered 404/);
   const { code, requests } = await check({ number: "7/../8" });
   assert.notEqual(code, 0);
   assert.equal(requests.length, 0);

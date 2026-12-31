@@ -21,10 +21,16 @@ export const MAX_LINES = 600;
 const NUMBERS = ["Rounds", "Found", "Open important", "Open minor"];
 
 /** The value of a "Name: value" line, or null unless there is exactly one with a value. */
-function field(body, name) {
+export function field(body, name) {
   const lines = body.split(/\r?\n/).filter((line) => line.startsWith(`${name}:`));
   return lines.length === 1 ? lines[0].slice(name.length + 1).trim() || null : null;
 }
+
+/** The lines among these that don't hold one whole number. */
+export const numberProblems = (body, names) =>
+  names
+    .filter((name) => !/^(?:0|[1-9]\d*)$/.test(field(body, name) ?? ""))
+    .map((name) => `"${name}" must be one whole number`);
 
 /**
  * Why a pull request's reviews don't hold a good record for its latest commit.
@@ -51,9 +57,7 @@ export function recordProblems(reviews, { base, head, files, lines }) {
   if (state !== "COMMENTED") problems.push(`the newest record is ${state}, not a comment`);
   if (!/^Review record\r?\n/.test(body)) problems.push('the first line must be "Review record"');
   if (field(body, "Commit") !== head) problems.push("the record names another commit, or none");
-  for (const name of NUMBERS) {
-    if (!/^(?:0|[1-9]\d*)$/.test(field(body, name) ?? "")) problems.push(`"${name}" must be one whole number`);
-  }
+  problems.push(...numberProblems(body, NUMBERS));
   for (const area of AREAS) {
     if (!field(body, area)) problems.push(`the record must report on "${area}", once`);
   }
