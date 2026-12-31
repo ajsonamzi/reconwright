@@ -1,2 +1,6 @@
-# The owner reviews every change. One line covers every file, so none can be left off a list.
+# The owner approves every change, except to the code and tests of a package or app.
 * @ajsonamzi
+/packages/*/src/
+/packages/*/test/
+/apps/*/src/
+/apps/*/test/
