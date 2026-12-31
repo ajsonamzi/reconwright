@@ -17,7 +17,7 @@ const EXPECTED = {
   "gates/scripts/check-dependencies.test.mjs": 5,
   "gates/scripts/check-repository.test.mjs": 5,
   "gates/scripts/check-review-record.test.mjs": 8,
-  "gates/scripts/check-text.test.mjs": 18,
+  "gates/scripts/check-text.test.mjs": 20,
   "gates/scripts/code-rules.test.mjs": 12,
   "gates/scripts/dependency-rules.test.mjs": 17,
   "gates/scripts/end-recorder.test.mjs": 4,

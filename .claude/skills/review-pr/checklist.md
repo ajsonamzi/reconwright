@@ -19,7 +19,7 @@ One section for each area the review record reports on. Write down what you chec
 
 ## Security and privacy
 
-- No secret, personal data or private project detail in files, paths, logs, errors, test data, commit messages or pull request text. Everything here is public. That goes for where the owner is, too, so times are in UTC, those of commits included.
+- No secret, personal data or private project detail in files, paths, logs, errors, test data, commit messages or pull request text. Everything here is public. That goes for where the owner is, too, so times are in UTC, those of new commits included. The privacy scan checks commits only on a pull request, so look at theirs before the first push.
 - Input from outside is checked before it is used: file contents, file names, references, model answers, web requests.
 - No control was removed or loosened: a check, a permission, a limit, masking, logging, the human queue.
 - Workflows: no pull request text inside a script, the smallest permissions per job, no `pull_request_target`, actions pinned to a full SHA, secrets only in environments, and cloud login limited to this repository and branch.

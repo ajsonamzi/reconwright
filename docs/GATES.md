@@ -15,7 +15,7 @@ The checks are registered in `gates/checks.json`. Run them locally with `node ga
 | | | zizmor | Real | 22 | Yes |
 | L1 Secrets and privacy | L1 secrets and privacy | gitleaks (working tree in the suite; full history in CI) | Real | 23 | Yes |
 | | | em-dash: files, commit messages, PR title and body | Real | 08 | Yes |
-| | | privacy-scan: unlisted checksum-valid ID or card numbers in files, paths, every commit, PR title and body ([SPEC-0001](specs/SPEC-0001-privacy-scan.md)) | Real | 07a, 07b, 07c | Yes |
+| | | privacy-scan: unlisted checksum-valid ID or card numbers in files, paths, every commit, PR title and body; commit times in UTC ([SPEC-0001](specs/SPEC-0001-privacy-scan.md)) | Real | 07a, 07b, 07c | Yes |
 | | | GitHub push protection | Repo setting | (GitHub's own) | n/a |
 | L2 Code | L2 code | inline-disables | Real | 19, 61, 69 | Yes |
 | | | format: Prettier ([SPEC-0005](specs/SPEC-0005-code-checks.md), as for the next two; all the code checks refuse settings that differ from `gates/settings/`) | Real | 51, 52 | Yes |

@@ -101,19 +101,24 @@ const asText = (buf) => (buf.includes(0) ? null : buf.toString("utf8"));
 
 const commitsIn = ({ range }) => git(["rev-list", range]).toString().split("\n").filter(Boolean);
 
+/** The lines of a commit that name its author and its committer, each with a time at the end. */
+const peopleIn = (headers) => headers.split("\n").filter((line) => /^(author|committer) /.test(line));
+
 /**
  * A commit's author, committer and message, without the dates and the signature. A commit
- * that declares another text encoding is refused, because the declaration could hide text.
+ * that declares another text encoding is refused, because the declaration could hide text. So is
+ * one with any other extra header: the merge of a signed tag keeps the whole tag in one.
  */
 function commitText(sha, commit) {
   const [headers, ...message] = commit.toString("utf8").split("\n\n");
-  const lines = headers.split("\n");
-  if (lines.some((line) => line.startsWith("encoding "))) {
+  if (headers.split("\n").some((line) => line.startsWith("encoding "))) {
     stop(`commit ${sha.slice(0, 12)} isn't stored as UTF-8; write it again in UTF-8`);
   }
-  const people = lines
-    .filter((line) => /^(author|committer) /.test(line))
-    .map((line) => line.replace(/ \d+ [+-]\d{4}$/, ""));
+  const unsigned = headers.replace(/\ngpgsig .*(\n .*)*/, "");
+  if (!unsigned.split("\n").every((line) => /^(tree|parent|author|committer) /.test(line))) {
+    stop(`commit ${sha.slice(0, 12)} has an extra header, as the merge of a signed tag does; write it again without`);
+  }
+  const people = peopleIn(headers).map((line) => line.replace(/ \d+ [+-]\d{4}$/, ""));
   return [...people, message.join("\n\n")].join("\n");
 }
 
@@ -133,6 +138,19 @@ export function changeTexts() {
     { place: "the pull request body", text: pr.body },
     ...messages,
   ];
+}
+
+/**
+ * The commits in the pull request with an author's or committer's time that isn't in UTC.
+ * @returns {string[]} their hashes
+ */
+export function commitsNotInUtc() {
+  const pr = pullRequest();
+  if (!pr) return [];
+  const inUtc = (line) => / \d+ \+0000$/.test(line);
+  return [...gitObjects(commitsIn(pr))]
+    .filter(([, commit]) => !peopleIn(commit.toString("utf8").split("\n\n")[0]).every(inUtc))
+    .map(([sha]) => sha);
 }
 
 /**
