@@ -49,7 +49,7 @@ Sabotage cases 01 to 18 are the minimum set from the build plan, numbered as the
 
 ## Between pull requests
 
-Main can go wrong without a change, so it is looked after as well ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Every day, `checks.yml` runs in full on main, and `repository.yml` compares the rules on main with the approved ones. Every week, Claude Code reviews the repository, and the daily check fails when that is overdue.
+Main can go wrong without a change, so it is looked after as well ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Every day, `checks.yml` runs in full on main, and `repository.yml` compares the rules on main with the approved ones. A review of the whole repository by Claude Code is due every seven days. Nothing starts it by itself yet, but the daily check fails when it is more than a day late.
 
 ## Required status checks on main
 
@@ -73,7 +73,7 @@ The ruleset on main requires these checks by name:
 
 ## Repository settings
 
-Approved by the owner. A daily check compares the ruleset with `gates/settings/rules-on-main.json`, and the weekly review compares the rest with this section ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Neither changes anything.
+Approved by the owner. A daily check compares the rules in force on main with `gates/settings/rules-on-main.json`. The weekly review compares the rest with this section, and also who may bypass the rules ([SPEC-0009](specs/SPEC-0009-repository-review.md)). Neither changes anything.
 
 - Ruleset on main: block deletion and force pushes; require a pull request; require the status checks above to pass, up to date with main; require conversation resolution. Merges are rebase only, so commits keep their author. Nobody can bypass it.
 - Approval, on since 18 December 2026: one approval, from the code owner's account, recorded after the latest push. The owner gives it in chat and Claude Code records it, so the rule can't prove on its own that a person approved. The project's GitHub App, reconwright-builder, opens the pull requests (docs/adr/ADR-0008). The App is installed on this repository only.

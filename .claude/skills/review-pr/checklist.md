@@ -62,7 +62,7 @@ One section for each area the review record reports on. Write down what you chec
 - Say what merging sets off: workflows on main, published pages, deploys. Name every job that is skipped on a pull request, because its first real run is after the merge.
 - Say how to undo it, and what can't be undone.
 - If it depends on another pull request, a setting or the owner doing something, name that and leave the point open until it is done.
-- Scheduled jobs and alarms tell someone when they fail. New logs have a time limit.
+- Scheduled jobs and alarms tell someone when they fail. If the change adds or alters a schedule, list this as open: after the merge, somebody has to look at whose name its first planned run carries (docs/specs/SPEC-0009-repository-review.md). New logs have a time limit.
 - Infrastructure, once it exists: nothing that holds data is destroyed or replaced by surprise, renames carry the old state with them, versions are pinned, no account number or address is typed in, every new call has its permission, and things are created in an order that works. Quote the plan's counts.
 - Containers, once they exist: limits are set, nothing runs as an administrator, and work that is interrupted resumes without doing anything twice.
 
