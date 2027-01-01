@@ -1,2 +1,11 @@
-# The owner reviews every change. One line covers every file, so none can be left off a list.
+# The owner approves every change, except to the code and the tests of the packages below (docs/adr/ADR-0010).
+# GitHub uses the last line that matches a file, and a line without a name takes the owner away.
 * @ajsonamzi
+/packages/synth/src/
+/packages/synth/test/
+/packages/core/src/
+/packages/core/test/
+/packages/privacy/src/
+/packages/privacy/test/
+/apps/cli/src/
+/apps/cli/test/
