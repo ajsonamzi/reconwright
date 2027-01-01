@@ -1,4 +1,5 @@
-// Passes only if the pull request's latest commit has a good review record.
+// Passes only if the pull request's latest commit has a good review record, and the owner has approved it where
+// the record's rules ask for that.
 // Spec: docs/specs/SPEC-0002-pull-request-review.md. It runs in .github/workflows/review.yml,
 // not in gates/checks.json, because it needs a pull request on GitHub.
 import { get, getAll } from "./github.mjs";
@@ -15,8 +16,10 @@ if (pull.head.sha !== HEAD_SHA) stop("this run is for an older commit");
 const reviews = await getAll(`/pulls/${PR_NUMBER}/reviews`);
 
 const problems = recordProblems(reviews, {
+  author: pull.user.login,
   base: pull.base.ref,
   head: pull.head.sha,
+  commits: pull.commits,
   files: pull.changed_files,
   lines: pull.additions + pull.deletions,
 });

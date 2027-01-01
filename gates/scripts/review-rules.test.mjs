@@ -6,7 +6,7 @@ import { AREAS, recordProblems, REVIEWER } from "./review-rules.mjs";
 
 const HEAD = "a".repeat(40);
 const OLD = "b".repeat(40);
-const PULL = { base: "main", head: HEAD, files: 4, lines: 100 };
+const PULL = { author: REVIEWER, commits: 1, base: "main", head: HEAD, files: 4, lines: 100 };
 
 const GOOD = {
   Commit: HEAD,
@@ -41,6 +41,10 @@ const review = (fields, changes) => ({
   commit_id: HEAD,
   body: body(fields),
   ...changes,
+});
+/** An approval by the owner, as Claude Code records it. */
+const approval = (changes) => ({
+  user: { login: "ajsonamzi" }, state: "APPROVED", commit_id: HEAD, body: `Approved ${HEAD} in chat.`, ...changes,
 });
 const problems = (reviews, pull = PULL) => recordProblems([reviews].flat(), pull).join("; ");
 
@@ -127,7 +131,8 @@ test("refuses a file count that doesn't match, or unread files without a reason"
     assert.match(problems(review(fields)), /count of the 4 changed files/);
   }
   assert.match(problems(review({ "Files read": "3 of 4" })), /"Not read" line/);
-  assert.equal(problems(review({ "Files read": "3 of 4", "Not read": "a.lock, generated" })), "");
+  const partly = review({ "Files read": "3 of 4", "Not read": "a.lock, generated" });
+  assert.equal(problems([partly, approval()]), "");
 });
 
 test("refuses a large change without a reason for its size", () => {
@@ -135,4 +140,51 @@ test("refuses a large change without a reason for its size", () => {
   assert.match(problems(review(), large), /split it/);
   assert.equal(problems(review({ Size: "one check and its tests" }), large), "");
   assert.equal(problems(review(), { ...PULL, lines: 600 }), "");
+});
+
+test("wants the owner's approval when GitHub may not ask for it", () => {
+  const partly = { "Files read": "3 of 4", "Not read": "a.lock, generated" };
+  const cases = [
+    [{}, { author: "dependabot[bot]" }, "the App didn't open the pull request"],
+    [{}, { commits: 2 }, "the pull request has 2 commits"],
+    [partly, {}, 'the record has a "Not read" line'],
+    [{ "Not read": "a.lock, generated" }, {}, 'the record has a "Not read" line'],
+  ];
+  for (const [fields, changes, why] of cases) {
+    const record = review(fields);
+    const pull = { ...PULL, ...changes };
+    const others = [{ user: null }, { user: { login: "other" } }].map(approval);
+    for (const reviews of [[record], ...others.map((other) => [record, other])]) {
+      assert.equal(problems(reviews, pull), `the owner must approve this commit: ${why}`);
+    }
+    assert.equal(problems([record, approval()], pull), "");
+  }
+});
+
+test("refuses an approval that is older than the record, whoever opened the pull request", () => {
+  for (const author of [REVIEWER, "dependabot[bot]"]) {
+    for (const reviews of [[approval(), review()], [review(), approval(), review()]]) {
+      assert.equal(problems(reviews, { ...PULL, author }), "the owner's approval is older than the record");
+    }
+  }
+});
+
+test("refuses an approval that doesn't name the commit, whoever opened the pull request", () => {
+  for (const pull of [PULL, { ...PULL, author: "dependabot[bot]" }]) {
+    for (const text of [null, "Approved in chat.", `Approved ${OLD} in chat.`, `Approved ${HEAD.slice(0, 12)}.`]) {
+      assert.equal(problems([review(), approval({ body: text })], pull), "the owner's approval doesn't give this commit's full SHA");
+    }
+  }
+});
+
+test("after a review by the owner that isn't a comment, only their approval counts", () => {
+  const comment = approval({ state: "COMMENTED", body: "thanks" });
+  for (const state of ["CHANGES_REQUESTED", "DISMISSED"]) {
+    const word = approval({ state, body: "hold this" });
+    for (const reviews of [[word, review()], [review(), word], [review(), approval(), word], [review(), word, comment]]) {
+      assert.equal(problems(reviews), `the owner must approve this commit: their newest review is ${state}`);
+    }
+    assert.equal(problems([review(), word, approval(), comment]), "");
+  }
+  assert.equal(problems([review(), comment]), "");
 });

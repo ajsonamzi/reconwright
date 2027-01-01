@@ -4,6 +4,8 @@
   {"file":"gates/scripts/github.mjs","find":"size = batch.length;","put":"size = 0;","fails":["reads every page, so the newest record decides"]},
   {"file":"gates/scripts/check-review-record.mjs","find":"head: pull.head.sha,","put":"head: reviews.at(-1)?.commit_id,","fails":["fails when a newer commit was pushed after the record"]},
   {"file":"gates/scripts/check-review-record.mjs","find":"pull.additions + pull.deletions","put":"pull.additions","fails":["counts the files, and the added and deleted lines, that GitHub reports"]},
+  {"file":"gates/scripts/check-review-record.mjs","find":"author: pull.user.login","put":"author: \"reconwright-builder[bot]\"","fails":["fails when somebody else opened it, or it has two commits, and the owner hasn't approved"]},
+  {"file":"gates/scripts/check-review-record.mjs","find":"commits: pull.commits","put":"commits: 1","fails":["fails when somebody else opened it, or it has two commits, and the owner hasn't approved"]},
   {"file":"gates/scripts/check-review-record.mjs","find":"base: pull.base.ref","put":"base: \"main\"","fails":["fails when the pull request targets another branch"]},
   {"file":"gates/scripts/check-review-record.mjs","find":"if (pull.head.sha !== HEAD_SHA) stop","put":"if (false) stop","fails":["fails when an older commit's run is started again after a newer good record"]},
   {"file":"gates/scripts/check-review-record.mjs","find":"if (!/^[1-9]\\d*$/","put":"if (!/^[1-9]\\d*/","fails":["fails when GitHub answers with an error, or the number is wrong"]},

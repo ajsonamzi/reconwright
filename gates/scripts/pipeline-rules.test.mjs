@@ -279,17 +279,29 @@ test("the list has one layer for each required check that is named after one", (
   assert.deepEqual(Object.keys(LAYERS), named.map((name) => name.split(" ")[0]));
 });
 
-test("wants one line in CODEOWNERS, which gives the owner every file", () => {
-  const good = "# note\n\n* @ajsonamzi\n";
-  const found = (text) => codeownersProblems(text).map(({ message }) => message);
+test("wants the listed rules in CODEOWNERS, and no others", () => {
+  const all = "* @ajsonamzi";
+  const free = ["/packages/core/src/", "/packages/core/test/", "/apps/cli/src/", "/apps/cli/test/"];
+  const good = `# note\n\n${[all, ...free].join("\n")}\n`;
+  const list = `CODEOWNERS must hold these rules, once each and in this order: ${[all, ...free].join(", ")}`;
+  const found = (text) => codeownersProblems(text, ["packages/core", "apps/cli"]).map(({ message }) => message);
   assert.deepEqual(found(good), []);
-  const others = ["/gates/", "/gates/ @other", "/gates/ @ajsonamzi", "* @other", "*", "* @ajsonamzi @other", " # x"];
+  const others = ["/gates/", "/packages/", "/packages/*/src/", "/packages/ai/src/", "/packages/core/package.json", "/gates/ @other", "/gates/ @ajsonamzi", "* @other", "*", "* @ajsonamzi @other", " # x"];
   for (const line of others) {
-    assert.deepEqual(found(`${good}${line}\n`), [`CODEOWNERS may hold only "* @ajsonamzi" and comments, not "${line}"`]);
+    assert.deepEqual(found(`${good}${line}\n`), [`CODEOWNERS may hold only the rules in its list and comments, not "${line}"`, list]);
   }
-  const missing = 'CODEOWNERS must have the line "* @ajsonamzi"';
-  for (const text of ["", "# * @ajsonamzi\n"]) assert.deepEqual(found(text), [missing]);
-  assert.deepEqual(found("# x\r* @ajsonamzi\n"), ["only ordinary characters are allowed in CODEOWNERS", missing]);
+  // Without the first rule nobody owns anything, and with it last the owner owns product code too.
+  const wrong = ["", `# ${good}`.replace(all, `# ${all}`), free.join("\n"), [...free, all].join("\n"), all, `${good}${all}\n`];
+  for (const text of wrong) assert.deepEqual(found(text), [list]);
+  assert.deepEqual(found(good.replace("\n\n", "\r")), ["only ordinary characters are allowed in CODEOWNERS", list]);
+});
+
+test("gives the owner every file while no package is listed", () => {
+  assert.deepEqual(codeownersProblems("# note\n* @ajsonamzi\n"), []);
+  assert.notDeepEqual(codeownersProblems("* @ajsonamzi\n/packages/core/src/\n/packages/core/test/\n"), []);
+});
+
+test("knows a workflow by its folder", () => {
   assert.deepEqual(
     [REVIEW, ".github/workflows/x", ".github/zizmor.yml", "docs/.github/workflows/x.yml"].map(isWorkflow),
     [true, true, false, false],
