@@ -1,7 +1,7 @@
 # ADR-0008: A GitHub App opens the pull requests, the owner approves them in chat
 
 - Status: accepted, in force since 18 December 2026
-- Date: 18 December 2026, approval in chat added the same day; one exception added on 31 December 2026
+- Date: 18 December 2026, approval in chat added the same day; one exception added on 31 December 2026. [ADR-0010](ADR-0010-product-code-without-approval.md) ends the approval of some product code
 - Decider: Ayanda-Junior Sonamzi (repository owner)
 
 ## Context
@@ -14,7 +14,7 @@ A free GitHub App, owned by the owner and installed on this repository only, pus
 
 - **Permissions:** contents, pull requests and workflows (read and write); checks and actions (read). Nothing else: the App can't change settings or the ruleset.
 - **Key:** the App's private key stays on the owner's PC, outside this repository and outside any synced folder. Tokens made from it last one hour.
-- **Ruleset:** one approval, from a code owner, given after the latest push, with no bypass for anyone.
+- **Ruleset:** one approval, from a code owner, given after the latest push, with no bypass for anyone. Once ADR-0010 is in force, it asks for the code owner's approval only, so not for the code and tests of the packages listed in CODEOWNERS.
 
 ## Approval in chat
 
@@ -22,10 +22,10 @@ The owner gives each approval in the chat with Claude Code, and Claude Code reco
 
 - The approval names the pull request, for example "approve #4". A general yes to other work isn't an approval.
 - It covers the exact commit Claude Code last reported to the owner. Any later push needs a new approval.
-- The review on GitHub says that the owner approved in chat and that Claude Code recorded it.
+- The review on GitHub says that the owner approved in chat and that Claude Code recorded it. Since ADR-0010 its text also gives the full SHA of the approved commit, because GitHub moves an approval along with a push that leaves the files the same.
 - Claude Code never approves without that message.
 
-**What this gives up.** Claude Code can act both as the App and as the owner, so GitHub can't prove that a person approved. The ruleset still makes sure that every required check passed and that an approval was recorded for the latest push. That the owner gave it rests on the rules above, not on GitHub. The owner chose this over clicking approve on GitHub, which Claude Code recommended.
+**What this gives up.** Claude Code can act both as the App and as the owner, so GitHub can't prove that a person approved. The ruleset still makes sure that every required check passed and, for every file but the code and tests of the packages listed in CODEOWNERS, that an approval was recorded. That the owner gave it rests on the rules above, not on GitHub. The owner chose this over clicking approve on GitHub, which Claude Code recommended.
 
 Pull request 3 was approved by the owner directly on GitHub, before this change.
 
@@ -48,7 +48,7 @@ At 03:07 UTC the owner told Claude Code in chat to review its finished work stri
 
 **Since then.** Later on 31 December 2026 the owner said in chat that they have read #19 on main, and Claude Code recorded that in [a comment on #19](https://github.com/ajsonamzi/reconwright/pull/19#issuecomment-8250480272). It came after the merge, so it doesn't replace the review that was missing. [#22](https://github.com/ajsonamzi/reconwright/pull/22) fixed the four small problems. What the owner wants different is changed in a new pull request.
 
-Where another file here says that the owner reviews or approves every change, every spec or every gate, #19 is the exception. Where one calls the rules in `rules-on-main.json` the approved ones, it means that copy. Since 09:00 UTC that day the rules above hold again.
+Where another file here says that the owner reviews or approves every change, every spec or every gate, #19 is the exception, and so are the code and tests of the packages that ADR-0010 allows. Where one calls the rules in `rules-on-main.json` the approved ones, it means that copy. Since 09:00 UTC that day the rules above hold again.
 
 ## Before the App existed
 

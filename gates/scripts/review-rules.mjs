@@ -2,6 +2,7 @@
 // output here, so gates/scripts/review-rules.test.mjs can test them directly.
 
 export const REVIEWER = "reconwright-builder[bot]";
+const OWNER = "ajsonamzi";
 
 /** The sections of .claude/skills/review-pr/checklist.md. A record reports on every one. */
 export const AREAS = [
@@ -36,11 +37,12 @@ export const numberProblems = (body, names) =>
  * Why a pull request's reviews don't hold a good record for its latest commit.
  * @param {{ user: { login: string } | null, state: string, commit_id: string,
  *   body: string | null }[]} reviews oldest first, as GitHub lists them
- * @param {{ base: string, head: string, files: number, lines: number }} pull the branch it
- *   targets, its latest commit (full SHA), and how many files and lines it changes
+ * @param {{ author: string, base: string, head: string, commits: number, files: number, lines: number }} pull
+ *   who opened it, the branch it targets, its latest commit (full SHA), how many commits it has, and how many
+ *   files and lines it changes
  * @returns {string[]} empty if the record is good
  */
-export function recordProblems(reviews, { base, head, files, lines }) {
+export function recordProblems(reviews, { author, base, head, commits, files, lines }) {
   // A check that passed against another branch would stay green after a move to main.
   if (base !== "main") return ["the pull request must target main"];
 
@@ -75,5 +77,24 @@ export function recordProblems(reviews, { base, head, files, lines }) {
   if (field(body, "Rounds") === "0") problems.push("the record says no review took place");
   const open = Number(field(body, "Open important"));
   if (open > 0) problems.push(`${open} important problem(s) still open`);
+
+  // The owner's newest word, comments aside. An approval must name the commit in its text, because GitHub
+  // moves it along with a push that leaves the files the same. One from before the record was given
+  // without knowing what the record says.
+  const said = reviews.findLastIndex(({ user, state }) => user?.login === OWNER && state !== "COMMENTED");
+  const word = reviews[said];
+  if (word?.state === "APPROVED") {
+    if (!(word.body ?? "").includes(head)) problems.push("the owner's approval doesn't give this commit's full SHA");
+    if (said < reviews.indexOf(newest)) problems.push("the owner's approval is older than the record");
+  } else {
+    // GitHub doesn't ask for an approval where the owner has no file (docs/adr/ADR-0010). It looks at what
+    // all commits change together, and a rebase merge puts each of them on main.
+    const wait = "the owner must approve this commit";
+    // A dismissed review may have been a request for changes, and the App can dismiss one.
+    if (word) problems.push(`${wait}: their newest review is ${word.state}`);
+    if (author !== REVIEWER) problems.push(`${wait}: the App didn't open the pull request`);
+    if (commits !== 1) problems.push(`${wait}: the pull request has ${commits} commits`);
+    if (/^Not read:/m.test(body)) problems.push(`${wait}: the record has a "Not read" line`);
+  }
   return problems;
 }

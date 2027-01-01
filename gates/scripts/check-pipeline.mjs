@@ -1,6 +1,6 @@
 // L0 pipeline policy: every workflow is plain YAML that keeps the rules in pipeline-rules.mjs and is the
 // same as the list there, every check in the register is in the layer listed for it, and CODEOWNERS gives the owner every
-// file (docs/specs/SPEC-0003-pipeline-policy.md).
+// file but the code and tests of the listed packages (docs/specs/SPEC-0003-pipeline-policy.md).
 import { existsSync } from "node:fs";
 import { fail, finish, readText, repoFiles } from "./lib.mjs";
 import {

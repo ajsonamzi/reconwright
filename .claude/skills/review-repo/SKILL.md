@@ -51,7 +51,7 @@ The limits and the words "important" and "minor" are those of [review-pr](../rev
 1. Could an outsider use a problem against the repository or its readers? Then tell the owner in chat first, with the fix you propose, and wait. Until main has the fix, describe it nowhere in public unless the owner says so: not in a branch, a pull request or the record.
 2. If an open pull request fixes a problem already, name it in the record and do nothing else.
 3. Otherwise open a pull request, one for each subject and the important ones first, and take it through review-pr.
-4. The owner approves each one. A review of the repository gives no right to merge.
+4. The owner approves each one that ADR-0010 doesn't let merge without that. The review itself gives no right to merge.
 
 ## 5. Post the record
 
@@ -63,4 +63,4 @@ If important problems are still open, the daily check stays red until main has t
 
 ## 6. Tell the owner
 
-The commit, what was read, what was found, the pull requests that wait for approval with the most important one first, every problem that the record only counts, and what couldn't be checked.
+The commit, what was read, what was found, the pull requests that were merged without the owner's approval (ADR-0010), those that wait for it with the most important one first, every problem that the record only counts, and what couldn't be checked.

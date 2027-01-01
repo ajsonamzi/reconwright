@@ -375,22 +375,36 @@ function checkNameProblems(file, entries) {
 }
 
 /**
- * What is wrong with CODEOWNERS. One line gives the owner every file. GitHub uses the last line
- * that matches a file, so any other line could take some away again.
+ * The packages and apps whose code and tests merge without the owner's approval, such as "packages/x". Add one
+ * only when the gates that its code needs are real for that package (docs/adr/ADR-0010). None is yet.
+ * @type {string[]}
+ */
+const FREE = [];
+
+/**
+ * What is wrong with CODEOWNERS. It holds these rules, each once and in this order, and comments. The first
+ * gives the owner every file. GitHub uses the last line that matches a file, so the others take away the code
+ * and tests of the packages in the list.
  * @param {string} text
+ * @param {string[]} [free] the list
  * @returns {{ line?: number, message: string }[]}
  */
-export function codeownersProblems(text) {
-  const rule = `* ${OWNER}`;
+export function codeownersProblems(text, free = FREE) {
+  const allowed = [`* ${OWNER}`, ...free.flatMap((folder) => [`/${folder}/src/`, `/${folder}/test/`])];
   const problems = [];
-  const lines = text.split("\n");
-  lines.forEach((source, i) => {
+  const rules = [];
+  text.split("\n").forEach((source, i) => {
     if (ODD_CHARACTER.test(source)) {
       problems.push({ line: i + 1, message: "only ordinary characters are allowed in CODEOWNERS" });
-    } else if (source !== "" && !source.startsWith("#") && source !== rule) {
-      problems.push({ line: i + 1, message: `CODEOWNERS may hold only "${rule}" and comments, not "${source}"` });
+    } else if (source !== "" && !source.startsWith("#")) {
+      rules.push(source);
+      if (!allowed.includes(source)) {
+        problems.push({ line: i + 1, message: `CODEOWNERS may hold only the rules in its list and comments, not "${source}"` });
+      }
     }
   });
-  if (!lines.includes(rule)) problems.push({ message: `CODEOWNERS must have the line "${rule}"` });
+  if (rules.join("\n") !== allowed.join("\n")) {
+    problems.push({ message: `CODEOWNERS must hold these rules, once each and in this order: ${allowed.join(", ")}` });
+  }
   return problems;
 }

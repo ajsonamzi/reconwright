@@ -1,2 +1,3 @@
-# The owner reviews every change. One line covers every file, so none can be left off a list.
+# The owner approves every change. Once a package may merge without that, two lines below take its code and
+# tests out (docs/adr/ADR-0010). GitHub uses the last line that matches a file.
 * @ajsonamzi

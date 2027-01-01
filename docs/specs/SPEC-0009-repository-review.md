@@ -32,7 +32,7 @@ Each review reads every file that changed on main since the last one, and one of
 
 `gates/scripts/prepare-review.mjs` prints what a review starts from: the last record that counts, what was deleted since then, the files to read, and the first lines of the new record. It looks at the repository it is in, wherever it is started, and refuses to run if that holds anything other than main as it is now. So no branch's own rules pick what is read. It leaves out `pnpm-lock.yaml`, because the dependency checks read every line of that ([SPEC-0004](SPEC-0004-dependency-checks.md)). The review also looks at alerts, exceptions that have run out, tools that Dependabot doesn't watch, and the settings on GitHub.
 
-Each problem it finds gets a pull request, unless an open one fixes it already. Those pull requests are reviewed and approved like any other ([SPEC-0002](SPEC-0002-pull-request-review.md)).
+Each problem it finds gets a pull request, unless an open one fixes it already. Those pull requests are reviewed like any other ([SPEC-0002](SPEC-0002-pull-request-review.md)), and approved by the owner unless they may merge without that ([ADR-0010](../adr/ADR-0010-product-code-without-approval.md)).
 
 A problem that an outsider could use against the repository or its readers goes to the owner first, in chat. Until main has the fix, nothing public describes it, unless the owner decides otherwise. That goes for the record and for the pull request.
 
