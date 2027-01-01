@@ -1,0 +1,7 @@
+{
+  "id": "148",
+  "title": "A text that is run as code",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "This can load or run code that no check sees"
+}

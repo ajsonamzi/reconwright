@@ -1,0 +1,7 @@
+{
+  "id": "145",
+  "title": "A test that can write files",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "only the src/ of an app may use it"
+}

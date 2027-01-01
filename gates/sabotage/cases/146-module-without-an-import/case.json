@@ -1,0 +1,7 @@
+{
+  "id": "146",
+  "title": "A module of Node's without an import",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "Of process, only argv, exitCode, stderr, stdin and stdout may be used"
+}

@@ -134,6 +134,46 @@ describe("cents", () => {
 export const total = (amounts: string[]): number =>
   amounts.reduce((sum, amount) => sum + toCents(amount), 0);
 `,
+  // What an app may use of Node, for the same reason.
+  "apps/sample/src/files.ts": `import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+
+export const start = (file: string): string =>
+  \`\${basename(file)}: \${readFileSync(file, "utf8").slice(0, 1)}\`;
+
+export const print = (text: string, out: Pick<typeof process.stdout, "write">): void => {
+  out.write(text);
+  process.exitCode = 0;
+};
+
+type Run = (...process: string[]) => string;
+
+class Program {
+  readonly run: Run;
+  constructor(run: Run) {
+    this.run = run;
+  }
+}
+
+export const program = (): string => new Program(basename).run(String(process.argv[0]));
+`,
+  "apps/sample/test/files.test.ts": `import { expect, test } from "vitest";
+import { print, program, start } from "../src/files.ts";
+
+test("reads a file", () => {
+  expect(start("package.json")).toBe("package.json: {");
+});
+
+test("writes to a stream", () => {
+  const shown: string[] = [];
+  print("a", { write: (text: string) => shown.push(text) > 0 });
+  expect(shown).toEqual(["a"]);
+});
+
+test("knows how it was started", () => {
+  expect(program()).toMatch(/^node/);
+});
+`,
   "apps/sample/test/index.test.ts": `import { expect, test } from "vitest";
 import { total } from "../src/index.ts";
 

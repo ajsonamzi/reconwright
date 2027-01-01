@@ -1,0 +1,7 @@
+{
+  "id": "150",
+  "title": "Node's old name for globalThis",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "This can load or run code that no check sees"
+}

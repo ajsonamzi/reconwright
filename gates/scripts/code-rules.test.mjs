@@ -1,6 +1,7 @@
 // Tests of the code checks' rules (docs/specs/SPEC-0005-code-checks.md, SPEC-0006-imports-and-unit-tests.md
 // and SPEC-0007-mutation-testing.md).
 import assert from "node:assert/strict";
+import { builtinModules } from "node:module";
 import { posix } from "node:path";
 import { test } from "node:test";
 import {
@@ -94,8 +95,8 @@ test("lets code import its own package, Node, and what it declares", () => {
     ".": { devDependencies: { vitest: "1", "top-tool": "1" }, dependencies: { "top-code": "1" } },
     "packages/a": { exports: "./src/index.ts", dependencies: { "@x/used": "1", plain: "1" }, devDependencies: { "own-tool": "1", tools: "npm:vitest@5.1.2" } },
   };
-  const why = (file, module, coreModule = false, resolved = module.startsWith(".") ? posix.join(posix.dirname(file), module) : "node_modules/x/index.js") => {
-    const report = { summary: { violations: [] }, modules: [{ source: file, dependencies: [{ module, resolved, coreModule }] }, { source: "other.js", dependencies: [{ module: "nope" }] }] };
+  const why = (file, module, coreModule = false, resolved = module.startsWith(".") ? posix.join(posix.dirname(file), module) : "node_modules/x/index.js", dependencyTypes = undefined) => {
+    const report = { summary: { violations: [] }, modules: [{ source: file, dependencies: [{ module, resolved, coreModule, dependencyTypes }] }, { source: "other.js", dependencies: [{ module: "nope" }] }] };
     const [problem, ...more] = importProblems([file], report, manifests);
     assert.deepEqual(more, []);
     if (problem) assert.ok(problem.message.startsWith(`imports "${module}": `) && problem.file === file);
@@ -103,8 +104,21 @@ test("lets code import its own package, Node, and what it declares", () => {
   };
   const [src, helper, test] = ["packages/a/src/x/b.ts", "packages/a/test/help.ts", "packages/a/test/b.test.ts"];
   for (const module of ["./c.ts", "../index.ts", "../../package.json", "@x/used", "@x/used/part", "plain", "plain/part.js"]) assert.equal(why(src, module), undefined, module);
-  assert.equal(why(src, "fs", true), undefined);
-  assert.equal(why(src, "fs/promises", true), undefined);
+  const refused = "product code may not use this module of Node's; SPEC-0006 has the list of those it may";
+  for (const module of ["path", "node:path", "node:path/posix", "node:util"]) for (const file of [src, helper, test]) assert.equal(why(file, module, true), undefined, module);
+  const allowed = builtinModules.filter((module) => why(src, module, true) === undefined);
+  const roots = new Set(allowed.map((module) => module.split("/")[0]));
+  assert.deepEqual([...roots].sort(), ["assert", "buffer", "crypto", "events", "path", "perf_hooks", "readline", "stream", "timers", "url", "util"]);
+  for (const module of ["fs", "node:fs/promises"]) {
+    assert.equal(why("apps/b/src/x/c.ts", module, true), undefined);
+    const onlyApps = "only the src/ of an app may use it; pass the content of a file as an argument";
+    for (const file of [src, helper, test, "apps/b/test/c.test.ts"]) assert.equal(why(file, module, true), onlyApps, file);
+  }
+  assert.equal(why(src, "fs", true, "fs", ["core", "type-only"]), undefined);
+  assert.equal(why(src, "vm", true, "vm", ["core", "import"]), refused);
+  for (const module of ["child_process", "node:child_process", "node:process", "node:sqlite", "node:vm", "node:worker_threads", "node:new", "node:fsx"]) {
+    for (const file of [src, test, "apps/b/src/c.ts"]) assert.equal(why(file, module, true), refused, module);
+  }
   for (const file of [helper, test]) for (const module of ["../src/b.ts", "own-tool", "plain"]) assert.equal(why(file, module), undefined, module);
   assert.equal(why(test, "vitest"), undefined);
 

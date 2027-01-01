@@ -15,6 +15,10 @@ const ABOUT_PACKAGE = /^(?:packages|apps)\/[a-z\d-]+\/(?:package\.json|README\.m
 // A .json file must be known by name: ESLint, for one, reads its list of accepted errors from one.
 const TEXT = /\.(?:md|ya?ml)$/;
 const KNOWN = ["LICENSE", "package.json", ".editorconfig", ".gitattributes", ".gitignore", ".node-version", ".github/CODEOWNERS"];
+/** The modules of Node's that product code and its tests may use. The others include some that start code, load it or write files. */
+const NODE = /^(?:node:)?(?:assert|buffer|crypto|events|path|perf_hooks|readline|stream|timers|url|util)$/;
+const FILES = /^(?:node:)?fs$/;
+const APP_SOURCE = /^apps\/[^/]+\/src\//;
 /** The settings of the tools. gates/settings/ holds the gate's own copy of each. */
 export const SETTINGS = [
   ".prettierrc.json", "dependency-cruiser.config.js", "eslint.config.js", "stryker.config.js", "tsconfig.json", "vitest.config.ts",
@@ -94,8 +98,8 @@ export const printable = (output) =>
 const packageOf = (file) => file.split("/").slice(0, 2).join("/");
 
 /**
- * Why a file may not import something, or null if it may. Allowed are files of the same package, Node
- * itself, and a package that package.json declares: for src/ under "dependencies", so that it's there
+ * Why a file may not import something, or null if it may. Allowed are files of the same package, some
+ * of Node's modules, and a package that package.json declares: for src/ under "dependencies", so that it's there
  * when the code runs, and for test/ also under "devDependencies". A test may also use Vitest. The other
  * tools of the repository aren't for tests: some can load code that these rules never see.
  * @param {string} file
@@ -121,7 +125,12 @@ function importProblem(file, { module, resolved, coreModule, dependencyTypes = [
   // Its failure can end a test before expect() is reached, and the rules for tests go by expect().
   if (/^(?:node:)?assert$/.test(name) && !SOURCE.test(file)) return "tests check with expect(), which the rules for tests know";
   if (/^(?:node:)?module$/.test(name)) return "it can load code in ways these rules can't see";
-  if (coreModule) return null;
+  if (coreModule) {
+    // Node removes an "import type" before it runs the code.
+    if (NODE.test(name) || dependencyTypes.includes("type-only") || (FILES.test(name) && APP_SOURCE.test(file))) return null;
+    if (FILES.test(name)) return "only the src/ of an app may use it; pass the content of a file as an argument";
+    return "product code may not use this module of Node's; SPEC-0006 has the list of those it may";
+  }
   const { dependencies, devDependencies } = manifests[own] ?? {};
   const declared = SOURCE.test(file) ? { ...dependencies } : { ...devDependencies, ...dependencies };
   // Types that are published by themselves are declared as "@types/foo", but imported from "foo".

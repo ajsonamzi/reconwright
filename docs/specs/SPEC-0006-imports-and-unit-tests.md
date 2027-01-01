@@ -24,12 +24,12 @@
 ## What code may import
 
 - Files of its own package, by a path that stays inside it and is written as Node needs it: `./cents.ts`, not `./cents.js`.
-- Node's own modules, except its test runner, and `node:module`, which can load anything.
+- These modules of Node's: `assert`, `buffer`, `crypto`, `events`, `path`, `perf_hooks`, `readline`, `stream`, `timers`, `url` and `util`. Also `fs`, in the `src/` of an app only, so a package and a test get the content of a file as an argument. Among the others are some that start a program or load code that no check sees, and a test that writes files could change those in which a gate keeps its results. `import type` may name any module, because Node removes it. A new one needs a change to the list in `code-rules.mjs`.
 - Another package, by name, if its own `package.json` declares it, not as an `npm:` alias, and the name doesn't lead to a folder outside `packages/` and `apps/`. Product code needs it under `dependencies`. A test may also use its `devDependencies`, but not the repository's other tools. Types that are published by themselves are declared as `@types/foo`, and `import type` may then name `foo`. `import { type Foo }` is refused, because Node would still load the package.
 - Node's `assert`, in `src/` only. A test checks with `expect()`, because the rules below go by that name. No check knows every other library that could do the same, so the review refuses one in `devDependencies`.
 - Vitest, in `*.test.ts` files only, because a test in any other file might never run. A test may use `test`, `describe`, `expect` and the four functions that run before or after tests. It uses them by those names, because the rules for tests go by name, and no other variable, function, class or import in a test may have those names. A property may. It may not use `vi`, which can load or replace code by a path that no check sees, so code gets its clock and its other parts as arguments.
 
-ESLint enforces what a test may take from Vitest, and refuses `import()`, because its name can be worked out while the code runs.
+ESLint enforces what a test may take from Vitest, and refuses `import()`, because its name can be worked out while the code runs. In product code and its tests it also refuses `eval`, `Function`, `require`, `module`, `globalThis` and `global`, the names `constructor` (except for a class's own) and `setEngine`, also as a whole text, which loads a library into `node:crypto`, and of `process` it allows only `argv`, `exitCode`, `stderr`, `stdin` and `stdout`. The rest of `process` can load a module without an import, start another program, or tell the code that a test is running.
 
 In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing else, so its users get the code that was checked.
 
@@ -46,10 +46,11 @@ In every package, `exports` in `package.json` is `"./src/index.ts"` and nothing 
 
 - That the tests are good. Coverage says a line ran, not that a test would notice a mistake in it. Mutation testing ([SPEC-0007](SPEC-0007-mutation-testing.md)) is for that.
 - That every assertion says something. SPEC-0007 shows that each test can fail, not each `expect()` in it. ESLint sees a promise only if the type says so. It misses one of the type `unknown` or `any`, more than three levels deep in lists and objects, or inside the promise that `resolves` waits for. It also misses a value whose `then` may be a text as well as a function, and some promises held by a class or interface that extends a collection, such as `Map` or `Set`.
-- That code is loaded by an import at all. `process.getBuiltinModule`, a text run as code or a new process can load something these checks don't see. The review looks for that.
-- That code does the same in real use as in a test. It could read from its environment that Vitest is running. The review looks for that too.
+- That code is loaded by an import at all. The rules above refuse the plain ways, and somebody who sets out to hide one will find another. What a declared package does isn't checked either. The review looks for that.
+- That an app writes only where it should. Its tests run its code, and can get `fs` from it. The review looks for that too.
+- That code does the same in real use as in a test. It can't read `process.env`, but it could look at its arguments, or at what Vitest leaves in the program. The review looks for that as well.
 
 ## How it is tested
 
 - `gates/scripts/code-rules.test.mjs` tests the rules, and `gates/scripts/check-code.test.mjs` runs the script with stand-ins for the tools.
-- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76, 78 to 115 and 118 to 130 run the real tools, starting from the sample package of SPEC-0005.
+- Sabotage cases 56 to 59, 63 to 65, 67, 68, 70 to 76, 78 to 115, 118 to 130 and 144 to 154 run the real tools, starting from the sample package of SPEC-0005.
