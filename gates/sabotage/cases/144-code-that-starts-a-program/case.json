@@ -1,0 +1,7 @@
+{
+  "id": "144",
+  "title": "Product code that starts another program",
+  "check": "imports",
+  "setup": "sample-package.mjs",
+  "expect": "product code may not use this module of Node's"
+}

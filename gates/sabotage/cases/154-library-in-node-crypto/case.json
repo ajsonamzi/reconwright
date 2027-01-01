@@ -1,0 +1,7 @@
+{
+  "id": "154",
+  "title": "A library loaded into node:crypto",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "This name can lead to code that no check sees"
+}

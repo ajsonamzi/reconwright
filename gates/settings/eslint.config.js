@@ -16,12 +16,35 @@ const EVERYWHERE = [
   },
 ];
 
+// An identifier that stands for something, and isn't only the name of a property or a parameter of a type.
+const IS_NAME =
+  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSConstructorType, TSMethodSignature, TSCallSignatureDeclaration, TSConstructSignatureDeclaration, TSDeclareFunction, TSEmptyBodyFunctionExpression) > Identifier.params):not(:matches(TSFunctionType, TSConstructorType, TSMethodSignature, TSCallSignatureDeclaration, TSConstructSignatureDeclaration, TSDeclareFunction, TSEmptyBodyFunctionExpression) > RestElement > Identifier.argument):not(TSNamedTupleMember > Identifier.label)";
+
+// What product code and its tests may use of process. The rest can start a program, load code or say
+// whether a test is running.
+const OF_PROCESS = "/^(?:argv|exitCode|stderr|stdin|stdout)$/";
+
 // The rules for product code.
 const PRODUCT = [
   ...EVERYWHERE,
   {
     selector: "ExportDefaultDeclaration",
     message: "The coverage report doesn't count a default export, so export it by name.",
+  },
+  {
+    selector: `Identifier[name='process']${IS_NAME}:not(MemberExpression[computed=false][property.name=${OF_PROCESS}] > Identifier.object):not(TSQualifiedName[right.name=${OF_PROCESS}] > Identifier.left)`,
+    message:
+      "Of process, only argv, exitCode, stderr, stdin and stdout may be used, and nothing else may have its name.",
+  },
+  {
+    selector: `Identifier[name=/^(?:eval|Function|global|globalThis|module|require)$/]${IS_NAME}`,
+    message: "This can load or run code that no check sees.",
+  },
+  {
+    // The constructor of a function makes a function from a text, and setEngine() of node:crypto loads a library.
+    selector:
+      "Identifier[name=/^(?:constructor|setEngine)$/]:not(MethodDefinition[kind='constructor'] > Identifier.key), :matches(Literal[value=/^(?:constructor|setEngine)$/], TemplateElement[value.cooked=/^(?:constructor|setEngine)$/])",
+    message: "This name can lead to code that no check sees.",
   },
 ];
 
@@ -38,9 +61,6 @@ const HOOK = "/^(?:after|before)(?:All|Each)$/";
 const MATCHER =
   ":matches(ExpressionStatement, AwaitExpression, ReturnStatement, ArrowFunctionExpression) > CallExpression > MemberExpression.callee[computed=false][property.name=/^to(?!(?:Locale)?String$)[A-Z]/]";
 const VITEST = ["afterAll", "afterEach", "beforeAll", "beforeEach", "describe", "expect", "test"];
-// An identifier that stands for something, and isn't only the name of a property or a parameter of a type.
-const IS_NAME =
-  ":not(ImportSpecifier > Identifier):not(MemberExpression[computed=false] > Identifier.property):not([computed=false]:not(Property[shorthand=true]) > Identifier.key):not(:matches(TSFunctionType, TSMethodSignature, TSCallSignatureDeclaration) > Identifier.params):not(TSNamedTupleMember > Identifier.label)";
 const TESTS = [
   ...PRODUCT,
   {

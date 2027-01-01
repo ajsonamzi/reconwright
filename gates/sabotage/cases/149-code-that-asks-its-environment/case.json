@@ -1,0 +1,7 @@
+{
+  "id": "149",
+  "title": "Code that asks whether a test is running",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "Of process, only argv, exitCode, stderr, stdin and stdout may be used"
+}

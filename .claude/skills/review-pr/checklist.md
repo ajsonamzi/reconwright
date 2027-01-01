@@ -38,7 +38,7 @@ One section for each area the review record reports on. Write down what you chec
 ## Tests and gates
 
 - Every new check has a sabotage case. Break the code in at least two ways, one at a time: how it is wired (a condition turned round, a step left out) and what it holds (a wrong constant, a right-looking wrong answer). Report how many breaks the tests caught, and keep the useful ones of a gate in `gates/breaks/`.
-- Product code does the same in real use as in a test: it doesn't ask its environment whether it is tested. It loads nothing that the imports check can't see, such as by `process.getBuiltinModule`, by running a text as code or by starting a process.
+- Product code does the same in real use as in a test: it doesn't ask its environment whether it is tested. It loads nothing that the imports check can't see, such as by running a text as code, by starting a process or through a declared package that does so. An app writes only to the files that it was told to, never to the repository, `node_modules` or a gate's reports.
 - No check can pass because it found nothing to check: no files, no tests, an empty list, a format it couldn't read.
 - A test doesn't compare a value with itself, or with a constant it imports from the code under test.
 - A test fails because of what its `expect()` says, not only because the code or a hook such as `beforeEach` or `afterEach` throws an error. The mutation check can't tell the two apart.

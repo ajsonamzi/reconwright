@@ -1,0 +1,7 @@
+{
+  "id": "153",
+  "title": "The constructor of a function",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "This name can lead to code that no check sees"
+}

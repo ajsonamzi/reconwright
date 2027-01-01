@@ -1,0 +1,7 @@
+{
+  "id": "147",
+  "title": "Process under another name",
+  "check": "lint",
+  "setup": "sample-package.mjs",
+  "expect": "This can load or run code that no check sees"
+}

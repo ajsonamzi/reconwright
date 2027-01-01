@@ -93,7 +93,12 @@ test("gives each tool its files and the limits", () => {
   const code = "dependency-cruiser.config.js eslint.config.js packages/a/src/b.ts packages/a/test/b.test.ts stryker.config.js vitest.config.ts";
   // The output of dependency-cruiser is shown only when it fails.
   const output = (what) => (what === "imports" ? check(what, { status: 1 }).output : passes(what));
-  const ran = Object.fromEntries(Object.keys(TOOLS).map((what) => [what, /^ran: (.*)$/m.exec(output(what))[1]]));
+  const argumentsOf = (what) => {
+    const shown = output(what);
+    assert.match(shown, /^ran: /m, `${what} showed no arguments: ${shown}`);
+    return /^ran: (.*)$/m.exec(shown)[1];
+  };
+  const ran = Object.fromEntries(Object.keys(TOOLS).map((what) => [what, argumentsOf(what)]));
   const ignored = /--ignore-path (\S+)/.exec(ran.format)[1];
   assert.equal(ran.format.replace(ignored, "(new)"), `--check --config .prettierrc.json --no-editorconfig --ignore-path (new) ${code}`);
   assert.ok(!existsSync(ignored));
